@@ -4,6 +4,9 @@
 
 @using WebApp.Pages.Hesaplamalar.Bordro
 
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
 @*
     Bordro hesaplayıcısının açık (girişsiz) adresi — KARARLAR §155.
 
@@ -21,3 +24,31 @@
 <PageTitle>Bordro Hesaplama</PageTitle>
 
 <BordroHesaplamasi AcikErisim="true" />
+
+@code {
+    // Telefonda masaüstü düzeni (ekrana sığdırılmış, pinch-zoom açık). Yalnız bu sayfa;
+    // uygulama içi Hesaplamalar > Bordro aynı bileşeni kullanır ama bu sarmalayıcıdan geçmez.
+    private const string MasaustuViewport = "width=1280";
+
+    // wwwroot/index.html'deki orijinal değer — orası değişirse burası da değişmeli.
+    private const string OrijinalViewport = "width=device-width, initial-scale=1.0";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await JS.InvokeVoidAsync("setViewport", MasaustuViewport);
+        }
+        catch (JSException) { } // doğrudan girişte index.html'deki inline script zaten ayarlar
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("setViewport", OrijinalViewport);
+        }
+        catch (JSException) { }
+    }
+}

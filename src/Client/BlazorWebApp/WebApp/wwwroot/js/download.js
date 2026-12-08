@@ -5,3 +5,9 @@
     a.href = url; a.download = fileName; a.click();
     URL.revokeObjectURL(url);
 };
+
+// Genel yardımcı: sayfa bazlı viewport değiştirme (bordro açık sayfası)
+window.setViewport = (content) => {
+    const meta = document.querySelector('meta[name=viewport]');
+    if (meta) meta.setAttribute('content', content);
+};

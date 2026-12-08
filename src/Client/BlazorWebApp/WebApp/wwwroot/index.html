@@ -4,6 +4,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+        // Girişsiz bordro sayfası telefonda masaüstü düzeninde açılsın (ilk yüklemede, Blazor'dan önce).
+        (function () {
+            var p = location.pathname.toLowerCase();
+            if (p.indexOf('/payroll-calculator') === 0 || p.indexOf('/payrollcalculator') === 0) {
+                document.querySelector('meta[name=viewport]').setAttribute('content', 'width=1280');
+            }
+        })();
+    </script>
     <title>DijitalMasraf</title>
     <base href="/" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +64,7 @@
             document.getElementById('map').innerHTML = '<h3>SVG Harita Yüklendi</h3>';
         };
     </script>-->
-    <script src="js/download.js"></script>
+    <script src="js/download.js?v=2"></script>
     <script src="js/fkMizanTab.js"></script>
     <script src="js/jobAttachments.js"></script>
     <script src="js/fisKisayol.js"></script>
