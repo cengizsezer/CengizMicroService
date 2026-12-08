@@ -7,7 +7,8 @@
         Yapilacaklar,
 
         /// <summary>Firma Portföyü (/firma-portfoyu) — aylık mizanlardan firma bazında göstergeler.</summary>
-        Portfoy
+        Portfoy,
+        KapanisKontrol
     }
 
     /// <summary>

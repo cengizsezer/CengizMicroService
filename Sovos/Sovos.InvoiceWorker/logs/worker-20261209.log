@@ -1,0 +1,102 @@
+2026-12-09 00:54:21.416 +03:00 [INF] Executed DbCommand (28ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 00:54:21.646 +03:00 [INF] Executed DbCommand (26ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 00:54:21.674 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 00:54:21.741 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 00:54:21.807 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2026-12-09 00:54:22.028 +03:00 [INF] No migrations were applied. The database is already up to date.
+2026-12-09 00:54:22.836 +03:00 [INF] InvoiceCheckWorker başladı. InitialDelay=30sn
+2026-12-09 00:54:23.214 +03:00 [WRN] Overriding address(es) 'http://localhost:5011'. Binding to endpoints defined via IConfiguration and/or UseKestrel() instead.
+2026-12-09 00:54:23.234 +03:00 [INF] Now listening on: http://localhost:5011
+2026-12-09 00:54:23.322 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-09 00:54:23.325 +03:00 [INF] Hosting environment: Development
+2026-12-09 00:54:23.327 +03:00 [INF] Content root path: C:\GitHub\CengizMicroService\Sovos\Sovos.InvoiceWorker
+2026-12-09 00:54:52.968 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-09 00:54:56.008 +03:00 [INF] Executed DbCommand (2,654ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-09 00:54:56.105 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-09 → false
+2026-12-09 00:54:56.113 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-10-17 nowDate=2026-12-09 → false
+2026-12-09 00:54:56.116 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-09 → false
+2026-12-09 00:54:56.119 +03:00 [INF] === ScheduledChecks BİTTİ (3149ms) ===
+2026-12-09 00:55:56.146 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-09 00:55:56.204 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-09 00:55:56.207 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-09 → false
+2026-12-09 00:55:56.209 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-10-17 nowDate=2026-12-09 → false
+2026-12-09 00:55:56.211 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-09 → false
+2026-12-09 00:55:56.213 +03:00 [INF] === ScheduledChecks BİTTİ (62ms) ===
+2026-12-09 00:56:56.237 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-09 00:56:56.246 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-09 00:56:56.249 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-09 → false
+2026-12-09 00:56:56.251 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-10-17 nowDate=2026-12-09 → false
+2026-12-09 00:56:56.254 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-09 → false
+2026-12-09 00:56:56.256 +03:00 [INF] === ScheduledChecks BİTTİ (15ms) ===
+2026-12-09 01:03:06.771 +03:00 [INF] Executed DbCommand (22ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 01:03:06.853 +03:00 [INF] Executed DbCommand (13ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 01:03:06.860 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 01:03:06.864 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 01:03:06.889 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2026-12-09 01:03:06.951 +03:00 [INF] No migrations were applied. The database is already up to date.
+2026-12-09 01:03:07.207 +03:00 [INF] InvoiceCheckWorker başladı. InitialDelay=30sn
+2026-12-09 01:03:07.477 +03:00 [WRN] Overriding address(es) 'http://localhost:5011'. Binding to endpoints defined via IConfiguration and/or UseKestrel() instead.
+2026-12-09 01:03:07.493 +03:00 [INF] Now listening on: http://localhost:5011
+2026-12-09 01:03:07.570 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-09 01:03:07.572 +03:00 [INF] Hosting environment: Development
+2026-12-09 01:03:07.579 +03:00 [INF] Content root path: C:\GitHub\CengizMicroService\Sovos\Sovos.InvoiceWorker
+2026-12-09 01:03:37.260 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-09 01:03:37.563 +03:00 [INF] Executed DbCommand (26ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-09 01:03:37.640 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-09 → false
+2026-12-09 01:03:37.645 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-10-17 nowDate=2026-12-09 → false
+2026-12-09 01:03:37.648 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-09 → false
+2026-12-09 01:03:37.650 +03:00 [INF] === ScheduledChecks BİTTİ (386ms) ===
+2026-12-09 01:03:58.432 +03:00 [INF] Executed DbCommand (20ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 01:03:58.517 +03:00 [INF] Executed DbCommand (15ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 01:03:58.525 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-09 01:03:58.530 +03:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-09 01:03:58.555 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2026-12-09 01:03:58.606 +03:00 [INF] No migrations were applied. The database is already up to date.
+2026-12-09 01:03:58.932 +03:00 [INF] InvoiceCheckWorker başladı. InitialDelay=30sn
+2026-12-09 01:03:59.164 +03:00 [WRN] Overriding address(es) 'http://localhost:5011'. Binding to endpoints defined via IConfiguration and/or UseKestrel() instead.
+2026-12-09 01:03:59.192 +03:00 [INF] Now listening on: http://localhost:5011
+2026-12-09 01:03:59.305 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-09 01:03:59.307 +03:00 [INF] Hosting environment: Development
+2026-12-09 01:03:59.312 +03:00 [INF] Content root path: C:\GitHub\CengizMicroService\Sovos\Sovos.InvoiceWorker
+2026-12-09 01:04:29.015 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-09 01:04:29.351 +03:00 [INF] Executed DbCommand (19ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-09 01:04:29.440 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-09 → false
+2026-12-09 01:04:29.445 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-10-17 nowDate=2026-12-09 → false
+2026-12-09 01:04:29.447 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-09 → false
+2026-12-09 01:04:29.450 +03:00 [INF] === ScheduledChecks BİTTİ (433ms) ===

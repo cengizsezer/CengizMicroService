@@ -1,0 +1,260 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.KapanisKontrol
+
+@inject IKapanisKontrolApiClient Api
+
+@*
+    Aylık kontrol matrisi: satır = aktif firma, kolon = aktif GENEL kalem (+ Özel, %). Hücre türü, yüzde ve
+    özet sunucudan gelir (KapanisMatrisKurucu); burada hesap yok. Hücreye tıklayınca altta detay paneli açılır,
+    her değişiklik anında kaydedilir ve matris yeniden okunur (sayaçlar sunucuyla tutsun).
+*@
+
+<div class="kk-arac">
+    <KkDonemSecici Yil="@Yil" Ay="@Ay" Degisti="@DonemDegisti" />
+    <span class="kk-bosluk"></span>
+    <button type="button" class="kk-hap @(grup is null ? "aktif" : null)" @onclick="() => GrupSec(null)">Tümü</button>
+    @foreach (var g in KkGorunum.Gruplar)
+    {
+        var gg = g;
+        <button type="button" class="kk-hap @(grup == gg ? "aktif" : null)" @onclick="() => GrupSec(gg)">@KkGorunum.GrupKisa(gg)</button>
+    }
+</div>
+
+@if (hata is not null)
+{
+    <div class="kk-mesaj hata">@hata</div>
+}
+
+@if (matris is null)
+{
+    @if (hata is null)
+    {
+        <div class="kk-soluk">Yükleniyor…</div>
+    }
+}
+else
+{
+    <div class="kk-kartlar">
+        <div class="kk-kart"><b style="color:var(--ck-tamam)">@matris.Ozet.Tamam</b><span>Tamam</span></div>
+        <div class="kk-kart"><b style="color:var(--ck-gecikti)">@matris.Ozet.Sorunlu</b><span>Sorunlu</span></div>
+        <div class="kk-kart"><b>@matris.Ozet.Bakilmadi</b><span>Bakılmadı</span></div>
+        <div class="kk-kart"><b>@matris.Ozet.BitenFirma / @matris.Ozet.FirmaSayisi</b><span>Biten firma</span></div>
+    </div>
+
+    @if (matris.Satirlar.Count == 0)
+    {
+        <div class="kk-soluk">Aktif firma yok.</div>
+    }
+    else
+    {
+        <div class="kk-tablo-kap">
+            <table class="kk-tablo">
+                <thead>
+                    <tr>
+                        <th class="kk-firma">Firma</th>
+                        @foreach (var k in matris.Kolonlar)
+                        {
+                            <th class="@(k.Aktif ? null : "kk-pasif")" title="@(KkGorunum.KolonIpucu(k) + (k.Aktif ? "" : " · pasif kalem (yalnız geçmiş kayıt)"))">@k.KisaAd</th>
+                        }
+                        <th title="Firmaya özel kalemler: tamam / toplam">Özel</th>
+                        <th title="Atanmış ve dönemi gelmiş kalemlerde Tamam oranı; 'Bu ay yok' paydaya girmez">%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in matris.Satirlar)
+                    {
+                        var satir = s;
+                        <tr>
+                            <td class="kk-firma">@satir.FirmaAdi</td>
+                            @for (var i = 0; i < satir.Hucreler.Count; i++)
+                            {
+                                var h = satir.Hucreler[i];
+                                var kolon = matris.Kolonlar[i];
+                                <td>
+                                    @switch (h.Tur)
+                                    {
+                                        case HucreTuru.Acik:
+                                            <button type="button"
+                                                    class="kk-hucre @KkGorunum.DurumSinifi(h.Durum) @(Secili(satir.FirmaId, h.KalemId) ? "secili" : null)"
+                                                    title="@($"{satir.FirmaAdi} · {KkGorunum.KolonIpucu(kolon)} · {KkGorunum.DurumAdi(h.Durum)}")"
+                                                    disabled="@(kaydediliyor && Secili(satir.FirmaId, h.KalemId))"
+                                                    @onclick="() => Sec(satir, h, kolon)">
+                                                @KkGorunum.DurumIkon(h.Durum)
+                                                @if (h.NotVar) { <span class="kk-not-nokta"></span> }
+                                            </button>
+                                            break;
+                                        case HucreTuru.SaltOkunur:
+                                            <span class="kk-hucre kk-salt @KkGorunum.DurumSinifi(h.Durum)"
+                                                  title="@($"Atanmamış / dönem dışı — geçmiş kayıt: {KkGorunum.DurumAdi(h.Durum)}{(h.NotVar ? " · " + h.Not : "")}")">
+                                                @KkGorunum.DurumIkon(h.Durum)
+                                            </span>
+                                            break;
+                                        case HucreTuru.DonemDisi:
+                                            <span class="kk-hucre kk-donem-disi" title="@($"Bu ay dönemi değil ({kolon.Periyot})")">·</span>
+                                            break;
+                                        default:
+                                            <span class="kk-hucre kk-atanmamis" title="Bu firmaya atanmamış">·</span>
+                                            break;
+                                    }
+                                </td>
+                            }
+                            <td>
+                                @if (satir.OzelToplam > 0)
+                                {
+                                    <button type="button" class="kk-ozel-dugme" title="Firma görünümünü aç" @onclick="() => FirmaAc.InvokeAsync(satir.FirmaId)">
+                                        @satir.OzelTamam/@satir.OzelToplam
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="kk-soluk">—</span>
+                                }
+                            </td>
+                            <td class="kk-yuzde">@(satir.Yuzde is null ? "—" : $"%{satir.Yuzde}")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (secim is not null)
+    {
+        <div class="kk-panel">
+            <div class="kk-panel-baslik">
+                <b>@secim.FirmaAdi</b>
+                <span>›</span>
+                <b>@secim.Kolon.Ad</b>
+                <span class="kk-soluk">@KkGorunum.KolonIpucu(secim.Kolon) · @KkGorunum.Donem(Yil, Ay)</span>
+                <span class="kk-bosluk"></span>
+                <button type="button" class="kk-hap" @onclick="() => secim = null">Kapat</button>
+            </div>
+            <div class="kk-durumlar">
+                @foreach (var d in KkGorunum.Durumlar)
+                {
+                    var dd = d;
+                    <button type="button" class="kk-durum-dugme @KkGorunum.DurumSinifi(dd) @(secim.Durum == dd ? "aktif" : null)"
+                            disabled="@kaydediliyor" @onclick="() => DurumSec(dd)">
+                        @KkGorunum.DurumIkon(dd) @KkGorunum.DurumAdi(dd)
+                    </button>
+                }
+            </div>
+            <textarea class="kk-not" rows="2" maxlength="1000" placeholder="Not (çıkınca kaydedilir)"
+                      value="@secim.Not" @onchange="NotDegisti" disabled="@kaydediliyor"></textarea>
+            @if (secim.Guncelleyen is not null || secim.Tarih is not null)
+            {
+                <div class="kk-soluk">Son değişiklik: @secim.Guncelleyen @KkGorunum.Zaman(secim.Tarih)</div>
+            }
+            @if (panelHata is not null)
+            {
+                <div class="kk-mesaj hata">@panelHata</div>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public int Ay { get; set; }
+    [Parameter] public EventCallback<(int Yil, int Ay)> DonemDegisti { get; set; }
+    [Parameter] public EventCallback<int> FirmaAc { get; set; }
+
+    private sealed class Secim
+    {
+        public int FirmaId { get; init; }
+        public string FirmaAdi { get; init; } = "";
+        public MatrisKolonDto Kolon { get; init; } = new();
+        public KontrolDurumu Durum { get; set; }
+        public string? Not { get; set; }
+        public string? Guncelleyen { get; set; }
+        public DateTime? Tarih { get; set; }
+    }
+
+    private MatrisDto? matris;
+    private KontrolGrubu? grup;
+    private string? hata;
+    private Secim? secim;
+    private string? panelHata;
+    private bool kaydediliyor;
+    private (int, int) yuklenenDonem;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (yuklenenDonem == (Yil, Ay) && matris is not null) return;
+        secim = null;
+        await Yukle();
+    }
+
+    private async Task Yukle()
+    {
+        var (m, h) = await Api.MatrisAsync(Yil, Ay, grup);
+        hata = h;
+        if (m is not null)
+        {
+            matris = m;
+            yuklenenDonem = (Yil, Ay);
+        }
+    }
+
+    private async Task GrupSec(KontrolGrubu? g)
+    {
+        grup = g;
+        secim = null;
+        await Yukle();
+    }
+
+    private bool Secili(int firmaId, int kalemId) => secim is not null && secim.FirmaId == firmaId && secim.Kolon.KalemId == kalemId;
+
+    private void Sec(MatrisSatirDto satir, MatrisHucreDto h, MatrisKolonDto kolon)
+    {
+        if (kaydediliyor) return;   // kayıt sürerken panel başka hücreye geçmez
+        panelHata = null;
+        secim = new Secim
+        {
+            FirmaId = satir.FirmaId,
+            FirmaAdi = satir.FirmaAdi,
+            Kolon = kolon,
+            Durum = h.Durum,
+            Not = h.Not,
+            Guncelleyen = h.GuncelleyenKullanici,
+            Tarih = h.GuncellemeTarihi
+        };
+    }
+
+    private Task DurumSec(KontrolDurumu d) => Kaydet(d, secim!.Not);
+
+    private Task NotDegisti(ChangeEventArgs e) => Kaydet(secim!.Durum, e.Value?.ToString());
+
+    private async Task Kaydet(KontrolDurumu durum, string? not)
+    {
+        // Kayıt sürerken aynı hücrenin butonları kilitli; çift tıklama ikinci isteği hiç göndermez.
+        if (secim is null || kaydediliyor) return;
+        kaydediliyor = true;
+        panelHata = null;
+
+        try
+        {
+            var (sonuc, h) = await Api.DurumKaydetAsync(new DurumKaydetDto
+            {
+                FirmaId = secim.FirmaId, Yil = Yil, Ay = Ay, KalemId = secim.Kolon.KalemId, Durum = durum, Not = not
+            });
+
+            if (sonuc is null)
+            {
+                panelHata = h;
+            }
+            else
+            {
+                secim.Durum = sonuc.Durum;
+                secim.Not = sonuc.Not;
+                secim.Guncelleyen = sonuc.GuncelleyenKullanici;
+                secim.Tarih = sonuc.GuncellemeTarihi;
+                await Yukle();
+            }
+        }
+        finally
+        {
+            kaydediliyor = false;
+        }
+    }
+}

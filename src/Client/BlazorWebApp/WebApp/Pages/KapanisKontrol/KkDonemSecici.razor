@@ -1,0 +1,45 @@
+@* Yıl / ay seçici (Aylık kontrol ve Firma görünümü ortak). Değişince üst bileşene (yıl, ay) bildirir. *@
+
+<select aria-label="Ay" value="@Ay" @onchange="AyDegisti">
+    @for (var a = 1; a <= 12; a++)
+    {
+        <option value="@a">@KkGorunum.AyAdlari[a - 1]</option>
+    }
+</select>
+<select aria-label="Yıl" value="@Yil" @onchange="YilDegisti">
+    @foreach (var y in Yillar)
+    {
+        <option value="@y">@y</option>
+    }
+</select>
+<button type="button" class="kk-hap" title="Önceki ay" @onclick="() => Kaydir(-1)">‹</button>
+<button type="button" class="kk-hap" title="Sonraki ay" @onclick="() => Kaydir(1)">›</button>
+
+@code {
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public int Ay { get; set; }
+    [Parameter] public EventCallback<(int Yil, int Ay)> Degisti { get; set; }
+
+    private IEnumerable<int> Yillar
+    {
+        get
+        {
+            var bu = DateTime.Today.Year;
+            var bas = Math.Min(Yil, bu - 3);
+            var son = Math.Max(Yil, bu + 1);
+            return Enumerable.Range(bas, son - bas + 1).Reverse();
+        }
+    }
+
+    private Task AyDegisti(ChangeEventArgs e)
+        => int.TryParse(e.Value?.ToString(), out var a) ? Degisti.InvokeAsync((Yil, a)) : Task.CompletedTask;
+
+    private Task YilDegisti(ChangeEventArgs e)
+        => int.TryParse(e.Value?.ToString(), out var y) ? Degisti.InvokeAsync((y, Ay)) : Task.CompletedTask;
+
+    private Task Kaydir(int fark)
+    {
+        var d = new DateTime(Yil, Ay, 1).AddMonths(fark);
+        return Degisti.InvokeAsync((d.Year, d.Month));
+    }
+}

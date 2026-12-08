@@ -186,6 +186,11 @@ namespace CatalogService.Api.Infrastructure.Context
         // Firma Kontrol / Raporlar modülü — mizan hesap satırlarına yazılan gerekçe notları
         public DbSet<Features.FirmaKontrol.Domain.MizanNotu> MizanNotlari => Set<Features.FirmaKontrol.Domain.MizanNotu>();
 
+        // Firma Panosu → Kapanış Kontrolü: kalem tanımı, firmaya atama, firma + ay durumu.
+        public DbSet<Features.KapanisKontrol.Domain.KontrolKalemi> KontrolKalemleri => Set<Features.KapanisKontrol.Domain.KontrolKalemi>();
+        public DbSet<Features.KapanisKontrol.Domain.FirmaKontrolKalemi> FirmaKontrolKalemleri => Set<Features.KapanisKontrol.Domain.FirmaKontrolKalemi>();
+        public DbSet<Features.KapanisKontrol.Domain.AylikKapanisKontrol> AylikKapanisKontrolleri => Set<Features.KapanisKontrol.Domain.AylikKapanisKontrol>();
+
         // Firma Kontrol / Raporlar modülü — vergi paneli girdileri (firma + dönem + yıl bazında)
         public DbSet<Features.FirmaKontrol.Domain.FirmaKontrolVergi> FirmaKontrolVergiler => Set<Features.FirmaKontrol.Domain.FirmaKontrolVergi>();
 
@@ -330,6 +335,9 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new EtiketDegeriEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketKuraliEntityTypeConfiguration());
             builder.ApplyConfiguration(new MizanNotuEntityTypeConfiguration());
+            builder.ApplyConfiguration(new KontrolKalemiEntityTypeConfiguration());
+            builder.ApplyConfiguration(new FirmaKontrolKalemiEntityTypeConfiguration());
+            builder.ApplyConfiguration(new AylikKapanisKontrolEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaKontrolVergiEntityTypeConfiguration());
             builder.ApplyConfiguration(new VergiKalemiEntityTypeConfiguration());
             builder.ApplyConfiguration(new VergiHesaplamaEntityTypeConfiguration());

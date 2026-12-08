@@ -1,0 +1,143 @@
+@using Radzen
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.KapanisKontrol
+
+@inject IKapanisKontrolApiClient Api
+@inject DialogService DialogService
+
+@*
+    Firma atamaları: aktif firma × aktif GENEL kalem checkbox matrisi (özel kalem kendi firmasına sabit, burada yok).
+    Kolon başlığına tıklamak kalemi bütün aktif firmalara açar (hepsi açıksa kapatır) — onay sorulur.
+    Satırdaki "Tümünü ata" sonradan eklenen firma içindir (Firmalar modülü otomatik atama yapmaz).
+    Atama kaldırmak geçmiş durum kayıtlarını SİLMEZ; matriste salt okunur görünürler.
+*@
+
+<div class="kk-arac">
+    <button type="button" class="kk-hap @(grup is null ? "aktif" : null)" @onclick="() => GrupSec(null)">Tümü</button>
+    @foreach (var g in KkGorunum.Gruplar)
+    {
+        var gg = g;
+        <button type="button" class="kk-hap @(grup == gg ? "aktif" : null)" @onclick="() => GrupSec(gg)">@KkGorunum.GrupKisa(gg)</button>
+    }
+    <span class="kk-bosluk"></span>
+    <span class="kk-soluk">Başlığa tıklayın: kalemi tüm firmalara aç / kapat.</span>
+</div>
+
+@if (hata is not null)
+{
+    <div class="kk-mesaj hata">@hata</div>
+}
+@if (bilgi is not null)
+{
+    <div class="kk-mesaj bilgi">@bilgi</div>
+}
+
+@if (matris is not null)
+{
+    @if (matris.Kolonlar.Count == 0)
+    {
+        <div class="kk-soluk">Bu grupta aktif genel kalem yok.</div>
+    }
+    else
+    {
+        <div class="kk-tablo-kap">
+            <table class="kk-tablo">
+                <thead>
+                    <tr>
+                        <th class="kk-firma">Firma</th>
+                        @foreach (var k in matris.Kolonlar)
+                        {
+                            var kolon = k;
+                            <th title="@KkGorunum.KolonIpucu(kolon)">
+                                <button type="button" class="kk-baslik-dugme" disabled="@mesgul" @onclick="() => KolonDegistir(kolon)">@kolon.KisaAd</button>
+                            </th>
+                        }
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in matris.Firmalar)
+                    {
+                        var firma = f;
+                        <tr>
+                            <td class="kk-firma">@firma.FirmaAdi</td>
+                            @foreach (var k in matris.Kolonlar)
+                            {
+                                var kolon = k;
+                                var atanmis = firma.AtananKalemIdleri.Contains(kolon.KalemId);
+                                <td>
+                                    <input type="checkbox" checked="@atanmis" disabled="@mesgul"
+                                           title="@($"{firma.FirmaAdi} · {kolon.Ad}")"
+                                           @onchange="e => HucreDegistir(firma, kolon, e.Value is true)" />
+                                </td>
+                            }
+                            <td>
+                                @if (firma.AtananKalemIdleri.Count < matris.Kolonlar.Count)
+                                {
+                                    <button type="button" class="kk-ozel-dugme" disabled="@mesgul" title="Bu firmaya tüm genel kalemleri ata"
+                                            @onclick="() => TumunuAta(firma)">Tümünü ata</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private AtamaMatrisiDto? matris;
+    private KontrolGrubu? grup;
+    private string? hata;
+    private string? bilgi;
+    private bool mesgul;
+
+    protected override Task OnInitializedAsync() => Yukle();
+
+    private async Task Yukle()
+    {
+        var (m, h) = await Api.AtamalarAsync(grup);
+        if (m is not null) matris = m;
+        hata = h;
+    }
+
+    private async Task GrupSec(KontrolGrubu? g)
+    {
+        grup = g;
+        bilgi = null;
+        await Yukle();
+    }
+
+    private async Task HucreDegistir(AtamaFirmaDto firma, MatrisKolonDto kolon, bool atanmis)
+        => await Calistir(() => Api.AtamaAsync(firma.FirmaId, kolon.KalemId, atanmis), null);
+
+    private async Task KolonDegistir(MatrisKolonDto kolon)
+    {
+        var hepsiAcik = matris!.Firmalar.All(f => f.AtananKalemIdleri.Contains(kolon.KalemId));
+        var soru = hepsiAcik
+            ? $"\"{kolon.Ad}\" bütün firmalardan kaldırılsın mı? Geçmiş kayıtlar silinmez."
+            : $"\"{kolon.Ad}\" bütün aktif firmalara atansın mı?";
+
+        var onay = await DialogService.Confirm(soru, "Toplu atama", new ConfirmOptions { OkButtonText = "Evet", CancelButtonText = "Vazgeç" });
+        if (onay != true) return;
+
+        await Calistir(() => Api.KalemTopluAtamaAsync(kolon.KalemId, !hepsiAcik), kolon.Ad);
+    }
+
+    private Task TumunuAta(AtamaFirmaDto firma)
+        => Calistir(() => Api.FirmayaTumGenelleriAtaAsync(firma.FirmaId), firma.FirmaAdi);
+
+    private async Task Calistir(Func<Task<(AtamaSonucDto? Sonuc, string? Hata)>> is_, string? ne)
+    {
+        mesgul = true;
+        bilgi = null;
+        var (sonuc, h) = await is_();
+        mesgul = false;
+
+        if (sonuc is not null && ne is not null)
+            bilgi = $"{ne}: {sonuc.Eklenen} atama eklendi, {sonuc.Kaldirilan} kaldırıldı.";
+        await Yukle();
+        hata = h ?? hata;
+    }
+}

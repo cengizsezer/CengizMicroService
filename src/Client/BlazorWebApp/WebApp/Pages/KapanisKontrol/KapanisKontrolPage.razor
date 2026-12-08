@@ -1,0 +1,86 @@
+@page "/kapanis-kontrol"
+
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Pages.Yapilacaklar
+
+@attribute [Authorize]
+
+@inject NavigationManager Nav
+
+@*
+    Firma Panosu → Kapanış Kontrolü. Aylık kapanışta firmalarda bakılan kalemler (hesap / kayıt / beyan).
+    Yapılacaklar / İş Takip'ten AYRI modül (son gün, kuyruk yok; 4 durum). Hesaplar sunucuda (KapanisMatrisKurucu).
+
+    Alt sekmeler <a href> (geri tuşu çalışır), durum adreste: ?sekme=matris|firma|kalemler|atamalar&yil=&ay=&firma=.
+    Üst şerit ortak FirmaPanosuUst bileşeni.
+*@
+
+<PageTitle>Kapanış Kontrolü</PageTitle>
+
+<CkStiller />
+<KkStiller />
+
+<div class="ck-kok ck-sayfa kk-kok">
+    <FirmaPanosuUst Aktif="FirmaPanosuSekmesi.KapanisKontrol" />
+
+    <nav class="kk-alt-sekmeler" aria-label="Kapanış Kontrolü">
+        <a class="kk-alt-sekme" href="@Adres("matris")" aria-current="@(AktifSekme == "matris" ? "page" : null)">Aylık kontrol</a>
+        <a class="kk-alt-sekme" href="@Adres("firma")" aria-current="@(AktifSekme == "firma" ? "page" : null)">Firma görünümü</a>
+        <a class="kk-alt-sekme" href="@Adres("kalemler")" aria-current="@(AktifSekme == "kalemler" ? "page" : null)">Kalemler</a>
+        <a class="kk-alt-sekme" href="@Adres("atamalar")" aria-current="@(AktifSekme == "atamalar" ? "page" : null)">Firma atamaları</a>
+    </nav>
+
+    @switch (AktifSekme)
+    {
+        case "firma":
+            <KkFirmaSekmesi Yil="@yil" Ay="@ay" FirmaId="@Firma" DonemDegisti="@DonemDegistir" FirmaDegisti="@FirmaDegistir" />
+            break;
+        case "kalemler":
+            <KkKalemlerSekmesi />
+            break;
+        case "atamalar":
+            <KkAtamalarSekmesi />
+            break;
+        default:
+            <KkMatrisSekmesi Yil="@yil" Ay="@ay" DonemDegisti="@DonemDegistir" FirmaAc="@FirmaAc" />
+            break;
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "sekme")] public string? Sekme { get; set; }
+    [SupplyParameterFromQuery(Name = "yil")] public int? Yil { get; set; }
+    [SupplyParameterFromQuery(Name = "ay")] public int? Ay { get; set; }
+    [SupplyParameterFromQuery(Name = "firma")] public int? Firma { get; set; }
+
+    private int yil;
+    private int ay;
+
+    private string AktifSekme => Sekme is "firma" or "kalemler" or "atamalar" ? Sekme : "matris";
+
+    protected override void OnParametersSet()
+    {
+        var varsayilan = KkGorunum.OncekiAy(DateTime.Today);
+        yil = Yil is >= 2000 and <= 2100 ? Yil.Value : varsayilan.Yil;
+        ay = Ay is >= 1 and <= 12 ? Ay.Value : varsayilan.Ay;
+    }
+
+    private string Adres(string sekme, int? firma = null)
+    {
+        var f = firma ?? (sekme == "firma" ? Firma : null);
+        return $"/kapanis-kontrol?sekme={sekme}&yil={yil}&ay={ay}" + (f is null ? "" : $"&firma={f}");
+    }
+
+    private void DonemDegistir((int Yil, int Ay) d)
+    {
+        yil = d.Yil;
+        ay = d.Ay;
+        Nav.NavigateTo(Adres(AktifSekme), replace: true);
+    }
+
+    private void FirmaDegistir(int? firmaId)
+        => Nav.NavigateTo($"/kapanis-kontrol?sekme=firma&yil={yil}&ay={ay}" + (firmaId is null ? "" : $"&firma={firmaId}"), replace: true);
+
+    private void FirmaAc(int firmaId)
+        => Nav.NavigateTo(Adres("firma", firmaId));
+}

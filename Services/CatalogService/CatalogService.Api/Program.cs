@@ -171,6 +171,10 @@ builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.IIs
                            CatalogService.Api.Features.Yapilacaklar.Services.IsTarifiService>();
 builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.IKisiService,
                            CatalogService.Api.Features.Yapilacaklar.Services.KisiService>();
+// Firma Panosu → Kapanış Kontrolü: kalemler, atamalar, aylık durum. Hesaplar KapanisMatrisKurucu'da (saf).
+builder.Services.AddScoped<CatalogService.Api.Features.KapanisKontrol.Services.IKapanisKontrolService,
+                           CatalogService.Api.Features.KapanisKontrol.Services.KapanisKontrolService>();
+
 // Firma Panosu Aşama 2: iş kategorileri (Yönetim → İş Kategorileri). Çözüm IsKategoriCozucu'da.
 builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.IIsKategoriService,
                            CatalogService.Api.Features.Yapilacaklar.Services.IsKategoriService>();
@@ -722,6 +726,11 @@ IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = 'pkf')
             // Kişiler (Prompt 14): kişiye bağlanmamış alıcılardan kişi; şüpheli eşleşme birleştirilmez, loglanır.
             await SeedAdimi.CalistirAsync(logger, "Kişiler", ctxOnce,
                 () => CatalogService.Api.Features.Yapilacaklar.KisiSeed.SeedVeLoglaAsync(ctxOnce, logger));
+
+            // Kapanış kontrolü kalemleri: tablo boşsa başlangıç kalemleri + aktif firmalara atama; doluysa dokunmaz.
+            // Firmalar'dan sonra (atama aktif firmaları okur).
+            await SeedAdimi.CalistirAsync(logger, "Kapanış kontrolü", ctxOnce,
+                () => CatalogService.Api.Features.KapanisKontrol.KapanisKontrolSeed.SeedVeLoglaAsync(ctxOnce, logger));
 
             // Kurumlar vergisi beyanname kalemleri: katalog firmadan bağımsız, bir kez yüklenir.
             await SeedAdimi.CalistirAsync(logger, "Vergi kalemleri", ctxOnce,

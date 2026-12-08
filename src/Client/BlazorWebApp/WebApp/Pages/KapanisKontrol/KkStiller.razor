@@ -1,0 +1,83 @@
+@*
+    Kapanış Kontrolü stilleri. Hepsi .kk-kok altında; renkler Firma Panosu'nun --ck- değişkenlerinden
+    (sayfa kökü aynı zamanda .ck-kok). Sayfa içinde <style> — WebApp.styles.css sürümsüz yükleniyor,
+    eski paket tarayıcıda kalınca kabuk stilsiz kalıyordu (AcikLayout'taki gerekçe).
+*@
+<style>
+    .kk-kok .kk-alt-sekmeler { display:flex; gap:4px; border-bottom:1px solid var(--ck-cizgi); }
+    .kk-kok .kk-alt-sekme { padding:7px 14px; color:var(--ck-soluk); text-decoration:none; font-weight:500;
+                            border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .kk-kok .kk-alt-sekme[aria-current="page"] { color:var(--ck-vurgu); border-bottom-color:var(--ck-vurgu); }
+
+    .kk-kok .kk-arac { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .kk-kok .kk-arac select, .kk-kok .kk-arac input[type=number] { height:30px; border:1px solid var(--ck-cizgi); border-radius:6px;
+                            padding:0 8px; background:var(--ck-kart); color:var(--ck-fg); font-size:13px; }
+    .kk-kok .kk-bosluk { flex:1; }
+    .kk-kok .kk-hap { border:1px solid var(--ck-cizgi); background:var(--ck-kart); color:var(--ck-soluk); border-radius:999px;
+                      padding:3px 12px; cursor:pointer; font-size:12.5px; }
+    .kk-kok .kk-hap.aktif { background:var(--ck-vurgu); border-color:var(--ck-vurgu); color:var(--ck-vurgu-fg); }
+
+    .kk-kok .kk-kartlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+    .kk-kok .kk-kart { background:var(--ck-kart); border:1px solid var(--ck-cizgi); border-radius:10px; padding:10px 14px; box-shadow:var(--ck-golge); }
+    .kk-kok .kk-kart b { display:block; font-size:22px; line-height:1.2; }
+    .kk-kok .kk-kart span { color:var(--ck-soluk); font-size:12px; }
+
+    .kk-kok .kk-tablo-kap { overflow:auto; background:var(--ck-kart); border:1px solid var(--ck-cizgi); border-radius:10px; }
+    .kk-kok table.kk-tablo { border-collapse:collapse; width:100%; }
+    .kk-kok .kk-tablo th, .kk-kok .kk-tablo td { border-bottom:1px solid var(--ck-cizgi2); padding:5px 6px; text-align:center; white-space:nowrap; }
+    .kk-kok .kk-tablo th { font-weight:600; font-size:12px; color:var(--ck-soluk); background:var(--ck-kart2); position:sticky; top:0; z-index:1; }
+    .kk-kok .kk-tablo th.kk-firma, .kk-kok .kk-tablo td.kk-firma { text-align:left; position:sticky; left:0; background:var(--ck-kart); z-index:2; }
+    .kk-kok .kk-tablo th.kk-firma { background:var(--ck-kart2); z-index:3; }
+    .kk-kok .kk-tablo th button.kk-baslik-dugme { border:none; background:none; font:inherit; color:inherit; cursor:pointer; padding:2px 4px; border-radius:4px; }
+    .kk-kok .kk-tablo th button.kk-baslik-dugme:hover { background:var(--ck-vurgu-acik); color:var(--ck-vurgu); }
+
+    .kk-kok .kk-hucre { position:relative; width:30px; height:26px; border-radius:6px; border:1px solid transparent;
+                        display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; background:none; }
+    .kk-kok button.kk-hucre { cursor:pointer; }
+    .kk-kok button.kk-hucre:hover { border-color:var(--ck-vurgu); }
+    .kk-kok .kk-hucre.secili { outline:2px solid var(--ck-vurgu); outline-offset:1px; }
+    .kk-kok .kk-hucre.kk-atanmamis { color:var(--ck-silik); font-weight:400; }
+    .kk-kok .kk-hucre.kk-donem-disi { background:var(--ck-cizgi2); color:transparent; }
+    .kk-kok .kk-hucre.kk-salt { opacity:.45; border-style:dashed; border-color:var(--ck-silik); }
+    .kk-kok .kk-not-nokta { position:absolute; top:2px; right:2px; width:5px; height:5px; border-radius:50%; background:var(--ck-vurgu); }
+
+    .kk-kok .kk-d-tamam { background:var(--ck-tamam-acik); color:var(--ck-tamam); }
+    .kk-kok .kk-d-sorunlu { background:var(--ck-gecikti-acik); color:var(--ck-gecikti); }
+    .kk-kok .kk-d-yok { background:var(--ck-cizgi2); color:var(--ck-soluk); }
+    .kk-kok .kk-d-bakilmadi { background:var(--ck-kart); color:var(--ck-silik); border-color:var(--ck-cizgi); }
+
+    .kk-kok .kk-yuzde { font-weight:600; }
+    .kk-kok .kk-ozel-dugme { border:1px solid var(--ck-cizgi); background:var(--ck-kart); border-radius:6px; padding:2px 8px; cursor:pointer; font-size:12px; }
+    .kk-kok .kk-ozel-dugme:hover { border-color:var(--ck-vurgu); color:var(--ck-vurgu); }
+
+    .kk-kok .kk-panel { background:var(--ck-kart); border:1px solid var(--ck-cizgi); border-radius:10px; padding:12px 14px; box-shadow:var(--ck-golge);
+                        display:flex; flex-direction:column; gap:8px; }
+    .kk-kok .kk-panel-baslik { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+    .kk-kok .kk-soluk { color:var(--ck-soluk); font-size:12px; }
+    .kk-kok .kk-durumlar { display:flex; gap:6px; flex-wrap:wrap; }
+    .kk-kok .kk-durum-dugme { border:1px solid var(--ck-cizgi); border-radius:6px; padding:4px 10px; cursor:pointer; background:var(--ck-kart); font-size:12.5px; }
+    .kk-kok .kk-durum-dugme.aktif { border-color:currentColor; font-weight:600; }
+    .kk-kok .kk-durum-dugme:disabled { cursor:default; opacity:.6; }
+    .kk-kok textarea.kk-not, .kk-kok input.kk-not { width:100%; border:1px solid var(--ck-cizgi); border-radius:6px; padding:5px 8px; font:inherit; resize:vertical; }
+
+    .kk-kok .kk-grup-baslik { font-weight:600; margin-top:6px; color:var(--ck-soluk); text-transform:uppercase; font-size:11.5px; letter-spacing:.04em; }
+    .kk-kok .kk-satir { display:grid; grid-template-columns:minmax(180px, 1.3fr) auto minmax(160px, 1fr); gap:10px; align-items:center;
+                        padding:7px 10px; border-bottom:1px solid var(--ck-cizgi2); }
+    .kk-kok .kk-satir.kk-salt-satir { opacity:.6; }
+    .kk-kok .kk-rozet { font-size:11px; border-radius:10px; padding:1px 7px; background:var(--ck-yasal-acik); color:var(--ck-yasal); margin-left:6px; }
+    .kk-kok .kk-pasif { opacity:.5; }
+
+    .kk-kok .kk-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:start; }
+    .kk-kok .kk-alan label { display:block; font-size:12px; color:var(--ck-soluk); margin-bottom:3px; }
+    .kk-kok .kk-alan input[type=text], .kk-kok .kk-alan select { width:100%; height:30px; border:1px solid var(--ck-cizgi); border-radius:6px; padding:0 8px; font:inherit; background:var(--ck-kart); }
+    .kk-kok .kk-alan.hatali input, .kk-kok .kk-alan.hatali select { border-color:var(--ck-gecikti); }
+    .kk-kok .kk-hata { color:var(--ck-gecikti); font-size:12px; margin-top:2px; }
+    .kk-kok .kk-aylar { display:flex; flex-wrap:wrap; gap:6px; }
+    .kk-kok .kk-aylar label { font-size:12px; display:inline-flex; gap:3px; align-items:center; color:var(--ck-fg); }
+    .kk-kok .kk-dugme { border:1px solid var(--ck-vurgu); background:var(--ck-vurgu); color:var(--ck-vurgu-fg); border-radius:6px; padding:5px 14px; cursor:pointer; font-weight:500; }
+    .kk-kok .kk-dugme.ikincil { background:var(--ck-kart); color:var(--ck-vurgu); }
+    .kk-kok .kk-dugme:disabled { opacity:.6; cursor:default; }
+    .kk-kok .kk-mesaj { padding:6px 10px; border-radius:6px; font-size:12.5px; }
+    .kk-kok .kk-mesaj.hata { background:var(--ck-gecikti-acik); color:var(--ck-gecikti); }
+    .kk-kok .kk-mesaj.bilgi { background:var(--ck-tamam-acik); color:var(--ck-tamam); }
+</style>

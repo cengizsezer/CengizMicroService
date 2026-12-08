@@ -2784,6 +2784,126 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("JobAttachments", "catalog");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.AylikKapanisKontrol", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Ay")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Durum")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuncelleyenKullanici")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("KontrolKalemiId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KontrolKalemiId");
+
+                    b.HasIndex("Yil", "Ay");
+
+                    b.HasIndex("FirmaId", "Yil", "Ay", "KontrolKalemiId")
+                        .IsUnique();
+
+                    b.ToTable("AylikKapanisKontrolleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.FirmaKontrolKalemi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AtanmaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KontrolKalemiId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KontrolKalemiId");
+
+                    b.HasIndex("FirmaId", "KontrolKalemiId")
+                        .IsUnique();
+
+                    b.ToTable("FirmaKontrolKalemleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.KontrolKalemi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("AyMaskesi")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Grup")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("HesapKodu")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("KisaAd")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<DateTime>("OlusturmaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaId");
+
+                    b.ToTable("KontrolKalemleri", "catalog");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.KdvBeyanname.Domain.AppSetting", b =>
                 {
                     b.Property<string>("Key")
@@ -5465,6 +5585,54 @@ namespace CatalogService.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Job");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.AylikKapanisKontrol", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CatalogService.Api.Features.KapanisKontrol.Domain.KontrolKalemi", "KontrolKalemi")
+                        .WithMany()
+                        .HasForeignKey("KontrolKalemiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Firma");
+
+                    b.Navigation("KontrolKalemi");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.FirmaKontrolKalemi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CatalogService.Api.Features.KapanisKontrol.Domain.KontrolKalemi", "KontrolKalemi")
+                        .WithMany()
+                        .HasForeignKey("KontrolKalemiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Firma");
+
+                    b.Navigation("KontrolKalemi");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.KapanisKontrol.Domain.KontrolKalemi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Firma");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.KdvBeyanname.Domain.GelenFatura", b =>

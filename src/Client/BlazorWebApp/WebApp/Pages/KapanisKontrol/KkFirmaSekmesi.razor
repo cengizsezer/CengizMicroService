@@ -1,0 +1,147 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.KapanisKontrol
+
+@inject IKapanisKontrolApiClient Api
+
+@*
+    Firma görünümü: seçilen firmanın o aydaki kalemleri (açık + salt okunur geçmiş), gruplara ayrılmış.
+    Liste sunucudan (KapanisMatrisKurucu.Firma); durum butonu ve not anında kaydedilir.
+*@
+
+<div class="kk-arac">
+    <select aria-label="Firma" value="@(FirmaId?.ToString() ?? "")" @onchange="FirmaSecildi">
+        <option value="">Firma seçin…</option>
+        @foreach (var f in firmalar)
+        {
+            <option value="@f.Id">@f.Ad</option>
+        }
+    </select>
+    <KkDonemSecici Yil="@Yil" Ay="@Ay" Degisti="@DonemDegisti" />
+    <span class="kk-bosluk"></span>
+    @if (gorunum is not null)
+    {
+        <span class="kk-soluk">@gorunum.Tamam / @gorunum.Payda tamam</span>
+        <b class="kk-yuzde">@(gorunum.Yuzde is null ? "—" : $"%{gorunum.Yuzde}")</b>
+    }
+</div>
+
+@if (hata is not null)
+{
+    <div class="kk-mesaj hata">@hata</div>
+}
+
+@if (FirmaId is null)
+{
+    <div class="kk-soluk">Bir firma seçin.</div>
+}
+else if (gorunum is null)
+{
+    @if (hata is null)
+    {
+        <div class="kk-soluk">Yükleniyor…</div>
+    }
+}
+else if (gorunum.Satirlar.Count == 0)
+{
+    <div class="kk-soluk">@KkGorunum.Donem(Yil, Ay) için bu firmada bakılacak kalem yok.</div>
+}
+else
+{
+    <div class="kk-panel">
+        @foreach (var g in KkGorunum.Gruplar)
+        {
+            var satirlar = gorunum.Satirlar.Where(s => s.Grup == g).ToList();
+            if (satirlar.Count == 0) continue;
+
+            <div class="kk-grup-baslik">@KkGorunum.GrupAdi(g)</div>
+            @foreach (var s in satirlar)
+            {
+                var satir = s;
+                <div class="kk-satir @(satir.SaltOkunur ? "kk-salt-satir" : null)">
+                    <div>
+                        <b>@satir.Ad</b>
+                        @if (satir.FirmayaOzel) { <span class="kk-rozet">Firmaya özel</span> }
+                        <div class="kk-soluk">
+                            @string.Join(" · ", new[] { satir.HesapKodu, satir.Periyot }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                            @if (satir.SaltOkunur) { <text> · geçmiş kayıt (salt okunur)</text> }
+                            @if (satir.GuncellemeTarihi is not null) { <text> · @satir.GuncelleyenKullanici @KkGorunum.Zaman(satir.GuncellemeTarihi)</text> }
+                        </div>
+                    </div>
+                    <div class="kk-durumlar">
+                        @foreach (var d in KkGorunum.Durumlar)
+                        {
+                            var dd = d;
+                            <button type="button" class="kk-durum-dugme @KkGorunum.DurumSinifi(dd) @(satir.Durum == dd ? "aktif" : null)"
+                                    title="@KkGorunum.DurumAdi(dd)" disabled="@(satir.SaltOkunur || kaydedilenler.Contains(satir.KalemId))"
+                                    @onclick="() => Kaydet(satir, dd, satir.Not)">
+                                @KkGorunum.DurumIkon(dd)
+                            </button>
+                        }
+                    </div>
+                    <input class="kk-not" type="text" maxlength="1000" placeholder="Not" value="@satir.Not"
+                           disabled="@(satir.SaltOkunur || kaydedilenler.Contains(satir.KalemId))"
+                           @onchange="e => Kaydet(satir, satir.Durum, e.Value?.ToString())" />
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public int Ay { get; set; }
+    [Parameter] public int? FirmaId { get; set; }
+    [Parameter] public EventCallback<(int Yil, int Ay)> DonemDegisti { get; set; }
+    [Parameter] public EventCallback<int?> FirmaDegisti { get; set; }
+
+    private List<FirmaSecenekDto> firmalar = new();
+    private FirmaGorunumDto? gorunum;
+    private string? hata;
+    private readonly HashSet<int> kaydedilenler = new();   // kaydı süren satırlar (butonlar kilitli)
+    private (int?, int, int) yuklenen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (liste, h) = await Api.FirmalarAsync();
+        firmalar = liste ?? new();
+        hata = h;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (yuklenen == (FirmaId, Yil, Ay)) return;
+        yuklenen = (FirmaId, Yil, Ay);
+        gorunum = null;
+        if (FirmaId is not null) await Yukle();
+    }
+
+    private async Task Yukle()
+    {
+        var (g, h) = await Api.FirmaGorunumAsync(FirmaId!.Value, Yil, Ay);
+        hata = h;
+        if (g is not null) gorunum = g;
+    }
+
+    private Task FirmaSecildi(ChangeEventArgs e)
+        => FirmaDegisti.InvokeAsync(int.TryParse(e.Value?.ToString(), out var id) ? id : null);
+
+    private async Task Kaydet(FirmaKalemSatirDto satir, KontrolDurumu durum, string? not)
+    {
+        // Aynı satır için ikinci istek kayıt bitene kadar gönderilmez (çift tıklama).
+        if (!kaydedilenler.Add(satir.KalemId)) return;
+        try
+        {
+            var (sonuc, h) = await Api.DurumKaydetAsync(new DurumKaydetDto
+            {
+                FirmaId = FirmaId!.Value, Yil = Yil, Ay = Ay, KalemId = satir.KalemId, Durum = durum, Not = not
+            });
+
+            hata = h;
+            if (sonuc is not null) await Yukle();
+        }
+        finally
+        {
+            kaydedilenler.Remove(satir.KalemId);
+        }
+    }
+}

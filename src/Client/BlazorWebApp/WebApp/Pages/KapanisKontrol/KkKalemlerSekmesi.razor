@@ -1,0 +1,222 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.KapanisKontrol
+
+@inject IKapanisKontrolApiClient Api
+
+@*
+    Kalemler: yeni kalem formu + gruplu liste. Kalem silinmez; Pasife al / Aktifleştir. Genel kalem kaydedilince
+    bütün aktif firmalara, firmaya özel kalem yalnız kendi firmasına atanır (sunucu). Doğrulama sunucuda da var;
+    istemcideki yalnız anında geri bildirim için.
+*@
+
+<div class="kk-panel">
+    <b>Yeni kalem</b>
+    <div class="kk-form">
+        <div class="kk-alan @(Hatali("ad") ? "hatali" : null)">
+            <label for="kk-ad">Ad *</label>
+            <input id="kk-ad" type="text" maxlength="200" value="@form.Ad" @oninput="AdGirdi" />
+            @if (Hatali("ad")) { <div class="kk-hata">@alanHatalari["ad"]</div> }
+        </div>
+        <div class="kk-alan @(Hatali("hesapKodu") ? "hatali" : null)">
+            <label for="kk-kod">Hesap kodu</label>
+            <input id="kk-kod" type="text" maxlength="50" placeholder="102, 191-391, 320.01.005" value="@form.HesapKodu"
+                   @oninput="KodGirdi" />
+            @if (Hatali("hesapKodu")) { <div class="kk-hata">@alanHatalari["hesapKodu"]</div> }
+        </div>
+        <div class="kk-alan @(Hatali("kisaAd") ? "hatali" : null)">
+            <label for="kk-kisa">Kısa ad * (en çok 4)</label>
+            <input id="kk-kisa" type="text" maxlength="4" value="@form.KisaAd"
+                   @oninput="KisaGirdi" />
+            @if (Hatali("kisaAd")) { <div class="kk-hata">@alanHatalari["kisaAd"]</div> }
+        </div>
+        <div class="kk-alan">
+            <label for="kk-grup">Grup</label>
+            <select id="kk-grup" value="@((byte)form.Grup)" @onchange="e => form.Grup = (KontrolGrubu)byte.Parse(e.Value!.ToString()!)">
+                @foreach (var g in KkGorunum.Gruplar)
+                {
+                    <option value="@((byte)g)">@KkGorunum.GrupAdi(g)</option>
+                }
+            </select>
+        </div>
+        <div class="kk-alan @(Hatali("ayMaskesi") ? "hatali" : null)">
+            <label for="kk-periyot">Periyot</label>
+            <select id="kk-periyot" value="@periyot" @onchange="PeriyotDegisti">
+                <option value="aylik">Aylık</option>
+                <option value="369">3-6-9</option>
+                <option value="aralik">Sadece Aralık</option>
+                <option value="ozel">Özel…</option>
+            </select>
+            @if (periyot == "ozel")
+            {
+                <div class="kk-aylar" style="margin-top:6px">
+                    @for (var a = 1; a <= 12; a++)
+                    {
+                        var bit = 1 << (a - 1);
+                        <label><input type="checkbox" checked="@((form.AyMaskesi & bit) != 0)" @onchange="e => AyIsaretle(bit, e)" />@KkGorunum.AyAdlari[a - 1][..3]</label>
+                    }
+                </div>
+            }
+            @if (Hatali("ayMaskesi")) { <div class="kk-hata">@alanHatalari["ayMaskesi"]</div> }
+        </div>
+        <div class="kk-alan @(Hatali("firmaId") ? "hatali" : null)">
+            <label for="kk-kapsam">Kapsam</label>
+            <select id="kk-kapsam" value="@(form.FirmaId?.ToString() ?? "")" @onchange="e => form.FirmaId = int.TryParse(e.Value?.ToString(), out var id) ? id : null">
+                <option value="">Genel (tüm aktif firmalara atanır)</option>
+                @foreach (var f in firmalar)
+                {
+                    <option value="@f.Id">Yalnız @f.Ad</option>
+                }
+            </select>
+            @if (Hatali("firmaId")) { <div class="kk-hata">@alanHatalari["firmaId"]</div> }
+        </div>
+    </div>
+    <div class="kk-arac">
+        <button type="button" class="kk-dugme" disabled="@kaydediliyor" @onclick="Kaydet">Kalemi ekle</button>
+        @if (formMesaji is not null)
+        {
+            <span class="kk-mesaj @(formHata ? "hata" : "bilgi")">@formMesaji</span>
+        }
+    </div>
+</div>
+
+@if (hata is not null)
+{
+    <div class="kk-mesaj hata">@hata</div>
+}
+
+@if (kalemler is not null)
+{
+    <div class="kk-panel">
+        @foreach (var g in KkGorunum.Gruplar)
+        {
+            var liste = kalemler.Where(k => k.Grup == g).ToList();
+            <div class="kk-grup-baslik">@KkGorunum.GrupAdi(g) (@liste.Count(k => k.Aktif))</div>
+            @if (liste.Count == 0)
+            {
+                <div class="kk-soluk">Kalem yok.</div>
+            }
+            @foreach (var k in liste)
+            {
+                var kalem = k;
+                <div class="kk-satir @(kalem.Aktif ? null : "kk-pasif")">
+                    <div>
+                        <b>@kalem.Ad</b>
+                        @if (kalem.FirmaId is not null) { <span class="kk-rozet">@kalem.FirmaAdi</span> }
+                        @if (!kalem.Aktif) { <span class="kk-rozet">Pasif</span> }
+                        <div class="kk-soluk">
+                            @string.Join(" · ", new[] { kalem.KisaAd, kalem.HesapKodu, kalem.Periyot }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                        </div>
+                    </div>
+                    <div class="kk-soluk">@kalem.AtananFirmaSayisi firma</div>
+                    <div style="text-align:right">
+                        <button type="button" class="kk-dugme ikincil" disabled="@(degisen == kalem.Id)" @onclick="() => AktiflikDegistir(kalem)">
+                            @(kalem.Aktif ? "Pasife al" : "Aktifleştir")
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    private List<KalemDto>? kalemler;
+    private List<FirmaSecenekDto> firmalar = new();
+    private KalemOlusturDto form = new();
+    private string periyot = "aylik";
+    private readonly Dictionary<string, string> alanHatalari = new();
+    private string? hata;
+    private string? formMesaji;
+    private bool formHata;
+    private bool kaydediliyor;
+    private int? degisen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (f, h) = await Api.FirmalarAsync();
+        firmalar = f ?? new();
+        hata = h;
+        await Yukle();
+    }
+
+    private async Task Yukle()
+    {
+        var (liste, h) = await Api.KalemlerAsync();
+        if (liste is not null) kalemler = liste;
+        hata ??= h;
+    }
+
+    private bool Hatali(string alan) => alanHatalari.ContainsKey(alan);
+
+    private void AdGirdi(ChangeEventArgs e) { form.Ad = e.Value?.ToString(); Temizle("ad"); }
+    private void KodGirdi(ChangeEventArgs e) { form.HesapKodu = e.Value?.ToString(); Temizle("hesapKodu"); }
+    private void KisaGirdi(ChangeEventArgs e) { form.KisaAd = e.Value?.ToString(); Temizle("kisaAd"); }
+
+    private void Temizle(string alan)
+    {
+        alanHatalari.Remove(alan);
+        formMesaji = null;
+    }
+
+    private void PeriyotDegisti(ChangeEventArgs e)
+    {
+        periyot = e.Value?.ToString() ?? "aylik";
+        form.AyMaskesi = periyot switch
+        {
+            "369" => KapanisAyMaskesi.UcAltiDokuz,
+            "aralik" => KapanisAyMaskesi.SadeceAralik,
+            "ozel" => form.AyMaskesi,
+            _ => KapanisAyMaskesi.Aylik
+        };
+        Temizle("ayMaskesi");
+    }
+
+    private void AyIsaretle(int bit, ChangeEventArgs e)
+    {
+        form.AyMaskesi = e.Value is true ? form.AyMaskesi | bit : form.AyMaskesi & ~bit;
+        Temizle("ayMaskesi");
+    }
+
+    private bool Dogrula()
+    {
+        alanHatalari.Clear();
+        if (string.IsNullOrWhiteSpace(form.Ad)) alanHatalari["ad"] = "Ad zorunlu.";
+        if (string.IsNullOrWhiteSpace(form.KisaAd)) alanHatalari["kisaAd"] = "Kısa ad zorunlu (matris başlığı).";
+        else if (form.KisaAd.Trim().Length > 4) alanHatalari["kisaAd"] = "En çok 4 karakter.";
+        if (form.AyMaskesi is <= 0 or > KapanisAyMaskesi.Aylik) alanHatalari["ayMaskesi"] = "En az bir ay seçin.";
+        return alanHatalari.Count == 0;
+    }
+
+    private async Task Kaydet()
+    {
+        formMesaji = null;
+        if (!Dogrula()) return;
+
+        kaydediliyor = true;
+        var (kalem, h, alan) = await Api.KalemOlusturAsync(form);
+        kaydediliyor = false;
+
+        if (kalem is null)
+        {
+            if (alan is not null) alanHatalari[alan] = h ?? "Geçersiz.";
+            formMesaji = h;
+            formHata = true;
+            return;
+        }
+
+        formMesaji = $"\"{kalem.Ad}\" eklendi ({kalem.AtananFirmaSayisi} firmaya atandı).";
+        formHata = false;
+        form = new KalemOlusturDto { Grup = form.Grup };
+        periyot = "aylik";
+        await Yukle();
+    }
+
+    private async Task AktiflikDegistir(KalemDto kalem)
+    {
+        degisen = kalem.Id;
+        var (sonuc, h) = await Api.KalemAktiflikAsync(kalem.Id, !kalem.Aktif);
+        degisen = null;
+        hata = h;
+        if (sonuc is not null) await Yukle();
+    }
+}
