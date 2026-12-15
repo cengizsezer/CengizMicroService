@@ -114,6 +114,15 @@ else
                 }
             </RadzenTabsItem>
 
+            @* Bordro Mutabakatı: icmal ↔ Cari mizan. Kendi verisini yalnız sekme açıkken çeker
+               (Aktif); Mizan sekmesine yönlendirme indeksle yapılır. *@
+            <RadzenTabsItem Text="Bordro Mutabakatı" Icon="payments">
+                <BordroMutabakatiTab FirmaId="@FirmaId"
+                                     Yil="@secilenDonemYili"
+                                     Aktif="@(secilenSekme == BordroSekmesiIndeksi)"
+                                     OnMizanaGit="@(() => secilenSekme = MizanSekmesiIndeksi)" />
+            </RadzenTabsItem>
+
             @* Bilanço: Aktif ve Pasif'i tek ekranda birleştirir; ayrı Aktif / Pasif
                sekmeleri kaldırıldı, yerlerini bu sekme aldı. Toplamlar MizanHesaplayici'den
                gelir, panel içinde yeniden hesaplanmaz. *@
@@ -260,14 +269,17 @@ else
     private IReadOnlyList<UyariSonucu> uyarilar = Array.Empty<UyariSonucu>();
 
     // Sekme indeksi: RadzenTabsItem sırasıyla eşleşir. Sekme sırası değişirse burası da güncellenmeli.
-    // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bilanço · 3 Gelir Tablosu · 4 Vergi Hesaplaması ·
-    //       5 Dikey Yüzdeler · 6 Finansal Oranlar · 7 Etiketler · 8 Grup Görünümü
+    // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bordro Mutabakatı · 3 Bilanço · 4 Gelir Tablosu ·
+    //       5 Vergi Hesaplaması · 6 Dikey Yüzdeler · 7 Finansal Oranlar · 8 Etiketler · 9 Grup Görünümü
     // (Ayrı Aktif / Pasif sekmeleri kaldırıldı; Bilanço onların yerini aldı.)
     // İndekse bağlı kullanım: ?sekme=vergi derin bağlantısı (VergiKalemleri.razor'dan dönüş),
-    // Finansal Oranlar → "Bilanço'ya git", Grup Görünümü tembel yüklemesi (Aktif).
-    private const int BilancoSekmesiIndeksi = 2;
-    private const int VergiSekmesiIndeksi = 4;
-    private const int GrupSekmesiIndeksi = 8;
+    // Finansal Oranlar → "Bilanço'ya git", Grup Görünümü ve Bordro Mutabakatı tembel yüklemesi
+    // (Aktif), Bordro Mutabakatı → "Mizan sekmesine git".
+    private const int MizanSekmesiIndeksi = 1;
+    private const int BordroSekmesiIndeksi = 2;
+    private const int BilancoSekmesiIndeksi = 3;
+    private const int VergiSekmesiIndeksi = 5;
+    private const int GrupSekmesiIndeksi = 9;
 
     private int secilenSekme;
 

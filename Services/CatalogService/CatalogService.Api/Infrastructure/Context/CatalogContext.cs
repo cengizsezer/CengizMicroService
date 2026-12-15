@@ -176,6 +176,11 @@ namespace CatalogService.Api.Infrastructure.Context
         // düğümler tek JSON listesi hâlinde, ham satırların yanında). Hiçbir toplama girmez.
         public DbSet<Features.FirmaKontrol.Domain.FirmaKontrolMizanAgac> FirmaKontrolMizanAgaclari => Set<Features.FirmaKontrol.Domain.FirmaKontrolMizanAgac>();
 
+        // Firma Kontrol / Bordro Mutabakatı — yüklenen bordro icmali (firma + yıl + ay) ve
+        // firma başına hesap eşlemesi. Mutabakat sonucu saklanmaz, istekte hesaplanır.
+        public DbSet<Features.FirmaKontrol.BordroMutabakat.Domain.BordroIcmalAy> BordroIcmalAylari => Set<Features.FirmaKontrol.BordroMutabakat.Domain.BordroIcmalAy>();
+        public DbSet<Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi> BordroHesapEslemeleri => Set<Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi>();
+
         // Firma Kontrol / Etiket sistemi — boyut / değer / kural TANIMLARI.
         // Dönemden bağımsızdır (Yil kolonu yok) ve türetilmiş veri saklanmaz:
         // hangi düğüme hangi etiketin düştüğü çalışma zamanında hesaplanır.
@@ -335,6 +340,8 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new FirmaKontrolMaddeEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaKontrolMizanSatirEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaKontrolMizanAgacEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BordroIcmalAyEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BordroHesapEslemesiKaydiEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketBoyutuEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketDegeriEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketKuraliEntityTypeConfiguration());

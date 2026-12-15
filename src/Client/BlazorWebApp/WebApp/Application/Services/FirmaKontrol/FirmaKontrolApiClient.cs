@@ -187,5 +187,120 @@ namespace WebApp.Application.Services.FirmaKontrol
             if (!response.IsSuccessStatusCode)
                 await ApiErrorParser.ThrowAsync(response, ct);
         }
+
+        // ── Bordro Mutabakatı ───────────────────────────────────────────────
+
+        private const string XlsxTuru = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+        public async Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(
+            int firmaId, int yil, Stream icerik, string dosyaAdi, CancellationToken ct = default)
+        {
+            using var form = new MultipartFormDataContent();
+            var dosya = new StreamContent(icerik);
+            dosya.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(XlsxTuru);
+            form.Add(dosya, "file", dosyaAdi);
+
+            var response = await _httpClient.PostAsync($"{Base}/{firmaId}/bordro-icmal?yil={yil}", form, ct);
+
+            // Gövde iki kez okunabilir olsun (önce sonuç DTO'su, olmazsa {mesaj}).
+            await response.Content.LoadIntoBufferAsync();
+
+            // 400 ayrıştırma hatasında gövde aynı sonuç şeklidir; ekran hataları listeler.
+            if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                var sonuc = await OkuSessizAsync<BordroIcmalYuklemeSonucuDto>(response, ct);
+                if (sonuc is not null && (response.IsSuccessStatusCode || sonuc.Hatalar.Count > 0))
+                    return sonuc;
+            }
+
+            await MesajliHataAsync(response, ct);
+            return null!; // ulaşılmaz
+        }
+
+        public async Task<BordroIcmalDto> GetBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default)
+        {
+            var response = await _httpClient.GetAsync($"{Base}/{firmaId}/bordro-icmal?yil={yil}", ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+
+            return await response.Content.ReadFromJsonAsync<BordroIcmalDto>(cancellationToken: ct)
+                   ?? new BordroIcmalDto { Yil = yil };
+        }
+
+        public async Task DeleteBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default)
+        {
+            var response = await _httpClient.DeleteAsync($"{Base}/{firmaId}/bordro-icmal?yil={yil}", ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+        }
+
+        public async Task<BordroHesapEslemesiDto> GetBordroEslemesiAsync(int firmaId, CancellationToken ct = default)
+        {
+            var response = await _httpClient.GetAsync($"{Base}/{firmaId}/bordro-eslemesi", ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+
+            return (await response.Content.ReadFromJsonAsync<BordroHesapEslemesiDto>(cancellationToken: ct))!;
+        }
+
+        public async Task<BordroHesapEslemesiDto> SaveBordroEslemesiAsync(
+            int firmaId, BordroHesapEslemesiDto dto, CancellationToken ct = default)
+        {
+            var response = await _httpClient.PutAsJsonAsync($"{Base}/{firmaId}/bordro-eslemesi", dto, ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+
+            return (await response.Content.ReadFromJsonAsync<BordroHesapEslemesiDto>(cancellationToken: ct))!;
+        }
+
+        public async Task<BordroMutabakatDto> GetBordroMutabakatAsync(
+            int firmaId, int yil, int? ay, bool maasOdendi, CancellationToken ct = default)
+        {
+            var url = $"{Base}/{firmaId}/bordro-mutabakat?yil={yil}&maasOdendi={(maasOdendi ? "true" : "false")}";
+            if (ay is { } a) url += $"&ay={a}";
+
+            var response = await _httpClient.GetAsync(url, ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+
+            return (await response.Content.ReadFromJsonAsync<BordroMutabakatDto>(cancellationToken: ct))!;
+        }
+
+        private static async Task<T?> OkuSessizAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
+        {
+            try { return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct); }
+            catch (System.Text.Json.JsonException) { return null; }
+            catch (NotSupportedException) { return null; }
+        }
+
+        /// <summary>
+        /// FirmaKontrol uçları hata metnini <c>mesaj</c> alanında döner; ortak ApiErrorParser
+        /// yalnız <c>message</c>/<c>title</c> okuduğu için önce <c>mesaj</c> denenir.
+        /// </summary>
+        private static async Task MesajliHataAsync(HttpResponseMessage response, CancellationToken ct)
+        {
+            string? mesaj = null;
+            try
+            {
+                var govde = await response.Content.ReadAsStringAsync(ct);
+                if (!string.IsNullOrWhiteSpace(govde))
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(govde);
+                    if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                        doc.RootElement.TryGetProperty("mesaj", out var m) &&
+                        m.ValueKind == System.Text.Json.JsonValueKind.String)
+                        mesaj = m.GetString();
+                }
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // gövde JSON değil: ortak ayrıştırıcıya düş
+            }
+
+            if (!string.IsNullOrWhiteSpace(mesaj))
+                throw new WebApp.Application.Services.Yonetim.ApiClientException(response.StatusCode, mesaj);
+
+            await ApiErrorParser.ThrowAsync(response, ct);
+        }
     }
 }

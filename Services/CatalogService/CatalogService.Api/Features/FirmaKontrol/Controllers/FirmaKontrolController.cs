@@ -1,3 +1,4 @@
+using CatalogService.Api.Features.FirmaKontrol.BordroMutabakat;
 using CatalogService.Api.Features.FirmaKontrol.Dtos;
 using CatalogService.Api.Features.FirmaKontrol.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,14 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         private readonly IFirmaKontrolVergiService _vergi;
         private readonly IMizanNotuService _mizanNotu;
         private readonly IEtiketService _etiket;
+        private readonly IBordroMutabakatService _bordro;
         private readonly ILogger<FirmaKontrolController> _log;
+
+        /// <summary>Bordro icmali yükleme sınırı (BankaEkstre içe aktarım uçlarıyla aynı: 20 MB).</summary>
+        private const long BordroIcmalEnFazlaBayt = 20 * 1024 * 1024;
+
+        public const string BordroIcmalYalnizXlsxMesaji =
+            "Bu ekran yalnız .xlsx kabul ediyor; dosyayı Excel'de .xlsx olarak kaydedip tekrar yükleyin.";
 
         public FirmaKontrolController(
             IFirmaKontrolMaddeService service,
@@ -22,6 +30,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
             IFirmaKontrolVergiService vergi,
             IMizanNotuService mizanNotu,
             IEtiketService etiket,
+            IBordroMutabakatService bordro,
             ILogger<FirmaKontrolController> log)
         {
             _service = service;
@@ -29,6 +38,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
             _vergi = vergi;
             _mizanNotu = mizanNotu;
             _etiket = etiket;
+            _bordro = bordro;
             _log = log;
         }
 
@@ -199,6 +209,140 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
             await _mizan.SifirlaAsync(firmaId, yil, ct);
             return NoContent();
         }
+
+        // ── Bordro Mutabakatı: icmal / hesap eşlemesi / mutabakat ───────────
+        // Firma rotadan gelir. Mutabakat saklanmaz, her istekte icmal + eşleme + Cari
+        // mizandan hesaplanır (BordroMutabakatHesaplayici tek hesap yeri).
+
+        [HttpPost("{firmaId:int}/bordro-icmal")]
+        [RequestSizeLimit(BordroIcmalEnFazlaBayt)]
+        [ProducesResponseType(typeof(BordroIcmalYuklemeSonucuDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BordroIcmalYuklemeSonucuDto), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+        [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+        public async Task<ActionResult<BordroIcmalYuklemeSonucuDto>> YukleBordroIcmal(
+            int firmaId,
+            [FromQuery] int yil,
+            IFormFile? file,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+
+            if (file is null || file.Length == 0)
+                return BadRequest(new { mesaj = "Dosya boş ya da gönderilmedi." });
+
+            if (file.Length > BordroIcmalEnFazlaBayt)
+                return StatusCode(StatusCodes.Status413PayloadTooLarge, new { mesaj = "Dosya boyutu 20 MB sınırını aşıyor." });
+
+            // Yalnız .xlsx: ClosedXML eski .xls biçimini okuyamaz; parser'a gidip anlaşılmaz
+            // bir "açılamadı" hatası dönmesin, burada açık mesajla reddedilir.
+            if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType, new { mesaj = BordroIcmalYalnizXlsxMesaji });
+
+            try
+            {
+                using var bellek = new MemoryStream();
+                await using (var kaynak = file.OpenReadStream())
+                    await kaynak.CopyToAsync(bellek, ct);
+                bellek.Position = 0;
+
+                var sonuc = await _bordro.IcmalYukleAsync(firmaId, yil, bellek, file.FileName, ct);
+                return sonuc.Basarili ? Ok(sonuc) : BadRequest(sonuc);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mesaj = ex.Message });
+            }
+        }
+
+        [HttpGet("{firmaId:int}/bordro-icmal")]
+        [ProducesResponseType(typeof(BordroIcmalDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<BordroIcmalDto>> GetBordroIcmal(
+            int firmaId,
+            [FromQuery] int yil,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+
+            return Ok(await _bordro.IcmalGetirAsync(firmaId, yil, ct));
+        }
+
+        [HttpDelete("{firmaId:int}/bordro-icmal")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<IActionResult> SilBordroIcmal(
+            int firmaId,
+            [FromQuery] int yil,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+
+            await _bordro.IcmalSilAsync(firmaId, yil, ct);
+            return NoContent();
+        }
+
+        [HttpGet("{firmaId:int}/bordro-eslemesi")]
+        [ProducesResponseType(typeof(BordroHesapEslemesiDto), StatusCodes.Status200OK)]
+        public async Task<ActionResult<BordroHesapEslemesiDto>> GetBordroEslemesi(int firmaId, CancellationToken ct)
+            => Ok(await _bordro.EslemeGetirAsync(firmaId, ct));
+
+        [HttpPut("{firmaId:int}/bordro-eslemesi")]
+        [ProducesResponseType(typeof(BordroHesapEslemesiDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<BordroHesapEslemesiDto>> KaydetBordroEslemesi(
+            int firmaId,
+            [FromBody] BordroHesapEslemesiDto dto,
+            CancellationToken ct)
+        {
+            if (dto is null)
+                return BadRequest(new { mesaj = "İstek gövdesi boş olamaz." });
+
+            try
+            {
+                return Ok(await _bordro.EslemeKaydetAsync(firmaId, dto, ct));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mesaj = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mesaj = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Hesap sonucu her zaman 200 döner; icmal/mizan eksikliği ya da geçersiz ay
+        /// <c>Hatalar</c>'da gelir (Gecerli=false). Yalnız firma yoksa 404.
+        /// </summary>
+        [HttpGet("{firmaId:int}/bordro-mutabakat")]
+        [ProducesResponseType(typeof(BordroMutabakatDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<BordroMutabakatDto>> GetBordroMutabakat(
+            int firmaId,
+            [FromQuery] int yil,
+            [FromQuery] int? ay,
+            [FromQuery] bool maasOdendi,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+
+            try
+            {
+                return Ok(await _bordro.MutabakatHesaplaAsync(firmaId, yil, ay, maasOdendi, ct));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mesaj = ex.Message });
+            }
+        }
+
+        private static bool YilGecerli(int yil) => yil is >= 2000 and <= 2100;
 
         // ── Mizan hesap notları: getir / yaz / sil ──────────────────────────
 

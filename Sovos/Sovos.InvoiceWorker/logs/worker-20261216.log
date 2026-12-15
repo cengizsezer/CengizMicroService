@@ -1,0 +1,146 @@
+2026-12-16 00:37:05.546 +03:00 [INF] Executed DbCommand (51ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-16 00:37:05.809 +03:00 [INF] Executed DbCommand (46ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-16 00:37:05.856 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-16 00:37:05.936 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-16 00:37:06.043 +03:00 [INF] Executed DbCommand (14ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2026-12-16 00:37:06.229 +03:00 [INF] No migrations were applied. The database is already up to date.
+2026-12-16 00:37:06.802 +03:00 [INF] InvoiceCheckWorker başladı. InitialDelay=30sn
+2026-12-16 00:37:07.156 +03:00 [WRN] Overriding address(es) 'http://localhost:5011'. Binding to endpoints defined via IConfiguration and/or UseKestrel() instead.
+2026-12-16 00:37:07.184 +03:00 [INF] Now listening on: http://localhost:5011
+2026-12-16 00:37:07.711 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-16 00:37:07.717 +03:00 [INF] Hosting environment: Development
+2026-12-16 00:37:07.728 +03:00 [INF] Content root path: C:\GitHub\CengizMicroService\Sovos\Sovos.InvoiceWorker
+2026-12-16 00:37:36.858 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:37:37.337 +03:00 [INF] Executed DbCommand (37ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:37:37.474 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:37:37.481 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:37:37.485 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:37:37.490 +03:00 [INF] === ScheduledChecks BİTTİ (628ms) ===
+2026-12-16 00:38:37.528 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:38:37.604 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:38:37.607 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:38:37.609 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:38:37.611 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:38:37.613 +03:00 [INF] === ScheduledChecks BİTTİ (81ms) ===
+2026-12-16 00:39:37.632 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:39:37.645 +03:00 [INF] Executed DbCommand (5ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:39:37.648 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:39:37.651 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:39:37.654 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:39:37.657 +03:00 [INF] === ScheduledChecks BİTTİ (21ms) ===
+2026-12-16 00:40:37.677 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:40:37.694 +03:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:40:37.697 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:40:37.699 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:40:37.701 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:40:37.703 +03:00 [INF] === ScheduledChecks BİTTİ (24ms) ===
+2026-12-16 00:41:37.718 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:41:37.729 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:41:37.730 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:41:37.731 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:41:37.732 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:41:37.734 +03:00 [INF] === ScheduledChecks BİTTİ (14ms) ===
+2026-12-16 00:42:37.739 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:42:37.750 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:42:37.752 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:42:37.753 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:42:37.755 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:42:37.756 +03:00 [INF] === ScheduledChecks BİTTİ (16ms) ===
+2026-12-16 00:43:37.775 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:43:37.782 +03:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:43:37.784 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:43:37.786 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:43:37.788 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:43:37.790 +03:00 [INF] === ScheduledChecks BİTTİ (13ms) ===
+2026-12-16 00:44:37.806 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 00:44:37.824 +03:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 00:44:37.827 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=0 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 00:44:37.830 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=0 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 00:44:37.833 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=0 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 00:44:37.836 +03:00 [INF] === ScheduledChecks BİTTİ (27ms) ===
+2026-12-16 01:12:25.376 +03:00 [INF] Executed DbCommand (60ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-16 01:12:25.923 +03:00 [INF] Executed DbCommand (67ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-16 01:12:26.058 +03:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2026-12-16 01:12:26.074 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
+2026-12-16 01:12:26.146 +03:00 [INF] Executed DbCommand (9ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [MigrationId], [ProductVersion]
+FROM [__EFMigrationsHistory]
+ORDER BY [MigrationId];
+2026-12-16 01:12:26.395 +03:00 [INF] No migrations were applied. The database is already up to date.
+2026-12-16 01:12:27.384 +03:00 [INF] InvoiceCheckWorker başladı. InitialDelay=30sn
+2026-12-16 01:12:27.755 +03:00 [WRN] Overriding address(es) 'http://localhost:5011'. Binding to endpoints defined via IConfiguration and/or UseKestrel() instead.
+2026-12-16 01:12:27.784 +03:00 [INF] Now listening on: http://localhost:5011
+2026-12-16 01:12:28.304 +03:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-16 01:12:28.307 +03:00 [INF] Hosting environment: Development
+2026-12-16 01:12:28.313 +03:00 [INF] Content root path: C:\GitHub\CengizMicroService\Sovos\Sovos.InvoiceWorker
+2026-12-16 01:12:57.458 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 01:12:57.792 +03:00 [INF] Executed DbCommand (27ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 01:12:57.893 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 01:12:57.898 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 01:12:57.900 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 01:12:57.903 +03:00 [INF] === ScheduledChecks BİTTİ (444ms) ===
+2026-12-16 01:13:57.963 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 01:13:58.060 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 01:13:58.064 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 01:13:58.068 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 01:13:58.070 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 01:13:58.072 +03:00 [INF] === ScheduledChecks BİTTİ (95ms) ===
+2026-12-16 01:14:58.111 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 01:14:58.119 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 01:14:58.122 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 01:14:58.124 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 01:14:58.126 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 01:14:58.128 +03:00 [INF] === ScheduledChecks BİTTİ (15ms) ===
+2026-12-16 01:15:58.139 +03:00 [INF] === ScheduledChecks BAŞLADI ===
+2026-12-16 01:15:58.150 +03:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT [s].[Id], [s].[CompanyCode], [s].[EncryptedPassword], [s].[FirmaId], [s].[IsActive], [s].[LastErrorMessage], [s].[LastFailedRunAt], [s].[LastSuccessfulRunAt], [s].[Name], [s].[NotificationEmails], [s].[ScheduleHour], [s].[ScheduleMode], [s].[Username]
+FROM [SovosCompanies] AS [s]
+WHERE [s].[IsActive] = CAST(1 AS bit)
+2026-12-16 01:15:58.152 +03:00 [INF] 🧮 IsDue "Daily" | Id=1 nowHour=1 schedHour=22 lastDate=2026-10-11 nowDate=2026-12-16 → false
+2026-12-16 01:15:58.153 +03:00 [INF] 🧮 IsDue "Daily" | Id=2 nowHour=1 schedHour=9 lastDate=2026-12-13 nowDate=2026-12-16 → false
+2026-12-16 01:15:58.155 +03:00 [INF] 🧮 IsDue "Manual" | Id=3 nowHour=1 schedHour=9 lastDate=NULL nowDate=2026-12-16 → false
+2026-12-16 01:15:58.156 +03:00 [INF] === ScheduledChecks BİTTİ (15ms) ===

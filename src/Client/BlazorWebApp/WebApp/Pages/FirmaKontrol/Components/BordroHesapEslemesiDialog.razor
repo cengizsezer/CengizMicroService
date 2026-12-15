@@ -1,0 +1,165 @@
+@using Radzen
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Yonetim
+@using WebApp.Domain.Models.FirmaKontrol
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@inject IFirmaKontrolApiClient Api
+@inject DialogService Dialog
+@inject NotificationService Notif
+
+@*
+    Bordro hesap eşleştirmesi — her grup için birden çok mizan kodu. Kodlar Cari mizanın
+    kırılım ağacından (HesapSeciciDialog) seçilir ya da elle yazılır. Sunucu kodları normalize
+    ederek ("360.01" → "360 01") saklar, boş/yinelenenleri atar. Kaydedilen eşleme dialog
+    sonucu olarak döner; sekme mutabakatı yeniden hesaplatır.
+*@
+
+<RadzenStack Gap="0.75rem" class="bm-esleme">
+    @foreach (var g in _gruplar)
+    {
+        <RadzenFieldset Text="@g.Baslik">
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-mb-2 rz-color-secondary">@g.Not</RadzenText>
+
+            <div class="bm-esleme-kodlar">
+                @if (g.Kodlar.Count == 0)
+                {
+                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">Hesap seçilmedi</RadzenText>
+                }
+                @foreach (var kod in g.Kodlar.ToList())
+                {
+                    <span class="bm-kod-cip">
+                        @kod
+                        <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text"
+                                      Size="ButtonSize.ExtraSmall" title="Kaldır" Click="@(() => g.Kodlar.Remove(kod))" />
+                    </span>
+                }
+            </div>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem" class="rz-mt-2">
+                <RadzenButton Icon="account_tree" Text="Mizandan seç" ButtonStyle="ButtonStyle.Light"
+                              Size="ButtonSize.Small" Click="@(() => MizandanSecAsync(g))" />
+                <RadzenTextBox Placeholder="Elle kod (ör. 360.01)" Value="@g.ElleKod" Style="width:180px"
+                               @oninput="@(e => g.ElleKod = e.Value?.ToString() ?? string.Empty)"
+                               @onkeydown="@(e => { if (e.Key == "Enter") ElleEkle(g); })" />
+                <RadzenButton Icon="add" Text="Ekle" ButtonStyle="ButtonStyle.Light"
+                              Size="ButtonSize.Small" Click="@(() => ElleEkle(g))" />
+            </RadzenStack>
+        </RadzenFieldset>
+    }
+
+    <RadzenFieldset Text="Teşvik kayıt şekli">
+        <RadzenRadioButtonList TValue="TesvikKayitSekli" @bind-Value="_tesvik" Orientation="Orientation.Vertical">
+            <Items>
+                <RadzenRadioButtonListItem Value="TesvikKayitSekli.GiderdenDusulur"
+                                           Text="Giderden düşülür (7'li SGK işveren gideri teşvik kadar azaltılır)" />
+                <RadzenRadioButtonListItem Value="TesvikKayitSekli.Gelir602"
+                                           Text="602'ye gelir yazılır (gider teşviksiz; teşvik geliri hesapları kullanılır)" />
+            </Items>
+        </RadzenRadioButtonList>
+    </RadzenFieldset>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" JustifyContent="JustifyContent.End">
+        <RadzenButton Text="Vazgeç" ButtonStyle="ButtonStyle.Light" Disabled="@_kaydediliyor"
+                      Click="@(() => Dialog.Close(null))" />
+        <RadzenButton Icon="save" Text="@(_kaydediliyor ? "Kaydediliyor..." : "Kaydet")" ButtonStyle="ButtonStyle.Primary"
+                      Disabled="@_kaydediliyor" Click="KaydetAsync" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter] public int FirmaId { get; set; }
+    [Parameter] public BordroHesapEslemesiDto Esleme { get; set; } = new();
+
+    private sealed class Grup
+    {
+        public required string Baslik { get; init; }
+        public required string Not { get; init; }
+        public required List<string> Kodlar { get; init; }
+        public string ElleKod { get; set; } = string.Empty;
+    }
+
+    private List<Grup> _gruplar = new();
+    private TesvikKayitSekli _tesvik;
+    private bool _kaydediliyor;
+
+    protected override void OnInitialized()
+    {
+        // Kopya üzerinde çalışılır; Vazgeç sekmedeki eşlemeyi değiştirmez.
+        _gruplar =
+        [
+            new() { Baslik = "Personel gider hesapları (7xx)", Not = "Ocak..ay kümülatif maliyetle karşılaştırılır", Kodlar = Esleme.GiderHesaplari.ToList() },
+            new() { Baslik = "Ödenecek gelir vergisi (360)", Not = "ör. 360.01", Kodlar = Esleme.GvHesaplari.ToList() },
+            new() { Baslik = "Ödenecek damga vergisi (360)", Not = "ör. 360.02", Kodlar = Esleme.DvHesaplari.ToList() },
+            new() { Baslik = "Ödenecek SGK primleri (361)", Not = "ayın tahakkuku", Kodlar = Esleme.SgkHesaplari.ToList() },
+            new() { Baslik = "Personele borçlar (335)", Not = "ayın net ücreti", Kodlar = Esleme.NetHesaplari.ToList() },
+            new() { Baslik = "Teşvik geliri (602)", Not = "yalnız \"602'ye gelir yazılır\" seçiliyse", Kodlar = Esleme.TesvikGelirHesaplari.ToList() },
+        ];
+        _tesvik = Esleme.TesvikKayitSekli;
+    }
+
+    private async Task MizandanSecAsync(Grup g)
+    {
+        var sonuc = await Dialog.OpenAsync<HesapSeciciDialog>(
+            $"Hesap seç — {g.Baslik}",
+            new() { ["FirmaId"] = FirmaId, ["Donem"] = Donem.Cari },
+            new DialogOptions { Width = "1040px", Height = "700px", CloseDialogOnOverlayClick = false });
+
+        // Seçicinin +/− işareti bu ekranda kullanılmaz; yalnız kod alınır.
+        if (sonuc is HesapSecimi secim)
+            KodEkle(g, secim.Dugum.Kod);
+    }
+
+    private void ElleEkle(Grup g)
+    {
+        KodEkle(g, g.ElleKod);
+        g.ElleKod = string.Empty;
+    }
+
+    private static void KodEkle(Grup g, string? kod)
+    {
+        var temiz = Normalize(kod);
+        if (temiz.Length == 0) return;
+        if (!g.Kodlar.Any(k => Normalize(k) == temiz))
+            g.Kodlar.Add(temiz);
+    }
+
+    /// <summary>Sunucudaki MizanBakiyeOkuyucu.Normalize ile aynı: ".", "-", boşluk eşdeğer.</summary>
+    private static string Normalize(string? kod) =>
+        string.Join(' ', (kod ?? string.Empty)
+            .Split(new[] { '.', ' ', '-', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToUpperInvariant();
+
+    private async Task KaydetAsync()
+    {
+        _kaydediliyor = true;
+        try
+        {
+            var dto = new BordroHesapEslemesiDto
+            {
+                GiderHesaplari = _gruplar[0].Kodlar,
+                GvHesaplari = _gruplar[1].Kodlar,
+                DvHesaplari = _gruplar[2].Kodlar,
+                SgkHesaplari = _gruplar[3].Kodlar,
+                NetHesaplari = _gruplar[4].Kodlar,
+                TesvikGelirHesaplari = _gruplar[5].Kodlar,
+                TesvikKayitSekli = _tesvik,
+            };
+            var kaydedilen = await Api.SaveBordroEslemesiAsync(FirmaId, dto);
+            Notif.Notify(NotificationSeverity.Success, "Hesap eşleştirmesi kaydedildi", null, 3000);
+            Dialog.Close(kaydedilen);
+        }
+        catch (ApiClientException ex)
+        {
+            Notif.Notify(NotificationSeverity.Error, "Kaydedilemedi", ex.Message, 8000);
+        }
+        catch (HttpRequestException ex)
+        {
+            Notif.Notify(NotificationSeverity.Error, "Kaydedilemedi", ex.Message, 8000);
+        }
+        finally
+        {
+            _kaydediliyor = false;
+        }
+    }
+}

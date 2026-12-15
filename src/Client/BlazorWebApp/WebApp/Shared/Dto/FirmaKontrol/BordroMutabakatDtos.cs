@@ -1,0 +1,99 @@
+namespace WebApp.Shared.Dto.FirmaKontrol
+{
+    // CatalogService Features/FirmaKontrol/Dtos/BordroMutabakatDtos.cs ile aynı şekil (istemci kopyası;
+    // proje referansı yok). Enum'lar API'de sayı olarak gelir.
+
+    /// <summary>Sunucudaki TesvikKayitSekli ile aynı değerler.</summary>
+    public enum TesvikKayitSekli
+    {
+        GiderdenDusulur = 0,
+        Gelir602 = 1
+    }
+
+    /// <summary>Sunucudaki MutabakatHesapGrubu ile aynı değerler.</summary>
+    public enum MutabakatHesapGrubu
+    {
+        PersonelGideri = 0,
+        TesvikGeliri602 = 1,
+        PersoneleBorclar335 = 2,
+        OdenecekVergiler360 = 3,
+        OdenecekSgk361 = 4
+    }
+
+    public class BordroIcmalAyDto
+    {
+        public int Ay { get; set; }
+        public int PersonelSayisi { get; set; }
+        public decimal Brut { get; set; }
+        public decimal SgkIsci { get; set; }
+        public decimal IssizlikIsci { get; set; }
+        public decimal SgkIsveren { get; set; }
+        public decimal IssizlikIsveren { get; set; }
+        public decimal TesvikIndirimi { get; set; }
+        public decimal OdenecekGv { get; set; }
+        public decimal OdenecekDv { get; set; }
+        public decimal Net { get; set; }
+    }
+
+    public class BordroIcmalDto
+    {
+        public int Yil { get; set; }
+        public string? DosyaAdi { get; set; }
+        public DateTime? YuklenmeTarihi { get; set; }
+        public List<BordroIcmalAyDto> Aylar { get; set; } = new();
+    }
+
+    public class BordroIcmalYuklemeSonucuDto
+    {
+        public bool Basarili { get; set; }
+        public List<string> Hatalar { get; set; } = new();
+        public List<string> Uyarilar { get; set; } = new();
+        public BordroIcmalDto? Icmal { get; set; }
+    }
+
+    public class BordroHesapEslemesiDto
+    {
+        public List<string> GiderHesaplari { get; set; } = new();
+        public List<string> GvHesaplari { get; set; } = new();
+        public List<string> DvHesaplari { get; set; } = new();
+        public List<string> SgkHesaplari { get; set; } = new();
+        public List<string> NetHesaplari { get; set; } = new();
+        public List<string> TesvikGelirHesaplari { get; set; } = new();
+        public TesvikKayitSekli TesvikKayitSekli { get; set; } = TesvikKayitSekli.GiderdenDusulur;
+
+        /// <summary>Yanıtta: firma için kayıt yok, varsayılan gösteriliyor.</summary>
+        public bool VarsayilanMi { get; set; }
+
+        public DateTime? GuncellenmeTarihi { get; set; }
+    }
+
+    public class MutabakatSatiriDto
+    {
+        public MutabakatHesapGrubu HesapGrubu { get; set; }
+        public string HesapGrubuAdi { get; set; } = string.Empty;
+        public string Aciklama { get; set; } = string.Empty;
+        public decimal Beklenen { get; set; }
+
+        /// <summary>Hesabın kendi yönünde. Mizanda yoksa null.</summary>
+        public decimal? MizanBakiyesi { get; set; }
+
+        public decimal? Fark { get; set; }
+        public bool Tutuyor { get; set; }
+    }
+
+    public class BordroMutabakatDto
+    {
+        public int Yil { get; set; }
+        public int? KarsilastirmaAyi { get; set; }
+        public bool MaasAyIcindeOdendi { get; set; }
+        public TesvikKayitSekli TesvikKayitSekli { get; set; }
+        public bool Gecerli { get; set; }
+        public List<string> Hatalar { get; set; } = new();
+        public List<string> Uyarilar { get; set; } = new();
+        public List<MutabakatSatiriDto> Satirlar { get; set; } = new();
+        public DateTime? MizanYuklenmeTarihi { get; set; }
+        public DateTime? IcmalYuklenmeTarihi { get; set; }
+        public string? IcmalDosyaAdi { get; set; }
+        public List<int> YukluAylar { get; set; } = new();
+    }
+}

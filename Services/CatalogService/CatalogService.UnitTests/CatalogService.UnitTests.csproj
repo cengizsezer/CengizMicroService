@@ -25,4 +25,8 @@
     <ProjectReference Include="..\CatalogService.Api\CatalogService.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="TestData\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,639 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@using Radzen
+@using Radzen.Blazor
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Yonetim
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@inject IFirmaKontrolApiClient Api
+@inject DialogService Dialog
+@inject NotificationService Notif
+
+@*
+    BORDRO MUTABAKATI — yüklenen bordro icmali ile kayıtlı Cari mizanın karşılaştırması.
+    Yapı: bordro-mutabakat.html mockup'ı (yükleme bandı · özet kartları · mizan karşılaştırması ·
+    12 aylık özet · boş durum). Renk/yazı uygulamanın dili: Radzen bileşenleri + --rz-* değişkenleri,
+    tablolar fk-mizan-table, sekmeye özgü ayrıntılar app.css'teki bm- bloğunda (FirmaKontrol'ün
+    diğer sekmeleri gibi global app.css; scoped .razor.css yok).
+
+    Mutabakat (beklenen / fark / tutuyor) SUNUCUDA hesaplanır (BordroMutabakatHesaplayici);
+    bu sekme yalnız gösterir. Özet kartları ve aylık tablo icmalden türetilir; formüller
+    BordroIcmalSunumu'nda tek yerde. Mizan bu sekmede yüklenmez: Mizan sekmesindeki Cari
+    mizan kullanılır. Veri yalnız sekme açıkken (Aktif) yüklenir; her girişte tazelenir,
+    çünkü mizan arada yeniden yüklenmiş olabilir.
+*@
+
+<div class="bm-kok">
+
+    @* Tek dosya seçici: gizli; icmal kartı ve boş durumdaki düğme <label for> ile bağlanır. *@
+    <InputFile id="@DosyaGirdiId" OnChange="IcmalYukleAsync" accept=".xlsx" disabled="@_dosyaYukleniyor" style="display:none;" />
+
+    @if (_yukleniyor && _icmal is null)
+    {
+        <div class="bm-bos-kart">
+            <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Medium" />
+            <div class="bm-bos-aciklama">Bordro icmali yükleniyor...</div>
+        </div>
+    }
+    else
+    {
+        @* ── Yükleme sonucu / genel hata ── *@
+        @if (_yuklemeSonucu is { } ys)
+        {
+            @if (ys.Hatalar.Count > 0)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false" class="rz-mb-3">
+                    <b>İcmal yüklenemedi — hiçbir şey kaydedilmedi</b>
+                    <ul class="bm-liste">@foreach (var h in ys.Hatalar) { <li>@h</li> }</ul>
+                </RadzenAlert>
+            }
+            @if (ys.Uyarilar.Count > 0)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">
+                    <b>İcmal uyarıları</b>
+                    <ul class="bm-liste">@foreach (var u in ys.Uyarilar) { <li>@u</li> }</ul>
+                </RadzenAlert>
+            }
+        }
+
+        @if (_hata is not null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false" class="rz-mb-3">@_hata</RadzenAlert>
+        }
+
+        @if (!IcmalVar)
+        {
+            @* ── 5. Boş durum ── *@
+            <div class="bm-bos-kart">
+                <div class="bm-bos-ikon"><RadzenIcon Icon="request_quote" /></div>
+                <div class="bm-bos-baslik">@Yil için bordro icmali yüklenmemiş</div>
+                <div class="bm-bos-aciklama">
+                    Aylık firma toplamlarını içeren icmal Excel'ini (.xlsx) yükleyin. Başlıklar adıyla bulunur; beklenen sütunlar:
+                </div>
+                <ul class="bm-bos-sutunlar">
+                    @foreach (var s in BeklenenSutunlar)
+                    {
+                        <li>@s</li>
+                    }
+                    <li class="bm-bos-istege">Teşvik (isteğe bağlı)</li>
+                </ul>
+
+                <label for="@DosyaGirdiId"
+                       class="rz-button rz-button-lg rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
+                    <span class="rz-button-box">
+                        <i class="notranslate rz-button-icon-left rzi">upload_file</i>
+                        <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "İcmal yükle")</span>
+                    </span>
+                </label>
+
+                <div class="bm-bos-mizan">
+                    <RadzenIcon Icon="rule" />
+                    @if (_mutabakat?.MizanYuklenmeTarihi is { } bmt)
+                    {
+                        <span>Karşılaştırma Cari mizanla yapılacak · yüklenme @Tarih(bmt)</span>
+                    }
+                    else
+                    {
+                        <span>@Yil Cari mizanı da yüklenmemiş.</span>
+                        <RadzenButton Text="Mizan sekmesine git" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
+                                      Click="@(() => OnMizanaGit.InvokeAsync())" />
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            var ayAdi = BordroIcmalSunumu.AyAdi(_secilenAy ?? 12);
+
+            @* ── 1. Yükleme bandı ── *@
+            <div class="bm-yukleme">
+                <label for="@DosyaGirdiId" class="bm-yukle-kart bm-yukle-tiklanir @(_dosyaYukleniyor ? "bm-yukle-pasif" : "")"
+                       style="--bm-nokta: var(--rz-info-dark, #1a78c2)" title="Yeni icmal dosyası seç (.xlsx)">
+                    <i class="bm-nokta"></i>
+                    <div class="bm-yukle-metin">
+                        <b>Bordro icmali (12 ay)</b>
+                        <span class="bm-yukle-ok">@($"{_icmal!.DosyaAdi ?? "—"} · {AyAraligi(_icmal.Aylar.Select(a => a.Ay))}")</span>
+                        <span>yüklenme @Tarih(_icmal.YuklenmeTarihi)</span>
+                    </div>
+                    <span class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
+                        <span class="rz-button-box">
+                            <i class="notranslate rz-button-icon-left rzi">upload_file</i>
+                            <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "Değiştir")</span>
+                        </span>
+                    </span>
+                </label>
+
+                <div class="bm-yukle-kart" style="--bm-nokta: var(--rz-danger, #f44336)">
+                    <i class="bm-nokta"></i>
+                    <div class="bm-yukle-metin">
+                        <b>Mizan</b>
+                        @if (_mutabakat?.MizanYuklenmeTarihi is { } mt)
+                        {
+                            <span class="bm-yukle-ok">Firma Kontrol'de kayıtlı Cari mizan</span>
+                            <span>yüklenme @Tarih(mt)</span>
+                        }
+                        else
+                        {
+                            <span class="bm-yukle-uyari">@Yil Cari mizanı yüklenmemiş — mutabakat yapılamaz.</span>
+                        }
+                    </div>
+                    @if (_mutabakat is not null && _mutabakat.MizanYuklenmeTarihi is null)
+                    {
+                        <RadzenButton Icon="rule" Text="Mizan sekmesine git" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                      Click="@(() => OnMizanaGit.InvokeAsync())" />
+                    }
+                </div>
+            </div>
+
+            <div class="bm-arac">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                    <RadzenLabel Text="Karşılaştırma ayı" Component="bm-ay" />
+                    <RadzenDropDown TValue="int?" Name="bm-ay" Value="@_secilenAy" Data="@AySecenekleri"
+                                    TextProperty="Ad" ValueProperty="Ay" Disabled="@_yukleniyor"
+                                    Change="@(v => AyDegistiAsync(v as int?))" Style="width:150px" />
+                </RadzenStack>
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                    <RadzenCheckBox TValue="bool" Name="bm-maas" Value="@_maasOdendi" Disabled="@_yukleniyor"
+                                    Change="@(v => MaasOdendiDegistiAsync(v))" />
+                    <RadzenLabel Text="@($"{ayAdi} maaşı ay içinde ödendi (335 = 0)")" Component="bm-maas" />
+                </RadzenStack>
+                @if (_yukleniyor)
+                {
+                    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.ExtraSmall" />
+                }
+                <span class="bm-bosluk"></span>
+                <RadzenButton Icon="account_tree" Text="Hesap eşleştirmesi" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                              Disabled="@(_esleme is null)" Click="EslemeAcAsync" />
+                <RadzenButton Icon="delete" Text="İcmali sil" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined"
+                              Size="ButtonSize.Small" Click="IcmalSilAsync" />
+            </div>
+
+            @if (_esleme?.VarsayilanMi == true)
+            {
+                <RadzenAlert AlertStyle="AlertStyle.Info" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.75rem">
+                        <span>Hesap eşleştirmesi henüz yapılmadı; varsayılan kodlar (770 · 360 · 361 · 335) kullanılıyor.</span>
+                        <RadzenButton Icon="account_tree" Text="Hesap eşleştirmesi" ButtonStyle="ButtonStyle.Light"
+                                      Size="ButtonSize.ExtraSmall" Click="EslemeAcAsync" />
+                    </RadzenStack>
+                </RadzenAlert>
+            }
+
+            @* ── 2. Özet kartları (Ocak..karşılaştırma ayı) ── *@
+            <div class="bm-kpi">
+                @foreach (var k in OzetKartlari())
+                {
+                    <div class="bm-kpi-kart @k.Sinif">
+                        <span class="bm-kpi-baslik">@k.Baslik</span>
+                        <strong class="bm-kpi-tutar">@T(k.Tutar)</strong>
+                        <span class="bm-kpi-not">Ocak–@ayAdi kümülatif</span>
+                    </div>
+                }
+            </div>
+
+            @* ── 3. Mizan karşılaştırması ── *@
+            <section class="bm-bolum">
+                <div class="bm-bolum-bas">
+                    <div>
+                        <h3 class="bm-bolum-baslik">Mizan karşılaştırması</h3>
+                        <p class="bm-bolum-aciklama">
+                            Borç hesapları (335, 360, 361) yalnız @ayAdi tahakkukunu taşımalı; 7'li gider hesapları
+                            Ocak–@ayAdi toplamını. Tolerans ±1,00 TL.
+                        </p>
+                    </div>
+                    @if (_mutabakat is { Satirlar.Count: > 0 } ms)
+                    {
+                        var farkli = ms.Satirlar.Count(s => !s.Tutuyor);
+                        <span class="bm-durum-buyuk @(farkli == 0 ? "bm-iyi" : "bm-kotu")">
+                            @(farkli == 0 ? "Tüm hesaplar tutuyor" : $"{farkli} hesapta fark")
+                        </span>
+                    }
+                </div>
+
+                @if (_mutabakat is { Satirlar.Count: > 0 } m)
+                {
+                    <div class="bm-tablo-kap">
+                        <table class="fk-mizan-table bm-karsilastirma">
+                            <thead>
+                                <tr>
+                                    <th>Hesap</th>
+                                    <th class="fk-mizan-col-num">Bordrodan beklenen</th>
+                                    <th class="fk-mizan-col-num">Mizan bakiyesi</th>
+                                    <th class="fk-mizan-col-num">Fark</th>
+                                    <th>Durum</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in m.Satirlar)
+                                {
+                                    var yok = s.MizanBakiyesi is null;
+                                    <tr class="@(!s.Tutuyor && !yok ? "bm-satir-fark" : "")">
+                                        <td class="bm-hesap">
+                                            <b>@BordroIcmalSunumu.GrupEtiketi(s.HesapGrubu)</b>
+                                            <small>@s.Aciklama</small>
+                                            @if (_esleme is not null)
+                                            {
+                                                <small class="bm-hesap-kod">@KodMetni(BordroIcmalSunumu.GrupKodlari(_esleme, s.HesapGrubu))</small>
+                                            }
+                                        </td>
+                                        <td class="fk-mizan-col-num">@T(s.Beklenen)</td>
+                                        <td class="fk-mizan-col-num">@T(s.MizanBakiyesi)</td>
+                                        <td class="fk-mizan-col-num @(!s.Tutuyor && !yok ? "bm-fark-var" : "")">@T(s.Fark)</td>
+                                        <td>
+                                            @if (yok)
+                                            {
+                                                <span class="bm-hap bm-hap-yok">Mizanda yok</span>
+                                            }
+                                            else if (s.Tutuyor)
+                                            {
+                                                <span class="bm-hap bm-hap-iyi">Tutuyor</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="bm-hap bm-hap-kotu">Fark var</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bm-dipnot">
+                        Teşvik kaydı: <b>@(TesvikSekli == TesvikKayitSekli.GiderdenDusulur ? "gider hesabından düşülüyor" : "602 Diğer olağan gelir")</b>
+                        · değiştirmek için <a href="javascript:void(0)" @onclick="EslemeAcAsync" @onclick:preventDefault>Hesap eşleştirmesi</a>
+                    </div>
+                }
+
+                @if (_mutabakat is { } mh)
+                {
+                    @if (mh.Uyarilar.Count > 0)
+                    {
+                        <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mt-3 rz-mb-0">
+                            <b>Uyarılar</b>
+                            <ul class="bm-liste">@foreach (var u in mh.Uyarilar) { <li>@u</li> }</ul>
+                        </RadzenAlert>
+                    }
+                    var hatalar = GorunenHatalar(mh);
+                    @if (hatalar.Count > 0)
+                    {
+                        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false" class="rz-mt-3 rz-mb-0">
+                            <b>Mutabakat hesaplanamadı</b>
+                            <ul class="bm-liste">@foreach (var h in hatalar) { <li>@h</li> }</ul>
+                        </RadzenAlert>
+                    }
+                }
+            </section>
+
+            @* ── 4. 12 aylık bordro özeti ── *@
+            <section class="bm-yil">
+                <h3 class="bm-bolum-baslik">12 aylık bordro özeti</h3>
+                <div class="bm-tablo-kap bm-yil-tablo">
+                    <table class="fk-mizan-table bm-tablo-sik">
+                        <thead>
+                            <tr>
+                                <th>Ay</th>
+                                <th class="fk-mizan-col-num">Kişi</th>
+                                <th class="fk-mizan-col-num">Brüt</th>
+                                <th class="fk-mizan-col-num">SGK işçi</th>
+                                <th class="fk-mizan-col-num">İşsizlik işçi</th>
+                                <th class="fk-mizan-col-num">GV</th>
+                                <th class="fk-mizan-col-num">Damga</th>
+                                <th class="fk-mizan-col-num">Net (335)</th>
+                                <th class="fk-mizan-col-num">SGK işveren</th>
+                                <th class="fk-mizan-col-num">İşsizlik işveren</th>
+                                <th class="fk-mizan-col-num">Teşvik</th>
+                                <th class="fk-mizan-col-num bm-vurgu">360 tahakkuk</th>
+                                <th class="fk-mizan-col-num bm-vurgu">361 tahakkuk</th>
+                                <th class="fk-mizan-col-num">Maliyet (7xx)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in _icmal.Aylar.OrderBy(x => x.Ay))
+                            {
+                                <tr class="@(a.Ay == _secilenAy ? "bm-secili-ay" : "")">
+                                    <td>@BordroIcmalSunumu.AyAdi(a.Ay)</td>
+                                    <td class="fk-mizan-col-num">@a.PersonelSayisi</td>
+                                    <td class="fk-mizan-col-num">@T(a.Brut)</td>
+                                    <td class="fk-mizan-col-num">@T(a.SgkIsci)</td>
+                                    <td class="fk-mizan-col-num">@T(a.IssizlikIsci)</td>
+                                    <td class="fk-mizan-col-num">@T(a.OdenecekGv)</td>
+                                    <td class="fk-mizan-col-num">@T(a.OdenecekDv)</td>
+                                    <td class="fk-mizan-col-num">@T(a.Net)</td>
+                                    <td class="fk-mizan-col-num">@T(a.SgkIsveren)</td>
+                                    <td class="fk-mizan-col-num">@T(a.IssizlikIsveren)</td>
+                                    <td class="fk-mizan-col-num">@T(a.TesvikIndirimi)</td>
+                                    <td class="fk-mizan-col-num bm-vurgu">@T(BordroIcmalSunumu.Tahakkuk360(a))</td>
+                                    <td class="fk-mizan-col-num bm-vurgu">@T(BordroIcmalSunumu.Tahakkuk361(a))</td>
+                                    <td class="fk-mizan-col-num">@T(BordroIcmalSunumu.Maliyet(a, TesvikSekli))</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            @{ var t = _icmal.Aylar; }
+                            <tr>
+                                <td>Toplam</td>
+                                <td></td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.Brut))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.SgkIsci))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.IssizlikIsci))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.OdenecekGv))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.OdenecekDv))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.Net))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.SgkIsveren))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.IssizlikIsveren))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => a.TesvikIndirimi))</td>
+                                <td class="fk-mizan-col-num bm-vurgu">@T(t.Sum(BordroIcmalSunumu.Tahakkuk360))</td>
+                                <td class="fk-mizan-col-num bm-vurgu">@T(t.Sum(BordroIcmalSunumu.Tahakkuk361))</td>
+                                <td class="fk-mizan-col-num">@T(t.Sum(a => BordroIcmalSunumu.Maliyet(a, TesvikSekli)))</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p class="bm-dipnot">
+                    360 tahakkuk = GV + damga. 361 tahakkuk = SGK işçi + işsizlik işçi + SGK işveren − teşvik + işsizlik işveren.
+                    Maliyet = brüt + SGK işveren + işsizlik işveren@(TesvikSekli == TesvikKayitSekli.GiderdenDusulur ? " − teşvik" : " (teşvik 602'de)").
+                </p>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public int FirmaId { get; set; }
+    [Parameter] public int Yil { get; set; }
+
+    /// <summary>Sekme açık mı; veri yalnız açıkken yüklenir.</summary>
+    [Parameter] public bool Aktif { get; set; }
+
+    /// <summary>"Mizan sekmesine git" — Detay sekmeyi değiştirir.</summary>
+    [Parameter] public EventCallback OnMizanaGit { get; set; }
+
+    /// <summary>İcmal dosyası üst sınırı (sunucudaki uç ile aynı: 20 MB).</summary>
+    private const long EnFazlaBayt = 20 * 1024 * 1024;
+
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    private BordroIcmalDto? _icmal;
+    private BordroHesapEslemesiDto? _esleme;
+    private BordroMutabakatDto? _mutabakat;
+    private BordroIcmalYuklemeSonucuDto? _yuklemeSonucu;
+
+    private int? _secilenAy;
+    private bool _maasOdendi;
+    private bool _yukleniyor;
+    private bool _dosyaYukleniyor;
+    private string? _hata;
+
+    private bool _oncekiAktif;
+    private int _yuklenenYil;
+    private int _yuklenenFirmaId;
+
+    private bool IcmalVar => _icmal is { Aylar.Count: > 0 };
+    private TesvikKayitSekli TesvikSekli => _esleme?.TesvikKayitSekli ?? TesvikKayitSekli.GiderdenDusulur;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var yeniAcildi = Aktif && !_oncekiAktif;
+        _oncekiAktif = Aktif;
+        if (!Aktif) return;
+
+        var degisti = Yil != _yuklenenYil || FirmaId != _yuklenenFirmaId;
+        if (!yeniAcildi && !degisti) return;
+
+        if (degisti)
+        {
+            _secilenAy = null;
+            _yuklemeSonucu = null;
+        }
+        _yuklenenYil = Yil;
+        _yuklenenFirmaId = FirmaId;
+
+        await TumunuYukleAsync();
+    }
+
+    private async Task TumunuYukleAsync()
+    {
+        _yukleniyor = true;
+        _hata = null;
+        StateHasChanged();
+        try
+        {
+            var icmalGorevi = Api.GetBordroIcmalAsync(FirmaId, Yil);
+            var eslemeGorevi = Api.GetBordroEslemesiAsync(FirmaId);
+            _icmal = await icmalGorevi;
+            _esleme = await eslemeGorevi;
+
+            // Seçili ay artık yüklü değilse (yeni icmal) varsayılana (son ay) dön.
+            if (_secilenAy is { } a && !_icmal.Aylar.Any(x => x.Ay == a))
+                _secilenAy = null;
+
+            await MutabakatYukleAsync();
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"Bordro mutabakatı yüklenemedi: {ex.Message}";
+        }
+        finally
+        {
+            _yukleniyor = false;
+        }
+    }
+
+    /// <summary>
+    /// İcmal yokken de çağrılır: sunucu o durumda da Cari mizanın yüklenme tarihini döner
+    /// (bilgi satırı ve "mizan yok" uyarısı için); "icmal yok" hatası ekranda gösterilmez.
+    /// </summary>
+    private async Task MutabakatYukleAsync()
+    {
+        _mutabakat = await Api.GetBordroMutabakatAsync(FirmaId, Yil, _secilenAy, _maasOdendi);
+        _secilenAy = _mutabakat.KarsilastirmaAyi ?? _secilenAy;
+    }
+
+    private async Task YenidenHesaplaAsync()
+    {
+        _yukleniyor = true;
+        _hata = null;
+        try
+        {
+            await MutabakatYukleAsync();
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"Mutabakat hesaplanamadı: {ex.Message}";
+        }
+        finally
+        {
+            _yukleniyor = false;
+        }
+    }
+
+    private sealed record AySecenegi(int Ay, string Ad);
+
+    private IEnumerable<AySecenegi> AySecenekleri =>
+        (_icmal?.Aylar ?? new()).Select(a => a.Ay).Distinct().OrderBy(a => a)
+            .Select(a => new AySecenegi(a, BordroIcmalSunumu.AyAdi(a)));
+
+    private async Task AyDegistiAsync(int? ay)
+    {
+        _secilenAy = ay;
+        await YenidenHesaplaAsync();
+    }
+
+    private async Task MaasOdendiDegistiAsync(bool odendi)
+    {
+        _maasOdendi = odendi;
+        await YenidenHesaplaAsync();
+    }
+
+    /// <summary>
+    /// "İcmal yok" boş durum panelinde, "mizan yok" yönlendirmeli uyarıda zaten anlatılıyor;
+    /// hata kutusunda tekrarlanmaz.
+    /// </summary>
+    private static List<string> GorunenHatalar(BordroMutabakatDto m) =>
+        m.Hatalar
+            .Where(h => !h.StartsWith("Bu yıl için bordro icmali yüklenmemiş", StringComparison.Ordinal))
+            .Where(h => !(m.MizanYuklenmeTarihi is null && h.Contains("Cari mizan yüklenmemiş", StringComparison.Ordinal)))
+            .ToList();
+
+    private async Task IcmalYukleAsync(InputFileChangeEventArgs args)
+    {
+        var dosya = args.File;
+        if (dosya is null) return;
+
+        _yuklemeSonucu = null;
+        _hata = null;
+
+        if (!dosya.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            // Sunucu da reddeder; boşuna yüklemeyelim.
+            _yuklemeSonucu = new BordroIcmalYuklemeSonucuDto
+            {
+                Hatalar = { "Bu ekran yalnız .xlsx kabul ediyor; dosyayı Excel'de .xlsx olarak kaydedip tekrar yükleyin." }
+            };
+            return;
+        }
+
+        if (IcmalVar)
+        {
+            var onay = await Dialog.Confirm(
+                $"{Yil} icmali yeniden yüklenecek; mevcut aylar \"{dosya.Name}\" dosyasındakilerle değiştirilir.",
+                "İcmali değiştir",
+                new ConfirmOptions { OkButtonText = "Yükle", CancelButtonText = "Vazgeç", ShowClose = true });
+            if (onay != true) return;
+        }
+
+        _dosyaYukleniyor = true;
+        StateHasChanged();
+        try
+        {
+            using var bellek = new MemoryStream();
+            await using (var kaynak = dosya.OpenReadStream(EnFazlaBayt))
+                await kaynak.CopyToAsync(bellek);
+            bellek.Position = 0;
+
+            _yuklemeSonucu = await Api.YukleBordroIcmalAsync(FirmaId, Yil, bellek, dosya.Name);
+            if (_yuklemeSonucu.Basarili)
+            {
+                Notif.Notify(NotificationSeverity.Success, "İcmal yüklendi",
+                    $"{_yuklemeSonucu.Icmal?.Aylar.Count ?? 0} ay kaydedildi.", 4000);
+                _secilenAy = null; // yeni icmalin son ayı
+                await TumunuYukleAsync();
+            }
+        }
+        catch (IOException)
+        {
+            _hata = "Dosya 20 MB sınırını aşıyor.";
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"İcmal yüklenemedi: {ex.Message}";
+        }
+        finally
+        {
+            _dosyaYukleniyor = false;
+        }
+    }
+
+    private async Task IcmalSilAsync()
+    {
+        var onay = await Dialog.Confirm(
+            $"{Yil} bordro icmalinin tüm ayları silinecek. Hesap eşleştirmesi ve mizan etkilenmez.",
+            "İcmali sil",
+            new ConfirmOptions { OkButtonText = "Sil", CancelButtonText = "Vazgeç", ShowClose = true });
+        if (onay != true) return;
+
+        try
+        {
+            await Api.DeleteBordroIcmalAsync(FirmaId, Yil);
+            _yuklemeSonucu = null;
+            _secilenAy = null;
+            Notif.Notify(NotificationSeverity.Info, "İcmal silindi", null, 3000);
+            await TumunuYukleAsync();
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"İcmal silinemedi: {ex.Message}";
+        }
+    }
+
+    private async Task EslemeAcAsync()
+    {
+        if (_esleme is null) return;
+
+        var sonuc = await Dialog.OpenAsync<BordroHesapEslemesiDialog>(
+            "Hesap eşleştirmesi",
+            new() { ["FirmaId"] = FirmaId, ["Esleme"] = _esleme },
+            new DialogOptions { Width = "760px", CloseDialogOnOverlayClick = false });
+
+        if (sonuc is BordroHesapEslemesiDto kaydedilen)
+        {
+            _esleme = kaydedilen;
+            await YenidenHesaplaAsync();
+            StateHasChanged();
+        }
+    }
+
+    private readonly record struct OzetKarti(string Baslik, decimal Tutar, string Sinif);
+
+    /// <summary>Mockup sırası ve renkleri: brüt · 361 · 360 · net · maliyet.</summary>
+    private IEnumerable<OzetKarti> OzetKartlari()
+    {
+        var aylar = BordroIcmalSunumu.AyaKadar(_icmal?.Aylar ?? new(), _secilenAy).ToList();
+        yield return new("Brüt", aylar.Sum(a => a.Brut), "bm-kpi-brut");
+        yield return new("SGK toplamı (361)", aylar.Sum(BordroIcmalSunumu.Tahakkuk361), "bm-kpi-sgk");
+        yield return new("GV + damga (360)", aylar.Sum(BordroIcmalSunumu.Tahakkuk360), "bm-kpi-vergi");
+        yield return new("Net", aylar.Sum(a => a.Net), "bm-kpi-net");
+        yield return new("İşveren maliyeti", aylar.Sum(a => BordroIcmalSunumu.Maliyet(a, TesvikSekli)), "bm-kpi-maliyet");
+    }
+
+    /// <summary>Boş durumda gösterilen zorunlu başlıklar (sunucudaki ayrıştırıcının aradığı alanlar).</summary>
+    private static readonly string[] BeklenenSutunlar =
+    [
+        "Ay", "Brüt ücret", "SGK işçi payı", "İşsizlik işçi payı", "SGK işveren payı",
+        "İşsizlik işveren payı", "Gelir vergisi", "Damga vergisi", "Net ödenecek"
+    ];
+
+    /// <summary>Sayfada aynı anda iki Detay açık olmaz ama yine de firma bazında tekil.</summary>
+    private string DosyaGirdiId => $"bm-icmal-dosya-{FirmaId}";
+
+    private static string T(decimal tutar) => tutar.ToString("N2", Tr);
+    private static string T(decimal? tutar) => tutar is { } t ? T(t) : "—";
+
+    private static string Tarih(DateTime? utc) =>
+        utc is { } t ? DateTime.SpecifyKind(t, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr) : "—";
+
+    private static string KodMetni(IReadOnlyList<string> kodlar) =>
+        kodlar.Count == 0 ? "eşleme yok" : string.Join(" + ", kodlar);
+
+    /// <summary>"Ocak–Aralık (12 ay)"; boşluk varsa ay adları tek tek.</summary>
+    private static string AyAraligi(IEnumerable<int> aylar)
+    {
+        var l = aylar.Distinct().OrderBy(a => a).ToList();
+        if (l.Count == 0) return "ay yok";
+        var bitisik = l[^1] - l[0] + 1 == l.Count;
+        return bitisik
+            ? (l.Count == 1 ? BordroIcmalSunumu.AyAdi(l[0]) : $"{BordroIcmalSunumu.AyAdi(l[0])}–{BordroIcmalSunumu.AyAdi(l[^1])}") + $" ({l.Count} ay)"
+            : string.Join(", ", l.Select(BordroIcmalSunumu.AyAdi)) + $" ({l.Count} ay)";
+    }
+}

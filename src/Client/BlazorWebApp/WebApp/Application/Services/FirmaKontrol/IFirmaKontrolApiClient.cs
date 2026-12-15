@@ -49,5 +49,27 @@ namespace WebApp.Application.Services.FirmaKontrol
         // ── Vergi paneli girdileri ──────────────────────────────────────────
         Task<FirmaKontrolVergiDto?> GetVergiAsync(int firmaId, int donem, int yil, CancellationToken ct = default);
         Task SaveVergiAsync(int firmaId, FirmaKontrolVergiDto dto, CancellationToken ct = default);
+
+        // ── Bordro Mutabakatı ───────────────────────────────────────────────
+
+        /// <summary>
+        /// İcmal yükler. Ayrıştırma hatası istisna DEĞİLDİR: <c>Basarili = false</c> ve
+        /// <c>Hatalar</c> dolu döner (hiçbir şey kaydedilmemiştir). Uzantı/boyut reddi ve
+        /// diğer HTTP hataları <see cref="WebApp.Application.Services.Yonetim.ApiClientException"/> fırlatır.
+        /// </summary>
+        Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(int firmaId, int yil, Stream icerik, string dosyaAdi, CancellationToken ct = default);
+
+        /// <summary>Yüklenmemişse <c>Aylar</c> boş döner.</summary>
+        Task<BordroIcmalDto> GetBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default);
+
+        Task DeleteBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default);
+
+        /// <summary>Kayıt yoksa varsayılan eşleme (<c>VarsayilanMi = true</c>).</summary>
+        Task<BordroHesapEslemesiDto> GetBordroEslemesiAsync(int firmaId, CancellationToken ct = default);
+
+        Task<BordroHesapEslemesiDto> SaveBordroEslemesiAsync(int firmaId, BordroHesapEslemesiDto dto, CancellationToken ct = default);
+
+        /// <summary>Eksik icmal/mizan istisna değildir; <c>Hatalar</c>'da gelir. ay null: icmaldeki son ay.</summary>
+        Task<BordroMutabakatDto> GetBordroMutabakatAsync(int firmaId, int yil, int? ay, bool maasOdendi, CancellationToken ct = default);
     }
 }
