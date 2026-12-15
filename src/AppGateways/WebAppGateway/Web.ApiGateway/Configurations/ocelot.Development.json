@@ -1,6 +1,22 @@
 {
   "Routes": [
     {
+      // TCMB kur bültenleri (CatalogService KurController, rota api/kur — catalog öneki yok).
+      "UseServiceDiscovery": true,
+      "ServiceName": "CatalogService",
+      "DownstreamPathTemplate": "/api/kur/{everything}",
+      "DownstreamScheme": "http",
+
+      "UpstreamPathTemplate": "/kur/{everything}",
+      "UpstreamHttpMethod": [ "GET", "OPTIONS" ],
+      "UpstreamScheme": "http",
+
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      }
+    },
+    {
       "UseServiceDiscovery": true,
       "ServiceName": "CatalogService",
       "DownstreamPathTemplate": "/api/catalog/{everything}",

@@ -265,6 +265,10 @@ namespace CatalogService.Api.Infrastructure.Context
         // Ajan isleri: bagli ajan listesi bellekte, ISLER veritabaninda (bkz. KARARLAR).
         public DbSet<Features.Ajanlar.Domain.AjanIsi> AjanIsleri => Set<Features.Ajanlar.Domain.AjanIsi>();
 
+        // TCMB kur bültenleri (ortak referans veri; tenant'a bağlı değil)
+        public DbSet<Features.Kur.Domain.KurBulteni> KurBultenleri => Set<Features.Kur.Domain.KurBulteni>();
+        public DbSet<Features.Kur.Domain.KurSatiri> KurSatirlari => Set<Features.Kur.Domain.KurSatiri>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -391,6 +395,10 @@ namespace CatalogService.Api.Infrastructure.Context
 
             // Ajan isleri
             builder.ApplyConfiguration(new AjanIsiEntityTypeConfiguration());
+
+            // TCMB kur bültenleri
+            builder.ApplyConfiguration(new KurBulteniEntityTypeConfiguration());
+            builder.ApplyConfiguration(new KurSatiriEntityTypeConfiguration());
 
 
             SetBuilderPKFConfiguration(builder);

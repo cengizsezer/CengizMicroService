@@ -3246,6 +3246,81 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("KdvBeyannameYevmiye", (string)null);
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.Kur.Domain.KurBulteni", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BultenNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("BultenTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CekilmeZamani")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BultenTarihi")
+                        .IsUnique();
+
+                    b.ToTable("KurBultenleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Kur.Domain.KurSatiri", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Birim")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DovizAlis")
+                        .HasPrecision(18, 5)
+                        .HasColumnType("decimal(18,5)");
+
+                    b.Property<string>("DovizCinsi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DovizKodu")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("DovizSatis")
+                        .HasPrecision(18, 5)
+                        .HasColumnType("decimal(18,5)");
+
+                    b.Property<decimal?>("EfektifAlis")
+                        .HasPrecision(18, 5)
+                        .HasColumnType("decimal(18,5)");
+
+                    b.Property<decimal?>("EfektifSatis")
+                        .HasPrecision(18, 5)
+                        .HasColumnType("decimal(18,5)");
+
+                    b.Property<int>("KurBulteniId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KurBulteniId", "DovizKodu")
+                        .IsUnique();
+
+                    b.ToTable("KurSatirlari", "catalog");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.MevzuatGrafigi.Domain.MevzuatBaglanti", b =>
                 {
                     b.Property<int>("Id")
@@ -5679,6 +5754,15 @@ namespace CatalogService.Api.Migrations
                     b.Navigation("Firma");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.Kur.Domain.KurSatiri", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Kur.Domain.KurBulteni", null)
+                        .WithMany("Satirlar")
+                        .HasForeignKey("KurBulteniId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.MevzuatGrafigi.Domain.MevzuatBaglanti", b =>
                 {
                     b.HasOne("CatalogService.Api.Features.MevzuatGrafigi.Domain.MevzuatKart", null)
@@ -6022,6 +6106,11 @@ namespace CatalogService.Api.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Kur.Domain.KurBulteni", b =>
+                {
+                    b.Navigation("Satirlar");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.MevzuatGrafigi.Domain.MevzuatTuval", b =>

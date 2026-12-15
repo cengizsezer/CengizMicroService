@@ -67,9 +67,6 @@ namespace WebApp
  //               sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor"));
 
  //           // Servisler tek koridordan beslensin
- //           builder.Services.AddScoped<IEducationService>(sp =>
- //               new EducationService(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor")));
-
  //           builder.Services.AddScoped<IUserAdminService>(sp =>
  //               new UserAdminService(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor")));
 
@@ -78,9 +75,6 @@ namespace WebApp
 
  //           builder.Services.AddScoped<IOcrService>(sp =>
  //               new OcrService(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor")));
-
- //           builder.Services.AddScoped<IVehicleService>(sp =>
- //               new VehicleService(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor")));
 
  //           // 🔹 YENİ: JobsApi
  //           builder.Services.AddScoped<IJobsApi>(sp =>
@@ -115,9 +109,7 @@ namespace WebApp
 
  //           //builder.Services.AddTransient<IExpenseService, ExpenseService>();
  //           //builder.Services.AddTransient<IOcrService, OcrService>();
- //           //builder.Services.AddTransient<IVehicleService, VehicleService>();
  //           //builder.Services.AddScoped<IUserAdminService, UserAdminService>();
- //           //builder.Services.AddScoped<IEducationService, EducationService>();
  //           //builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");
  //           builder.Services.AddLocalization();
  //           // (İstersen dil listeni burada tutabilirsin)

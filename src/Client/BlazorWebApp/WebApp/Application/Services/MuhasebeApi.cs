@@ -13,10 +13,7 @@ namespace WebApp.Application.Services
     public class MuhasebeApi : IMuhasebeApi
     {
         private const string HesapPlani = "/catalog/muhasebe/hesap-plani";
-        private const string Rapor = "/catalog/muhasebe/rapor";
         private const string BankaKodlari = "/catalog/muhasebe/banka-kodlari";
-        private const string Fis = "/catalog/muhasebe/fis";
-        private const string MasrafMerkezi = "/catalog/muhasebe/masraf-merkezi";
 
         private readonly HttpClient _http;
 
@@ -113,88 +110,6 @@ namespace WebApp.Application.Services
 
         public async Task<List<HesapPlaniDto>> GetHareketGorenlerAsync(CancellationToken ct = default)
             => await GetOrNull<List<HesapPlaniDto>>($"{HesapPlani}/hareket-gorenler", ct) ?? new();
-
-        // ---- Fiş ----
-
-        public Task<FisDto?> GetFisAsync(int id, CancellationToken ct = default)
-            => GetOrNull<FisDto>($"{Fis}/{id}", ct);
-
-        public async Task<List<FisOzetDto>> GetFisListeAsync(DateTime? bas = null, DateTime? bit = null,
-                                                             FisDurum? durum = null, int? hesapId = null,
-                                                             CancellationToken ct = default)
-        {
-            var q = new List<string>();
-            if (bas is DateTime b) q.Add($"bas={b:yyyy-MM-dd}");
-            if (bit is DateTime e) q.Add($"bit={e:yyyy-MM-dd}");
-            if (durum is FisDurum d) q.Add($"durum={(byte)d}");
-            if (hesapId is int h) q.Add($"hesapId={h}");
-
-            var url = Fis + (q.Count > 0 ? "?" + string.Join("&", q) : string.Empty);
-            return await GetOrNull<List<FisOzetDto>>(url, ct) ?? new();
-        }
-
-        public Task<(FisDto? Veri, string? Hata)> CreateFisAsync(FisYazDto dto, CancellationToken ct = default)
-            => GonderAsync<FisDto>(() => _http.PostAsJsonAsync(Fis, dto, ct));
-
-        public Task<(FisDto? Veri, string? Hata)> UpdateFisAsync(int id, FisYazDto dto, CancellationToken ct = default)
-            => GonderAsync<FisDto>(() => _http.PutAsJsonAsync($"{Fis}/{id}", dto, ct));
-
-        public Task<(FisDto? Veri, string? Hata)> KesinlestirAsync(int id, CancellationToken ct = default)
-            => GonderAsync<FisDto>(() => _http.PatchAsync($"{Fis}/{id}/kesinlestir", content: null, ct));
-
-        public async Task<(bool Basarili, string? Hata)> DeleteFisAsync(int id, CancellationToken ct = default)
-        {
-            var (_, hata) = await GonderAsync<object>(() => _http.DeleteAsync($"{Fis}/{id}", ct));
-            return (hata is null, hata);
-        }
-
-        public Task<(FisDto? Veri, string? Hata)> TersKayitAsync(int id, TersKayitDto dto, CancellationToken ct = default)
-            => GonderAsync<FisDto>(() => _http.PostAsJsonAsync($"{Fis}/{id}/ters-kayit", dto, ct));
-
-        // ---- Masraf merkezi ----
-
-        public async Task<List<MasrafMerkeziSecenekDto>> GetMasrafMerkezleriAsync(bool pasifDahil = false,
-                                                                                  CancellationToken ct = default)
-        {
-            var url = MasrafMerkezi + (pasifDahil ? "?pasifDahil=true" : string.Empty);
-            return await GetOrNull<List<MasrafMerkeziSecenekDto>>(url, ct) ?? new();
-        }
-
-        public Task<(MasrafMerkeziSecenekDto? Veri, string? Hata)> CreateMasrafMerkeziAsync(
-            MasrafMerkeziYazDto dto, CancellationToken ct = default)
-            => GonderAsync<MasrafMerkeziSecenekDto>(() => _http.PostAsJsonAsync(MasrafMerkezi, dto, ct));
-
-        public Task<(MasrafMerkeziSecenekDto? Veri, string? Hata)> MasrafMerkeziPasifeAlAsync(
-            int id, CancellationToken ct = default)
-            => GonderAsync<MasrafMerkeziSecenekDto>(() => _http.PatchAsync($"{MasrafMerkezi}/{id}/pasif", content: null, ct));
-
-        // ---- Rapor ----
-
-        public Task<MizanDto?> GetMizanAsync(DateTime? bas = null, DateTime? bit = null, byte? seviye = null,
-                                             CancellationToken ct = default)
-        {
-            var url = $"{Rapor}/mizan" + Sorgu(bas, bit, seviye is byte s ? $"seviye={s}" : null);
-            return GetOrNull<MizanDto>(url, ct);
-        }
-
-        public Task<EkstreDto?> GetEkstreAsync(int hesapId, DateTime? bas = null, DateTime? bit = null,
-                                               CancellationToken ct = default)
-            => GetOrNull<EkstreDto>($"{Rapor}/ekstre/{hesapId}" + Sorgu(bas, bit), ct);
-
-        public Task<MasrafMerkeziRaporDto?> GetMasrafMerkeziRaporAsync(DateTime? bas = null, DateTime? bit = null,
-                                                                       CancellationToken ct = default)
-            => GetOrNull<MasrafMerkeziRaporDto>($"{Rapor}/masraf-merkezi" + Sorgu(bas, bit), ct);
-
-        /// <summary>Rapor uçlarının ortak <c>?bas=&amp;bit=</c> sorgu dizesi.</summary>
-        private static string Sorgu(DateTime? bas, DateTime? bit, string? ek = null)
-        {
-            var q = new List<string>();
-            if (bas is DateTime b) q.Add($"bas={b:yyyy-MM-dd}");
-            if (bit is DateTime e) q.Add($"bit={e:yyyy-MM-dd}");
-            if (ek is not null) q.Add(ek);
-
-            return q.Count > 0 ? "?" + string.Join("&", q) : string.Empty;
-        }
 
         // ---- Yardımcılar ----
 

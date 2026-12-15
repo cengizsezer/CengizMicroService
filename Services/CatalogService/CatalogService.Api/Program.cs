@@ -4,7 +4,6 @@ using CatalogService.Api.Features.Ajanlar;
 using CatalogService.Api.Features.Ajanlar.Services;
 using CatalogService.Api.Features.Banka.Services;
 using CatalogService.Api.Features.Declarations.Services;
-using CatalogService.Api.Features.Education.Mapping;
 using CatalogService.Api.Features.Expenses.Mapping;
 using CatalogService.Api.Features.Finans.Services;
 using CatalogService.Api.Features.Firmalar.Services;
@@ -17,8 +16,6 @@ using CatalogService.Api.Features.Payroll.Persistence.Seeds;
 using CatalogService.Api.Features.Payroll.Services;
 using CatalogService.Api.Features.Payroll.Services.Interfaces;
 using CatalogService.Api.Features.TaxPayments.Service;
-using CatalogService.Api.Features.Vehicles.Mapping;
-using CatalogService.Api.Features.Vehicles.Service;
 using CatalogService.Api.Infrastructure;
 using CatalogService.Api.Infrastructure.Accessor;
 using CatalogService.Api.Infrastructure.Auth;
@@ -65,7 +62,6 @@ Log.Logger = new LoggerConfiguration()
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog();
 builder.Configuration.AddConfiguration(configuration);
-builder.Services.AddScoped<VehicleService>(); // domain servisin
 builder.Services.AddScoped<TaxPaymentService>(); // domain servisin
 
 if (env == "Docker")
@@ -99,8 +95,6 @@ builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
 builder.Services.ConfigureConsul(configuration);
 builder.Services.AddAutoMapper(typeof(ExpenseProfile));
-builder.Services.AddAutoMapper(typeof(VehicleProfile));
-builder.Services.AddAutoMapper(typeof(EducationProfile));
 
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
@@ -219,18 +213,26 @@ builder.Services.AddScoped<IHesapService, HesapService>();
 builder.Services.AddScoped<IBankaTakipService, BankaTakipService>();
 builder.Services.AddScoped<IHesapNotService, HesapNotService>();
 builder.Services.AddScoped<CatalogService.Api.Features.TicaretSicil.Services.ITicaretSicilService, CatalogService.Api.Features.TicaretSicil.Services.TicaretSicilService>();
-builder.Services.AddScoped<CatalogService.Api.Features.MevzuatNotlari.Services.IMevzuatNotuService, CatalogService.Api.Features.MevzuatNotlari.Services.MevzuatNotuService>();
 builder.Services.AddScoped<CatalogService.Api.Features.MevzuatGrafigi.Services.IMevzuatGrafigiService, CatalogService.Api.Features.MevzuatGrafigi.Services.MevzuatGrafigiService>();
-builder.Services.AddScoped<CatalogService.Api.Features.SmmmTakip.Services.ISmmmTakipService, CatalogService.Api.Features.SmmmTakip.Services.SmmmTakipService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FinansmanGiderKisitlamasi.Services.IFinansmanGiderKisitlamasiService, CatalogService.Api.Features.FinansmanGiderKisitlamasi.Services.FinansmanGiderKisitlamasiService>();
 // Tekdüzen plan şablonu: dosyadan okunur, yükleme başına bir kez çözülür.
 builder.Services.AddSingleton<CatalogService.Api.Features.Muhasebe.Services.ITekDuzenPlanKaynagi, CatalogService.Api.Features.Muhasebe.Services.DosyadanTekDuzenPlanKaynagi>();
 builder.Services.AddScoped<CatalogService.Api.Features.Muhasebe.Services.IHesapPlaniService, CatalogService.Api.Features.Muhasebe.Services.HesapPlaniService>();
-builder.Services.AddScoped<CatalogService.Api.Features.Muhasebe.Services.IFisService, CatalogService.Api.Features.Muhasebe.Services.FisService>();
-builder.Services.AddScoped<CatalogService.Api.Features.Muhasebe.Services.IRaporService, CatalogService.Api.Features.Muhasebe.Services.RaporService>();
-builder.Services.AddScoped<CatalogService.Api.Features.Muhasebe.Services.IMasrafMerkeziService, CatalogService.Api.Features.Muhasebe.Services.MasrafMerkeziService>();
 // Ortak referans veri, dosyadan bir kez okunup bellekte tutulur.
 builder.Services.AddSingleton<CatalogService.Api.Features.Muhasebe.Services.IBankaKoduService, CatalogService.Api.Features.Muhasebe.Services.BankaKoduService>();
+
+// TCMB kur bültenleri: typed client + servis + günlük worker (Kur:WorkerEnabled=false ile kapanır).
+// "Bülten yok" günleri (yalnız geçmiş) süreç belleğinde → Singleton.
+builder.Services.AddHttpClient<CatalogService.Api.Features.Kur.Services.ITcmbKurClient,
+                               CatalogService.Api.Features.Kur.Services.TcmbKurClient>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration["Kur:TcmbAdresi"]
+                            ?? CatalogService.Api.Features.Kur.Services.TcmbKurClient.VarsayilanAdres);
+    c.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddSingleton<CatalogService.Api.Features.Kur.Services.KurBulteniYokKaydi>();
+builder.Services.AddScoped<CatalogService.Api.Features.Kur.Services.IKurService, CatalogService.Api.Features.Kur.Services.KurService>();
+builder.Services.AddHostedService<CatalogService.Api.Features.Kur.Workers.KurBulteniWorker>();
 
 // Banka Ekstresi İşleme modülü.
 // Firma kapsamı isteğin ?firmaId= parametresinden kurulur (tenant claim'inden DEĞİL —
@@ -681,9 +683,6 @@ IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = 'pkf')
 
             await SeedAdimi.CalistirAsync(logger, "Ticaret Sicil İşlemleri", ctxOnce,
                 () => CatalogService.Api.Features.TicaretSicil.TicaretSicilSeed.SeedAsync(ctxOnce));
-
-            await SeedAdimi.CalistirAsync(logger, "SMMM Takip", ctxOnce,
-                () => CatalogService.Api.Features.SmmmTakip.SmmmTakipSeed.SeedAsync(ctxOnce));
 
             // Mevzuat Grafiği örnek içeriği (mockup verisi): yalnız kart tablosu boşsa, tek seferlik.
             // Veri bağlantı/dışlama kurallarına uymazsa hiçbir şey yazmadan durur ve ihlalleri loglar.

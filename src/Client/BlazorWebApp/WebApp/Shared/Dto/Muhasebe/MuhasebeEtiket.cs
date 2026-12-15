@@ -36,14 +36,6 @@ namespace WebApp.Shared.Dto.Muhasebe
             _ => "—"
         };
 
-        /// <summary>Bakiyenin kaldığı taraf; T cetvelindeki ifadeyle aynı.</summary>
-        public static string Yon(BakiyeYonu y) => y switch
-        {
-            BakiyeYonu.Borc => "Borç kalanı",
-            BakiyeYonu.Alacak => "Alacak kalanı",
-            _ => "Bakiye yok"
-        };
-
         /// <summary>Parasal gösterim; kural gereği her yerde iki hane, tr-TR ayracıyla.</summary>
         public static string Para(decimal tutar) => tutar.ToString("N2", Kultur);
 

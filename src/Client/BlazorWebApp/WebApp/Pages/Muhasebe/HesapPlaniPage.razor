@@ -10,9 +10,8 @@
 @inject NotificationService Notif
 
 @*
-    Hesap planı ağacı. Ağaç tek istekte düz liste olarak çekilip istemcide kurulur;
-    bakiye kolonu mizan ucundan gelir (bakiye hiçbir tabloda saklanmaz — iş kuralı 18).
-    Üst hesapların bakiyesi alt ağacın toplamıdır (iş kuralı 19), bu yüzden soluk gösterilir.
+    Hesap planı ağacı. Ağaç tek istekte düz liste olarak çekilip istemcide kurulur.
+    Bakiye kolonu ve "Bakiyeli" filtresi, Mizan/Fiş ekranlarıyla birlikte kaldırıldı.
 *@
 
 <style>
@@ -32,13 +31,7 @@
 
     .hp-kod { flex: 0 0 170px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     .hp-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hp-bakiye { flex: 0 0 150px; text-align: right; font-variant-numeric: tabular-nums; }
     .hp-aksiyon { flex: 0 0 118px; text-align: right; visibility: hidden; }
-
-    /* Üst hesabın bakiyesi hesaplanmıştır → soluk; yaprakların bakiyesi normal. */
-    .hp-bakiye-ust { color: #a0aec0; }
-    .hp-bakiye-yaprak { color: var(--text-primary, #1a202c); }
-    .hp-bakiye-yok { color: #cbd5e0; }
 
     .hp-pasif .hp-kod, .hp-pasif .hp-ad { color: #a0aec0; text-decoration: line-through; }
     .hp-rozet { font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
@@ -86,7 +79,6 @@ else
             <span class="hp-chevron bos"></span>
             <span class="hp-kod">Kod</span>
             <span class="hp-ad">Hesap adı</span>
-            <span class="hp-bakiye">Bakiye</span>
             <span class="hp-aksiyon"></span>
         </div>
 
@@ -130,23 +122,17 @@ else
             }
         }
     </div>
-
-    <div style="margin-top:8px; font-size:12px; color:#a0aec0">
-        Üst hesapların bakiyesi alt ağaçtan hesaplanır ve soluk gösterilir. Bakiyeler yalnızca
-        kesinleşmiş fişleri içerir.
-    </div>
 }
 
 @code {
     record FiltreSecenegi(string Etiket, Filtre Deger);
 
-    enum Filtre { Tumu, HareketGorenler, Bakiyeli }
+    enum Filtre { Tumu, HareketGorenler }
 
     static readonly FiltreSecenegi[] Filtreler =
     {
         new("Tümü", Filtre.Tumu),
-        new("Sadece hareket görenler", Filtre.HareketGorenler),
-        new("Bakiyeli", Filtre.Bakiyeli)
+        new("Sadece hareket görenler", Filtre.HareketGorenler)
     };
 
     bool _yukleniyor = true;
@@ -163,7 +149,6 @@ else
     List<HesapPlaniDto> _duz = new();
     List<HesapPlaniDto> _kokler = new();
     Dictionary<int, HesapPlaniDto> _sozluk = new();
-    Dictionary<int, decimal> _bakiyeler = new();
 
     readonly HashSet<int> _acik = new();
 
@@ -192,10 +177,6 @@ else
                 ust.Cocuklar.Add(h);
 
         _kokler = _duz.Where(h => h.UstHesapId is null).ToList();
-
-        // Bakiye kolonu mizandan gelir; hesap planı tablosunda bakiye tutulmaz.
-        var mizan = await Api.GetMizanAsync();
-        _bakiyeler = mizan?.Satirlar.ToDictionary(s => s.HesapId, s => s.Bakiye) ?? new();
 
         // İlk açılışta kök sınıflar açık gelsin.
         if (_acik.Count == 0)
@@ -301,7 +282,6 @@ else
     bool Eslesiyor(HesapPlaniDto h)
     {
         if (_filtre == Filtre.HareketGorenler && !h.HareketGorur) return false;
-        if (_filtre == Filtre.Bakiyeli && Bakiye(h) == 0m) return false;
 
         var terim = _arama.Trim();
         if (terim.Length == 0) return true;
@@ -335,16 +315,12 @@ else
 
     void TumunuKapat() => _acik.Clear();
 
-    decimal Bakiye(HesapPlaniDto h) => _bakiyeler.TryGetValue(h.Id, out var b) ? b : 0m;
-
     RenderFragment DugumCiz(HesapPlaniDto h, int derinlik) => __builder =>
     {
         if (!Gorunur(h)) return;
 
         var gorunurCocuklar = h.Cocuklar.Where(Gorunur).ToList();
         var acik = _acik.Contains(h.Id);
-        var yaprak = h.Cocuklar.Count == 0;
-        var bakiye = Bakiye(h);
 
         <div class="hp-satir @(h.Aktif ? "" : "hp-pasif") @(_eslesenler.Contains(h.Id) && FiltreEtkin ? "hp-eslesme" : "")">
 
@@ -375,11 +351,6 @@ else
                 {
                     <span class="hp-rozet hp-rozet-pasif">pasif</span>
                 }
-            </span>
-
-            <span class="hp-bakiye @(bakiye == 0m ? "hp-bakiye-yok" : yaprak ? "hp-bakiye-yaprak" : "hp-bakiye-ust")"
-                  title="@(yaprak ? "Hesabın kendi bakiyesi" : "Alt ağacın toplamı")">
-                @MuhasebeEtiket.Para(bakiye)
             </span>
 
             <span class="hp-aksiyon">

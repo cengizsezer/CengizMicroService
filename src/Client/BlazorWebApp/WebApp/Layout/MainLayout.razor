@@ -123,13 +123,6 @@
                                              Path="/fatura/gelen-faturalar" />
                     </RadzenPanelMenuItem>
 
-                    @if (canViewVehicleList)
-                    {
-                        <RadzenPanelMenuItem Text="Şirket Araçları"
-                                             Icon="motorcycle"
-                                             Path="/vehicles" />
-                    }
-
                     <AuthorizeView Roles="Admin">
                         <Authorized>
                             <RadzenPanelMenuItem Text="Şirket Evrakları" Icon="book" Path="/companydocspage" />
@@ -163,22 +156,6 @@
                     </AuthorizeView>
                 </RadzenPanelMenuItem>
 
-                <RadzenPanelMenuItem Text="Dersler" Icon="school">
-                    <RadzenPanelMenuItem Text="Mevzuat Notları"
-                                         Icon="menu_book"
-                                         Path="/mevzuat-notlari" />
-                    <RadzenPanelMenuItem Text="SMMM Takip"
-                                         Icon="balance"
-                                         Path="/smmm-takip" />
-
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <RadzenPanelMenuItem Text="Ders Arşivi" Icon="book" Path="/study" />
-                            <RadzenPanelMenuItem Text="Eğitim" Icon="chrome_reader_mode" Path="/education" />
-                        </Authorized>
-                    </AuthorizeView>
-                </RadzenPanelMenuItem>
-
                 <RadzenPanelMenuItem Text="Mevzuat Grafiği"
                                      Icon="hub"
                                      Path="/mevzuat-grafigi" />
@@ -193,11 +170,6 @@
 
                 <RadzenPanelMenuItem Text="Muhasebe" Icon="account_tree">
                     <RadzenPanelMenuItem Text="Hesap Planı" Icon="account_tree" Path="/muhasebe/hesap-plani" />
-                    <RadzenPanelMenuItem Text="Fiş Girişi" Icon="post_add" Path="/muhasebe/fis" />
-                    <RadzenPanelMenuItem Text="Fişler" Icon="receipt_long" Path="/muhasebe/fisler" />
-                    <RadzenPanelMenuItem Text="Mizan" Icon="table_chart" Path="/muhasebe/mizan" />
-                    <RadzenPanelMenuItem Text="T Cetveli" Icon="account_balance_wallet" Path="/muhasebe/ekstre" />
-                    <RadzenPanelMenuItem Text="Masraf Merkezleri" Icon="donut_small" Path="/muhasebe/masraf-merkezi" />
                 </RadzenPanelMenuItem>
 
                 @*
@@ -276,8 +248,10 @@
                 <RadzenPanelMenuItem Text="Hesap Planı" Icon="book" Path="/hesap-plani" />
             *@
 
-            @* Tasindi: /declarationpage -> Beyannameler, /study + /education -> Dersler,
-               /companydocspage + /personel -> Sirket (Admin kontrolu korunarak). *@
+            @* Tasindi: /declarationpage -> Beyannameler,
+               /companydocspage + /personel -> Sirket (Admin kontrolu korunarak).
+               Menuden kaldirildi: Dersler (/mevzuat-notlari, /smmm-takip, /study, /education),
+               Sirket Araclari (/vehicles), Muhasebe'de Hesap Plani disindakiler. *@
 
             <RadzenPanelMenuItem Text="Settings" Icon="settings">
                 <RadzenPanelMenuItem Text="Account" Icon="account_circle" Path="/account" />
@@ -304,7 +278,6 @@
                     <RadzenPanelMenuItem Text="Personel" Icon="group" Path="/personel" />
                 </RadzenPanelMenuItem>
                 <RadzenPanelMenuItem Text="E-Fatura" Icon="assignment" Path="/invoices/mock" />
-                <RadzenPanelMenuItem Text="Şirket Araçları" Icon="motorcycle" Path="/vehicles" />
                 <RadzenPanelMenuItem Text="Beyannameler" Icon="description" Path="/declarationpage" />
                 <RadzenPanelMenuItem Text="Şirket Evrakları" Icon="book" Path="/companydocspage" />
                
@@ -312,11 +285,6 @@
                 @if (canViewBeyannameTakip)
                 {
                     <RadzenPanelMenuItem Text="Beyanname Takip" Icon="receipt_long" Path="/beyanname-takip" />
-                }
-
-                @if (canViewVehicleList)
-                {
-                    <RadzenPanelMenuItem Text="Şirket Araçları" Icon="motorcycle" Path="/vehicles" />
                 }
 
                 <RadzenPanelMenuItem Text="SMM Dersler" Icon="book">
@@ -385,9 +353,7 @@
     private bool canViewBeyannameTakip;
     private bool canViewVergiOdeme;
 
-    private bool canViewVehicleList;
     private bool canViewExpenses;
-    private bool canViewEducation;
     private bool canViewSettings;
     private bool canViewCalendar;
     private bool canViewFaturaKontrol;
@@ -411,9 +377,7 @@
     {
         canViewBeyannameTakip = await PermissionService.HasPermissionAsync("BeyannameTakip.View");
         canViewVergiOdeme = await PermissionService.HasPermissionAsync("TaxPayment.View");
-        canViewVehicleList = await PermissionService.HasPermissionAsync("Vehicle.View"); // veya VehicleList.View
         canViewExpenses = await PermissionService.HasPermissionAsync("Expense.View");
-        canViewEducation = await PermissionService.HasPermissionAsync("Education.View");
         canViewSettings = await PermissionService.HasPermissionAsync("Settings.View");
         canViewCalendar = await PermissionService.HasPermissionAsync("Calendarpage.View");
         canViewFaturaKontrol = await PermissionService.HasPermissionAsync("FaturaKontrol.View");

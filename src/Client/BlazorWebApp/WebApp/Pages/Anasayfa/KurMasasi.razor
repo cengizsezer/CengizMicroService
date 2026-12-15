@@ -1,0 +1,322 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Kur
+
+@inject IKurApiClient Api
+
+@*
+    Anasayfa → Kur Masası. TCMB gösterge niteliğindeki kurlar tablosu görünümü.
+    Biçimlerin hepsi KurBicim'de (testli); bu bileşen yalnız çizer ve çağırır.
+    İki bölüm birbirinden bağımsız yüklenir: biri hata verirse öteki ayakta kalır.
+*@
+
+<style>
+    .km-kutu { border:1px solid #e2e8f0; border-radius:6px; background:#fff; padding:12px 14px; }
+    .km-baslik { font-size:16px; font-weight:600; color:#1a202c; margin:0; }
+    .km-alt { font-size:12px; color:#718096; margin-top:2px; }
+    .km-not { font-size:12px; color:#b7791f; margin-top:4px; }
+    .km-tablo { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    .km-tablo th { text-align:left; font-weight:600; color:#4a5568; background:#f7fafc;
+                   border-bottom:1px solid #e2e8f0; padding:6px 8px; white-space:nowrap; }
+    .km-tablo td { border-bottom:1px solid #edf2f7; padding:5px 8px; white-space:nowrap; }
+    .km-tablo tr:last-child td { border-bottom:none; }
+    .km-tablo th.km-sayi, .km-tablo td.km-sayi { text-align:right; }
+    /* Monospace yalnız sayı HÜCRELERİNDE; başlıklar (th.km-sayi) yalnız sağa hizalanır. */
+    .km-tablo td.km-sayi { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+                           font-variant-numeric:tabular-nums; }
+    .km-kod { font-weight:600; }
+    .km-yok { color:#a0aec0; }
+    .km-rozet { display:inline-block; margin-left:6px; padding:0 6px; border-radius:999px; font-size:11px;
+                background:#fefcbf; color:#975a16; }
+    .km-bekleniyor { color:#a0aec0; font-style:italic; }
+    .km-ek { font-size:11px; color:#718096; margin-left:6px; }
+    .km-hata { display:flex; align-items:center; gap:10px; color:#c53030; font-size:13px; margin-top:10px; }
+    .km-dipnot { font-size:12px; color:#718096; }
+    .km-kaydir { overflow-x:auto; }
+</style>
+
+<RadzenStack Gap="1rem">
+
+    @* a) Günün kurları *@
+    <div class="km-kutu">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween"
+                     AlignItems="AlignItems.Start" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+            <div>
+                @if (bulten is not null)
+                {
+                    <p class="km-baslik">Günün kurları · @KurBicim.UzunTarih(bulten.BultenTarihi) 15:30</p>
+                    <div class="km-alt">
+                        Bülten @bulten.BultenNo · otomatik çekildi @KurBicim.Cekilme(bulten.BultenTarihi, bulten.CekilmeZamaniIstanbul)
+                        · @KurBicim.KisaTarih(bulten.FaturaTarihi) tarihli faturalarda kullanılır
+                    </div>
+                    @if (geriyeNotu is not null)
+                    {
+                        <div class="km-not">@geriyeNotu</div>
+                    }
+                }
+                else
+                {
+                    <p class="km-baslik">Günün kurları</p>
+                }
+            </div>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Başka gün</RadzenText>
+                <RadzenDatePicker TValue="DateTime?" Value="@secilenGun" ValueChanged="@GunSecildi"
+                                  DateFormat="dd.MM.yyyy" Max="@(bugun.ToDateTime(TimeOnly.MinValue))"
+                                  AllowClear="false" Style="width:140px" Disabled="@gunYukleniyor" />
+                @if (secilenGun is not null)
+                {
+                    <RadzenButton Text="Son bülten" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                  Click="@SonBulteneDon" Disabled="@gunYukleniyor" />
+                }
+            </RadzenStack>
+        </RadzenStack>
+
+        @if (gunYukleniyor)
+        {
+            <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+        }
+        else if (gunHata is not null)
+        {
+            <div class="km-hata">
+                <span>@gunHata</span>
+                <RadzenButton Text="Tekrar dene" Icon="refresh" Size="ButtonSize.Small"
+                              ButtonStyle="ButtonStyle.Light" Click="@GunuYenidenYukle" />
+            </div>
+        }
+        else if (bulten is null)
+        {
+            <div class="km-alt" style="margin-top:10px">Henüz kayıtlı kur bülteni yok.</div>
+        }
+        else
+        {
+            <div class="km-kaydir">
+                <table class="km-tablo">
+                    <thead>
+                        <tr>
+                            <th>Döviz</th>
+                            <th>Döviz cinsi</th>
+                            <th class="km-sayi">Döviz Alış</th>
+                            <th class="km-sayi">Döviz Satış</th>
+                            <th class="km-sayi">Efektif Alış</th>
+                            <th class="km-sayi">Efektif Satış</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in KurBicim.Gorunen(bulten.Satirlar, tumDovizler))
+                        {
+                            <tr>
+                                <td class="km-kod">@KurBicim.Kod(s.DovizKodu, s.Birim)</td>
+                                <td>@s.DovizCinsi</td>
+                                <td class="km-sayi">@KurBicim.Sayi(s.DovizAlis)</td>
+                                <td class="km-sayi">@KurBicim.Sayi(s.DovizSatis)</td>
+                                <td class="km-sayi @(s.EfektifAlis is null ? "km-yok" : "")">@KurBicim.Sayi(s.EfektifAlis)</td>
+                                <td class="km-sayi @(s.EfektifSatis is null ? "km-yok" : "")">@KurBicim.Sayi(s.EfektifSatis)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:8px">
+                <RadzenButton Text="@(tumDovizler ? "Yalnız USD, EUR, GBP, CHF" : $"Tüm dövizler ({bulten.Satirlar.Count})")"
+                              Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => tumDovizler = !tumDovizler)" />
+            </div>
+        }
+    </div>
+
+    @* b) Ay sonu kurları *@
+    <div class="km-kutu">
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween"
+                     AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+            <p class="km-baslik">@yil ay sonu kurları</p>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenSelectBar TValue="KurTuru" @bind-Value="@kurTuru" Size="ButtonSize.Small">
+                    <Items>
+                        <RadzenSelectBarItem Text="Döviz alış" Value="KurTuru.DovizAlis" />
+                        <RadzenSelectBarItem Text="Döviz satış" Value="KurTuru.DovizSatis" />
+                        <RadzenSelectBarItem Text="Efektif alış" Value="KurTuru.EfektifAlis" />
+                    </Items>
+                </RadzenSelectBar>
+                <RadzenDropDown TValue="int" Data="@yillar" Value="@yil" ValueChanged="@YilSecildi"
+                                Style="width:100px" Disabled="@aySonuYukleniyor" />
+            </RadzenStack>
+        </RadzenStack>
+
+        @if (aySonuYukleniyor)
+        {
+            <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+        }
+        else if (aySonuHata is not null)
+        {
+            <div class="km-hata">
+                <span>@aySonuHata</span>
+                <RadzenButton Text="Tekrar dene" Icon="refresh" Size="ButtonSize.Small"
+                              ButtonStyle="ButtonStyle.Light" Click="@AySonuYukle" />
+            </div>
+        }
+        else if (aylar is not null)
+        {
+            <div class="km-kaydir">
+                <table class="km-tablo">
+                    <thead>
+                        <tr>
+                            <th>Ay sonu</th>
+                            <th>Bülten (tarih · no)</th>
+                            @foreach (var kod in KurBicim.Varsayilanlar)
+                            {
+                                <th class="km-sayi">@kod</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in aylar)
+                        {
+                            <tr>
+                                <td>
+                                    @KurBicim.AyAdi(a.Ay) · @KurBicim.KisaTarih(a.AySonGunu)
+                                    @if (KurBicim.GeciciDonemSonu(a.Ay))
+                                    {
+                                        <span class="km-rozet">geçici</span>
+                                    }
+                                    @if (a.Ay == 12)
+                                    {
+                                        <span class="km-ek">yıl sonu: VUK tebliği</span>
+                                    }
+                                </td>
+
+                                @if (a.Sonuc is BultenSonucDto s)
+                                {
+                                    <td>@KurBicim.KisaTarih(s.BultenTarihi) · @s.Bulten.BultenNo</td>
+                                    @foreach (var kod in KurBicim.Varsayilanlar)
+                                    {
+                                        var satir = s.Bulten.Satirlar.FirstOrDefault(x => x.DovizKodu == kod);
+                                        var deger = satir is null ? null : KurBicim.Deger(satir, kurTuru);
+                                        <td class="km-sayi @(deger is null ? "km-yok" : "")">@KurBicim.Sayi(deger)</td>
+                                    }
+                                }
+                                else
+                                {
+                                    <td colspan="@(1 + KurBicim.Varsayilanlar.Count)" class="km-bekleniyor">
+                                        @(a.Bekleniyor ? "bekleniyor" : "bülten bulunamadı")
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @* c) Dipnot *@
+    <div class="km-dipnot">
+        Ay sonu kuru = ay sonundan önceki son iş günü 15:30 bülteni. Bayram/tatilde önceki bülten.
+    </div>
+</RadzenStack>
+
+@code {
+    private DateOnly bugun = KurBicim.IstanbulBugun(DateTime.UtcNow);
+
+    // Günün kurları
+    private KurBulteniDto? bulten;
+    private string? geriyeNotu;
+    private DateTime? secilenGun;
+    private bool gunYukleniyor = true;
+    private string? gunHata;
+    private bool tumDovizler;
+
+    // Ay sonu
+    private int yil;
+    private List<int> yillar = new();
+    private List<AySonuDto>? aylar;
+    private KurTuru kurTuru = KurTuru.DovizAlis;
+    private bool aySonuYukleniyor = true;
+    private string? aySonuHata;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yil = bugun.Year;
+        yillar = Enumerable.Range(bugun.Year - 2, 3).Reverse().ToList();
+
+        await Task.WhenAll(SonBulteniYukle(), AySonuYukle());
+    }
+
+    /// <summary>Varsayılan: DB'deki en yeni bülten; DB boşsa (ilk kurulum) bugün için arşivden istenir.</summary>
+    private async Task SonBulteniYukle()
+    {
+        gunYukleniyor = true;
+        gunHata = null;
+        geriyeNotu = null;
+        try
+        {
+            var (son, hata) = await Api.SonBultenAsync();
+            if (hata is not null) { gunHata = hata; bulten = null; return; }
+            if (son is not null) { bulten = son; return; }
+
+            var (sonuc, hata2) = await Api.BultenAsync(bugun);
+            gunHata = hata2;
+            bulten = sonuc?.Bulten;
+        }
+        finally
+        {
+            gunYukleniyor = false;
+        }
+    }
+
+    private async Task GunuYukle(DateOnly gun)
+    {
+        gunYukleniyor = true;
+        gunHata = null;
+        try
+        {
+            var (sonuc, hata) = await Api.BultenAsync(gun);
+            gunHata = hata;
+            bulten = sonuc?.Bulten;
+            geriyeNotu = sonuc is null ? null : KurBicim.GeriyeNotu(sonuc.IstenenTarih, sonuc.BultenTarihi, bugun);
+        }
+        finally
+        {
+            gunYukleniyor = false;
+        }
+    }
+
+    private async Task GunSecildi(DateTime? deger)
+    {
+        secilenGun = deger;
+        if (deger is DateTime d) await GunuYukle(DateOnly.FromDateTime(d));
+    }
+
+    private Task GunuYenidenYukle()
+        => secilenGun is DateTime d ? GunuYukle(DateOnly.FromDateTime(d)) : SonBulteniYukle();
+
+    private async Task SonBulteneDon()
+    {
+        secilenGun = null;
+        await SonBulteniYukle();
+    }
+
+    private async Task AySonuYukle()
+    {
+        aySonuYukleniyor = true;
+        aySonuHata = null;
+        try
+        {
+            var (liste, hata) = await Api.AySonuAsync(yil);
+            aylar = liste;
+            aySonuHata = hata;
+        }
+        finally
+        {
+            aySonuYukleniyor = false;
+        }
+    }
+
+    private async Task YilSecildi(int secilen)
+    {
+        yil = secilen;
+        await AySonuYukle();
+    }
+}

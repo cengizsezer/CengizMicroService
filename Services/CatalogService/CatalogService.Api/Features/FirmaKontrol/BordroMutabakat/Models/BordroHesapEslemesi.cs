@@ -1,0 +1,29 @@
+namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Models
+{
+    /// <summary>
+    /// Firmanın bordro hesaplarının mizan kodları. Kodlar "360.01", "360 01" ya da
+    /// "360-01" biçiminde yazılabilir (<see cref="MizanBakiyeOkuyucu.Normalize"/>).
+    /// Bir grupta birden çok kod varsa mizan bakiyeleri toplanır.
+    /// </summary>
+    public sealed record BordroHesapEslemesi
+    {
+        /// <summary>7'li personel gider hesapları (ör. 770.01 ücret, 770.02 SGK işveren payı).</summary>
+        public IReadOnlyList<string> GiderHesaplari { get; init; } = [];
+
+        /// <summary>Ödenecek gelir vergisi hesapları (ör. 360.01).</summary>
+        public IReadOnlyList<string> GvHesaplari { get; init; } = [];
+
+        /// <summary>Ödenecek damga vergisi hesapları (ör. 360.02).</summary>
+        public IReadOnlyList<string> DvHesaplari { get; init; } = [];
+
+        public IReadOnlyList<string> SgkHesaplari { get; init; } = ["361"];
+
+        public IReadOnlyList<string> NetHesaplari { get; init; } = ["335"];
+
+        /// <summary>
+        /// Teşvik gelir olarak kaydediliyorsa (<see cref="TesvikKayitSekli.Gelir602"/>) teşvik
+        /// geliri hesapları. Yalnız o kayıt şeklinde kullanılır.
+        /// </summary>
+        public IReadOnlyList<string> TesvikGelirHesaplari { get; init; } = ["602"];
+    }
+}

@@ -70,9 +70,6 @@ namespace IdentityService.Persistence
             
 
             var pIlkyardimView = await GetOrCreatePermAsync("Ilkyardim.View", "İlkyardım sayfasını görme");
-            var pVehicleView = await GetOrCreatePermAsync("Vehicle.View", "Araç listesi sayfasını görme");
-            var pVehicleEdit = await GetOrCreatePermAsync("Vehicle.Edit", "Araç listesi düzenleme");
-            var pEducationView = await GetOrCreatePermAsync("Education.View", "Egitim görüntüleme");
             var pSettingsView = await GetOrCreatePermAsync("Settings.View", "Ayarlar görüntüleme");
             var pCalendarpageView = await GetOrCreatePermAsync("Calendarpage.View", "Ayarlar görüntüleme");
 
@@ -120,8 +117,6 @@ namespace IdentityService.Persistence
             await LinkRolePermAsync(rMaliIsler, pBeyannameView);
             await LinkRolePermAsync(pkf, pBeyannameTakipView);
             await LinkRolePermAsync(pkf, pTaxPaymentView);
-            await LinkRolePermAsync(pkf, pVehicleView);
-            await LinkRolePermAsync(pkf, pVehicleEdit);
             await LinkRolePermAsync(rIlkyardim, pIlkyardimView);
             await LinkRolePermAsync(pkf, pCalendarpageView);
             await LinkRolePermAsync(pkf, pFaturaKontrolView);

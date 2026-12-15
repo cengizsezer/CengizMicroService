@@ -63,6 +63,20 @@
     @* Bütün firmaların gecikmiş işleri — firma künyesinin üstünde; gecikmiş yoksa hiç çizilmez. *@
     <YapilacaklarSeridi @ref="yapilacaklarSeridi" />
 
+    @*
+        Sekmeler: Kur Masası varsayılan; ?firmaId= / ?kart= ile gelinirse Firmalar açılır.
+        RenderMode=Client: iki sekme de çizili kalır, geçişte FirmaPaneli yeniden kurulmaz
+        (seçili firma, arama, kaydırma korunur; @ref'ler hep dolu → "Yenile" aynen çalışır).
+    *@
+    <RadzenTabs @bind-SelectedIndex="sekme" RenderMode="TabRenderMode.Client">
+        <Tabs>
+            <RadzenTabsItem Text="Kur Masası" Icon="currency_exchange">
+                <KurMasasi />
+            </RadzenTabsItem>
+
+            <RadzenTabsItem Text="Firmalar" Icon="business">
+    <RadzenStack Gap="1rem">
+
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
                  JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="0.5rem">
         <RadzenStack Gap="0">
@@ -214,9 +228,33 @@
             </RadzenCard>
         </div>
     }
+    </RadzenStack>
+            </RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
 </RadzenStack>
 
 @code {
+    private const int KurSekmesi = 0;
+    private const int FirmalarSekmesi = 1;
+
+    private int sekme = KurSekmesi;
+    private (int? FirmaId, string? Kart) uygulananParametreler;
+
+    /// <summary>
+    /// Adreste firmaId/kart varsa Firmalar sekmesi açılır. Yalnız parametre DEĞİŞİNCE uygulanır:
+    /// kullanıcı sonradan Kur Masası'na geçtiyse aynı adresle zorla geri alınmaz.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        var simdiki = (FirmaIdParam, KartParam);
+        if (simdiki == uygulananParametreler) return;
+        uygulananParametreler = simdiki;
+
+        if (FirmaIdParam is not null || !string.IsNullOrWhiteSpace(KartParam))
+            sekme = FirmalarSekmesi;
+    }
+
     private static readonly CultureInfo Tr = new("tr-TR");
 
     /// <summary>Prompt 13: Yapılacaklar'ın "Firma işleri kartına git"i — açılışta bu firma seçilir.</summary>

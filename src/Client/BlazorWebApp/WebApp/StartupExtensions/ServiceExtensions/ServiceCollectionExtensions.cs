@@ -164,6 +164,10 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             services.AddScoped<IAnasayfaApiClient>(sp =>
                 new AnasayfaApiClient(sp.GetRequiredService<HttpClient>()));
 
+            // Anasayfa → Kur Masası: TCMB bültenleri (gateway /kur/...).
+            services.AddScoped<IKurApiClient>(sp =>
+                new KurApiClient(sp.GetRequiredService<HttpClient>()));
+
             // Firma işleri kartı, Yapılacaklar ekranı ve Yönetim → Vergi Takvimi.
             services.AddScoped<IYapilacaklarApiClient>(sp =>
                 new YapilacaklarApiClient(sp.GetRequiredService<HttpClient>()));
@@ -183,20 +187,11 @@ namespace WebApp.StartupExtensions.ServiceExtensions
 
            
             // Factory pattern for API clients
-            services.AddScoped<IEducationService>(sp =>
-                new EducationService(sp.GetRequiredService<HttpClient>()));
-
             services.AddScoped<ITicaretSicilApi>(sp =>
                 new TicaretSicilApi(sp.GetRequiredService<HttpClient>()));
 
-            services.AddScoped<IMevzuatNotuApi>(sp =>
-                new MevzuatNotuApi(sp.GetRequiredService<HttpClient>()));
-
             services.AddScoped<IMevzuatGrafigiApi>(sp =>
                 new MevzuatGrafigiApi(sp.GetRequiredService<HttpClient>()));
-
-            services.AddScoped<ISmmmTakipApi>(sp =>
-                new SmmmTakipApi(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<IMuhasebeApi>(sp =>
                 new MuhasebeApi(sp.GetRequiredService<HttpClient>()));
@@ -227,9 +222,6 @@ namespace WebApp.StartupExtensions.ServiceExtensions
 
             services.AddScoped<IOcrService>(sp =>
                 new OcrService(sp.GetRequiredService<HttpClient>()));
-
-            services.AddScoped<IVehicleService>(sp =>
-                new VehicleService(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<IJobsApi>(sp =>
                 new JobsApi(sp.GetRequiredService<HttpClient>()));
