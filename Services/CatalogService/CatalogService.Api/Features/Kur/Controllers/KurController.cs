@@ -7,11 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace CatalogService.Api.Features.Kur.Controllers
 {
     /// <summary>
-    /// TCMB kur bültenleri. Rota bilerek <c>api/kur</c> (catalog önekli değil); gateway'de
-    /// ayrı <c>/kur/{everything}</c> kuralı var. TCMB'ye ulaşılamazsa 502 döner.
+    /// TCMB kur bültenleri. Rota diğer CatalogService uçları gibi <c>api/catalog/...</c>:
+    /// gateway'in <c>/catalog/{everything}</c> kuralı ve nginx'in <c>/catalog/</c> location'ı
+    /// onu taşır. (Eski ayrı <c>/kur</c> öneki canlıda nginx'te karşılıksızdı; istek SPA
+    /// fallback'ine düşüp index.html dönüyordu.) TCMB'ye ulaşılamazsa 502 döner.
     /// </summary>
     [ApiController]
-    [Route("api/kur")]
+    [Route("api/catalog/kur")]
     [Authorize]
     public class KurController : ControllerBase
     {

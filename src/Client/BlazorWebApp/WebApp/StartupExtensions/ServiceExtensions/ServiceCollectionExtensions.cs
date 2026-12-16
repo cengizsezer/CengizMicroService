@@ -164,7 +164,7 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             services.AddScoped<IAnasayfaApiClient>(sp =>
                 new AnasayfaApiClient(sp.GetRequiredService<HttpClient>()));
 
-            // Anasayfa → Kur Masası: TCMB bültenleri (gateway /kur/...).
+            // Anasayfa → Kur Masası: TCMB bültenleri (gateway /catalog/kur/...).
             services.AddScoped<IKurApiClient>(sp =>
                 new KurApiClient(sp.GetRequiredService<HttpClient>()));
 

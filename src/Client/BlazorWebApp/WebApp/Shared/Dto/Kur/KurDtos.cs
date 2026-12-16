@@ -1,6 +1,6 @@
 namespace WebApp.Shared.Dto.Kur
 {
-    // CatalogService Features/Kur/Dtos/KurDtos.cs ile birebir (gateway: /kur/...).
+    // CatalogService Features/Kur/Dtos/KurDtos.cs ile birebir (gateway: /catalog/kur/...).
 
     public class KurSatiriDto
     {

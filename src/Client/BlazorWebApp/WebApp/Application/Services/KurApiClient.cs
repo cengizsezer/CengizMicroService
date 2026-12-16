@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using WebApp.Shared.Dto.Kur;
@@ -6,7 +6,7 @@ using WebApp.Shared.Dto.Kur;
 namespace WebApp.Application.Services
 {
     /// <summary>
-    /// TCMB kur uçları (gateway <c>/kur/...</c> → CatalogService <c>api/kur</c>). Her çağrı
+    /// TCMB kur uçları (gateway <c>/catalog/kur/...</c> → CatalogService <c>api/catalog/kur</c>). Her çağrı
     /// (sonuç, hata) döner. 502 = sunucu TCMB'ye ulaşamadı; ayrı ve anlaşılır bir mesajla döner.
     /// </summary>
     public interface IKurApiClient
@@ -21,8 +21,9 @@ namespace WebApp.Application.Services
 
     public class KurApiClient : IKurApiClient
     {
-        private const string Kok = "/kur";
+        private const string Kok = "/catalog/kur";
         public const string SunucuYok = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.";
+        public const string HtmlGeldi = "Beklenmeyen yanıt (HTML) — API yolu yanlış olabilir.";
         public const string TcmbYok = "TCMB'ye şu an ulaşılamıyor; kurlar alınamadı. Biraz sonra tekrar deneyin.";
         private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -56,18 +57,46 @@ namespace WebApp.Application.Services
             {
                 using var resp = await _http.GetAsync(url, ct);
                 var govde = await resp.Content.ReadAsStringAsync(ct);
-                if (resp.IsSuccessStatusCode) return (JsonSerializer.Deserialize<T>(govde, Json), null, resp.StatusCode);
+
+                // API yerine SPA'nın index.html'i (nginx fallback) 200 ile dönebilir:
+                // "sunucuya ulaşılamadı" demek yanıltıcı, yol yanlıştır.
+                if (HtmlMi(resp, govde))
+                {
+                    Console.Error.WriteLine($"[Kur] JSON beklenirken HTML geldi ({(int)resp.StatusCode}): {TamUrl(url)}");
+                    return (null, HtmlGeldi, resp.StatusCode);
+                }
+
+                if (resp.IsSuccessStatusCode)
+                {
+                    try
+                    {
+                        return (JsonSerializer.Deserialize<T>(govde, Json), null, resp.StatusCode);
+                    }
+                    catch (JsonException ex)
+                    {
+                        Console.Error.WriteLine($"[Kur] Yanıt JSON olarak çözülemedi: {TamUrl(url)} — {ex.Message}");
+                        return (null, "Beklenmeyen yanıt — kurlar okunamadı.", resp.StatusCode);
+                    }
+                }
 
                 var hata = resp.StatusCode == HttpStatusCode.BadGateway
                     ? TcmbYok
                     : HataMesaji(govde) ?? $"Kurlar alınamadı ({(int)resp.StatusCode}).";
                 return (null, hata, resp.StatusCode);
             }
-            catch (Exception) when (!ct.IsCancellationRequested)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
+                Console.Error.WriteLine($"[Kur] İstek başarısız: {TamUrl(url)} — {ex.Message}");
                 return (null, SunucuYok, null);
             }
         }
+
+        private static bool HtmlMi(HttpResponseMessage resp, string govde)
+            => resp.Content.Headers.ContentType?.MediaType == "text/html"
+               || govde.AsSpan().TrimStart().StartsWith("<");
+
+        private string TamUrl(string url)
+            => _http.BaseAddress is null ? url : new Uri(_http.BaseAddress, url).ToString();
 
         private static string? HataMesaji(string govde)
         {
