@@ -90,13 +90,13 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             Alan.Tesvik, Alan.OdenecekGv, Alan.OdenecekDv, Alan.Net
         ];
 
-        private static readonly string[] AyAdlari =
+        internal static readonly string[] AyAdlari =
         [
             "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
             "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
         ];
 
-        private static readonly Dictionary<string, int> AyNormal = AyAdlari
+        internal static readonly Dictionary<string, int> AyNormal = AyAdlari
             .Select((ad, i) => (Normalize(ad), i + 1))
             .ToDictionary(x => x.Item1, x => x.Item2, StringComparer.Ordinal);
 
@@ -430,7 +430,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             return SayiOku(cell, out var d) ? d : null;
         }
 
-        private static decimal? MetinSayi(string metin)
+        internal static decimal? MetinSayi(string metin)
         {
             var s = metin.Replace("TL", "", StringComparison.OrdinalIgnoreCase)
                          .Replace("₺", "").Replace(" ", "").Replace(" ", "").Trim();

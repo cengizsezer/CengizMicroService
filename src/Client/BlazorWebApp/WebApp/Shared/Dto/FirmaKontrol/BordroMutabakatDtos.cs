@@ -33,22 +33,51 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public decimal OdenecekGv { get; set; }
         public decimal OdenecekDv { get; set; }
         public decimal Net { get; set; }
+
+        /// <summary>Bu ayın geldiği dosya (aylık bordrolarda her ay kendi dosyasından).</summary>
+        public string DosyaAdi { get; set; } = string.Empty;
+
+        /// <summary>UTC.</summary>
+        public DateTime YuklenmeTarihi { get; set; }
+
+        /// <summary>Ay "bu ay bordro yok" olarak işaretli (tutarlar 0, dosyadan gelmedi).</summary>
+        public bool BordroYok { get; set; }
     }
 
     public class BordroIcmalDto
     {
         public int Yil { get; set; }
+
+        /// <summary>Tek dosyaysa adı, aylar farklı dosyalardansa "N dosya".</summary>
         public string? DosyaAdi { get; set; }
         public DateTime? YuklenmeTarihi { get; set; }
         public List<BordroIcmalAyDto> Aylar { get; set; } = new();
     }
 
+    /// <summary>
+    /// Yükleme sonucu (bir ya da birden çok dosya). Basarili: en az bir dosya kaydedildi.
+    /// Dosya bazında sonuç <see cref="Dosyalar"/>'da.
+    /// </summary>
     public class BordroIcmalYuklemeSonucuDto
     {
         public bool Basarili { get; set; }
         public List<string> Hatalar { get; set; } = new();
         public List<string> Uyarilar { get; set; } = new();
+        public List<BordroIcmalDosyaSonucuDto> Dosyalar { get; set; } = new();
         public BordroIcmalDto? Icmal { get; set; }
+    }
+
+    public class BordroIcmalDosyaSonucuDto
+    {
+        public string DosyaAdi { get; set; } = string.Empty;
+
+        /// <summary>"LucaAylik" ya da "YillikIcmal"; dosya hiç okunamadıysa null.</summary>
+        public string? Bicim { get; set; }
+
+        public List<int> Aylar { get; set; } = new();
+        public bool Kaydedildi { get; set; }
+        public List<string> Hatalar { get; set; } = new();
+        public List<string> Uyarilar { get; set; } = new();
     }
 
     public class BordroHesapEslemesiDto

@@ -4,7 +4,8 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain
 {
     /// <summary>
     /// Yüklenmiş bordro icmalinin bir ayı (firma toplamı). Anahtar (FirmaId, Yil, Ay).
-    /// Yükleme idempotenttir: bir firma-yıl için önceki aylar silinip dosyadakiler yazılır.
+    /// Yükleme idempotenttir: 12 aylık icmal firma-yılın aylarını değiştirir; Luca aylık
+    /// ücret bordrosu yalnız kendi ayını ekler/günceller.
     /// Rakamlar icmalden olduğu gibi gelir; hesaplanmış mutabakat SAKLANMAZ.
     /// </summary>
     public class BordroIcmalAy
@@ -33,7 +34,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain
         public decimal OdenecekDv { get; set; }
         public decimal Net { get; set; }
 
-        /// <summary>Yüklenen dosyanın adı (yalnız ad, yol değil). Aynı yüklemenin tüm aylarında aynıdır.</summary>
+        /// <summary>Yüklenen dosyanın adı (yalnız ad, yol değil). Ay bazındadır: aylık bordrolarda her ay kendi dosyasından gelir.</summary>
         public string DosyaAdi { get; set; } = string.Empty;
 
         /// <summary>UTC.</summary>

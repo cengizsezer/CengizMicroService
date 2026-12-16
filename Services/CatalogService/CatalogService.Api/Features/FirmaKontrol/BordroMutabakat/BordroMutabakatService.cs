@@ -19,6 +19,12 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
 
         private const int DosyaAdiUzunlugu = 260;
 
+        /// <summary>
+        /// "Bu ay bordro yok" satırının dosya adı — tek yer. Yüklenen dosya bu adı alamaz
+        /// (uzantı kapısı .xls/.xlsx ister); DTO'daki <c>BordroYok</c> buradan türer.
+        /// </summary>
+        public const string BordroYokDosyaAdi = "(bordro yok)";
+
         private static readonly JsonSerializerOptions JsonAyar = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -47,72 +53,142 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
 
         // ---------------------------------------------------------------- icmal
 
-        public async Task<BordroIcmalYuklemeSonucuDto> IcmalYukleAsync(
+        public Task<BordroIcmalYuklemeSonucuDto> IcmalYukleAsync(
             int firmaId, int yil, Stream dosya, string dosyaAdi, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(dosya);
+            return IcmalYukleAsync(firmaId, yil, [new BordroIcmalDosyasi(dosyaAdi, dosya)], ct);
+        }
+
+        public async Task<BordroIcmalYuklemeSonucuDto> IcmalYukleAsync(
+            int firmaId, int yil, IReadOnlyList<BordroIcmalDosyasi> dosyalar, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(dosyalar);
             await FirmaVarMiAsync(firmaId, ct);
 
-            var parse = BordroIcmalExcelParser.Parse(dosya);
-            if (!parse.Gecerli)
+            var sonuc = new BordroIcmalYuklemeSonucuDto();
+            foreach (var d in dosyalar)
+                sonuc.Dosyalar.Add(await DosyaYukleAsync(firmaId, yil, d, ct));
+
+            // Üst düzey liste: tek dosyada önceki yanıtla aynı (öneksiz), çok dosyada dosya adı önekli.
+            var onekli = sonuc.Dosyalar.Count > 1;
+            foreach (var d in sonuc.Dosyalar)
             {
-                return new BordroIcmalYuklemeSonucuDto
-                {
-                    Basarili = false,
-                    Hatalar = parse.Hatalar.ToList(),
-                    Uyarilar = parse.Uyarilar.ToList(),
-                };
+                sonuc.Hatalar.AddRange(d.Hatalar.Select(h => onekli ? $"{d.DosyaAdi}: {h}" : h));
+                sonuc.Uyarilar.AddRange(d.Uyarilar.Select(u => onekli ? $"{d.DosyaAdi}: {u}" : u));
             }
 
-            // Idempotent: firma-yılın mevcut ayları silinir, dosyadakiler yazılır — tek
-            // SaveChanges = tek transaction (FirmaKontrolMizanService.KaydetAsync deseni).
-            var mevcut = await _db.BordroIcmalAylari
-                .Where(a => a.FirmaId == firmaId && a.Yil == yil)
-                .ToListAsync(ct);
-            if (mevcut.Count > 0)
-                _db.BordroIcmalAylari.RemoveRange(mevcut);
+            sonuc.Basarili = sonuc.Dosyalar.Any(d => d.Kaydedildi);
+            if (sonuc.Basarili)
+                sonuc.Icmal = await IcmalGetirAsync(firmaId, yil, ct);
+            return sonuc;
+        }
 
-            var ad = DosyaAdiTemizle(dosyaAdi);
-            var simdi = DateTime.UtcNow;
-            foreach (var a in parse.Aylar)
+        /// <summary>
+        /// Tek dosya, kendi SaveChanges'ı ile: hatası diğer dosyaları etkilemez.
+        /// Luca aylık → yalnız o ay upsert; 12 aylık icmal → firma-yılın ayları değiştirilir.
+        /// </summary>
+        private async Task<BordroIcmalDosyaSonucuDto> DosyaYukleAsync(
+            int firmaId, int yil, BordroIcmalDosyasi dosya, CancellationToken ct)
+        {
+            var ad = DosyaAdiTemizle(dosya.Ad);
+            var sonuc = new BordroIcmalDosyaSonucuDto { DosyaAdi = ad };
+
+            if (!UzantiGecerli(dosya.Ad))
             {
-                _db.BordroIcmalAylari.Add(new BordroIcmalAy
+                sonuc.Hatalar.Add(UzantiHatasi);
+                return sonuc;
+            }
+
+            var oku = BordroIcmalDosyaOkuyucu.Oku(dosya.Icerik);
+            sonuc.Bicim = oku.Bicim.ToString();
+            sonuc.Aylar = oku.Aylar.Select(a => a.Ay).OrderBy(a => a).ToList();
+            sonuc.Uyarilar.AddRange(oku.Uyarilar);
+            if (!oku.Gecerli)
+            {
+                sonuc.Hatalar.AddRange(oku.Hatalar);
+                return sonuc;
+            }
+
+            var simdi = DateTime.UtcNow;
+            if (oku.Bicim == BordroDosyaBicimi.LucaAylik)
+            {
+                var a = oku.Aylar.Single();
+                if (oku.Yil != yil)
                 {
-                    FirmaId = firmaId,
-                    Yil = yil,
-                    Ay = a.Ay,
-                    PersonelSayisi = a.PersonelSayisi,
-                    Brut = a.Brut,
-                    SgkIsci = a.SgkIsci,
-                    IssizlikIsci = a.IssizlikIsci,
-                    SgkIsveren = a.SgkIsveren,
-                    IssizlikIsveren = a.IssizlikIsveren,
-                    TesvikIndirimi = a.TesvikIndirimi,
-                    OdenecekGv = a.OdenecekGv,
-                    OdenecekDv = a.OdenecekDv,
-                    Net = a.Net,
-                    DosyaAdi = ad,
-                    YuklenmeTarihi = simdi,
-                });
+                    sonuc.Hatalar.Add(
+                        $"Dosya {BordroIcmalExcelParser.AyAdlari[a.Ay - 1]} {oku.Yil} bordrosu; seçili yıl {yil}. Kaydedilmedi.");
+                    return sonuc;
+                }
+
+                // Yalnız bu ay: varsa güncellenir, yoksa eklenir; diğer aylara dokunulmaz.
+                var kayit = await _db.BordroIcmalAylari
+                    .FirstOrDefaultAsync(x => x.FirmaId == firmaId && x.Yil == yil && x.Ay == a.Ay, ct);
+                if (kayit is null)
+                {
+                    kayit = new BordroIcmalAy { FirmaId = firmaId, Yil = yil, Ay = a.Ay };
+                    _db.BordroIcmalAylari.Add(kayit);
+                }
+                Doldur(kayit, a, ad, simdi);
+            }
+            else
+            {
+                // Idempotent: firma-yılın mevcut ayları silinir, dosyadakiler yazılır — tek
+                // SaveChanges = tek transaction (FirmaKontrolMizanService.KaydetAsync deseni).
+                var mevcut = await _db.BordroIcmalAylari
+                    .Where(x => x.FirmaId == firmaId && x.Yil == yil)
+                    .ToListAsync(ct);
+                if (mevcut.Count > 0)
+                    _db.BordroIcmalAylari.RemoveRange(mevcut);
+
+                foreach (var a in oku.Aylar)
+                {
+                    var kayit = new BordroIcmalAy { FirmaId = firmaId, Yil = yil, Ay = a.Ay };
+                    Doldur(kayit, a, ad, simdi);
+                    _db.BordroIcmalAylari.Add(kayit);
+                }
             }
 
             await _db.SaveChangesAsync(ct);
-
-            return new BordroIcmalYuklemeSonucuDto
-            {
-                Basarili = true,
-                Uyarilar = parse.Uyarilar.ToList(),
-                Icmal = await IcmalGetirAsync(firmaId, yil, ct),
-            };
+            sonuc.Kaydedildi = true;
+            return sonuc;
         }
+
+        private static void Doldur(BordroIcmalAy k, BordroIcmalAySatiri a, string dosyaAdi, DateTime simdi)
+        {
+            k.PersonelSayisi = a.PersonelSayisi;
+            k.Brut = a.Brut;
+            k.SgkIsci = a.SgkIsci;
+            k.IssizlikIsci = a.IssizlikIsci;
+            k.SgkIsveren = a.SgkIsveren;
+            k.IssizlikIsveren = a.IssizlikIsveren;
+            k.TesvikIndirimi = a.TesvikIndirimi;
+            k.OdenecekGv = a.OdenecekGv;
+            k.OdenecekDv = a.OdenecekDv;
+            k.Net = a.Net;
+            k.DosyaAdi = dosyaAdi;
+            k.YuklenmeTarihi = simdi;
+        }
+
+        /// <summary>Bordro yüklemesinde kabul edilen uzantılar (.xlsx: 12 aylık icmal ya da Luca; .xls: Luca).</summary>
+        public static bool UzantiGecerli(string? dosyaAdi)
+        {
+            var uzanti = Path.GetExtension(dosyaAdi ?? string.Empty);
+            return string.Equals(uzanti, ".xlsx", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(uzanti, ".xls", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public const string UzantiHatasi = "Yalnız .xlsx ve .xls dosyaları kabul edilir.";
 
         public async Task<BordroIcmalDto> IcmalGetirAsync(int firmaId, int yil, CancellationToken ct = default)
         {
             var aylar = await IcmalAylariAsync(firmaId, yil, ct);
+            var dosyalar = aylar.Where(a => a.DosyaAdi != BordroYokDosyaAdi)
+                .Select(a => a.DosyaAdi).Distinct(StringComparer.Ordinal).ToList();
             return new BordroIcmalDto
             {
                 Yil = yil,
-                DosyaAdi = aylar.FirstOrDefault()?.DosyaAdi,
+                DosyaAdi = dosyalar.Count switch { 0 => null, 1 => dosyalar[0], var n => $"{n} dosya" },
                 YuklenmeTarihi = aylar.Count == 0 ? null : aylar.Max(a => a.YuklenmeTarihi),
                 Aylar = aylar.Select(AyDto).ToList(),
             };
@@ -122,6 +198,35 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
         {
             var mevcut = await _db.BordroIcmalAylari
                 .Where(a => a.FirmaId == firmaId && a.Yil == yil)
+                .ToListAsync(ct);
+            if (mevcut.Count == 0) return;
+
+            _db.BordroIcmalAylari.RemoveRange(mevcut);
+            await _db.SaveChangesAsync(ct);
+        }
+
+        public async Task<BordroIcmalDto> IcmalAyBordroYokAsync(int firmaId, int yil, int ay, CancellationToken ct = default)
+        {
+            await FirmaVarMiAsync(firmaId, ct);
+
+            // Sıfır ay: hesaplayıcı kümülatif gideri eksiksiz bulur, ayın tahakkuku 0 olur.
+            var kayit = await _db.BordroIcmalAylari
+                .FirstOrDefaultAsync(x => x.FirmaId == firmaId && x.Yil == yil && x.Ay == ay, ct);
+            if (kayit is null)
+            {
+                kayit = new BordroIcmalAy { FirmaId = firmaId, Yil = yil, Ay = ay };
+                _db.BordroIcmalAylari.Add(kayit);
+            }
+            Doldur(kayit, new BordroIcmalAySatiri(ay, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), BordroYokDosyaAdi, DateTime.UtcNow);
+
+            await _db.SaveChangesAsync(ct);
+            return await IcmalGetirAsync(firmaId, yil, ct);
+        }
+
+        public async Task IcmalAySilAsync(int firmaId, int yil, int ay, CancellationToken ct = default)
+        {
+            var mevcut = await _db.BordroIcmalAylari
+                .Where(a => a.FirmaId == firmaId && a.Yil == yil && a.Ay == ay)
                 .ToListAsync(ct);
             if (mevcut.Count == 0) return;
 
@@ -327,6 +432,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             OdenecekGv = a.OdenecekGv,
             OdenecekDv = a.OdenecekDv,
             Net = a.Net,
+            DosyaAdi = a.DosyaAdi,
+            YuklenmeTarihi = a.YuklenmeTarihi,
+            BordroYok = a.DosyaAdi == BordroYokDosyaAdi,
         };
 
         private async Task FirmaVarMiAsync(int firmaId, CancellationToken ct)

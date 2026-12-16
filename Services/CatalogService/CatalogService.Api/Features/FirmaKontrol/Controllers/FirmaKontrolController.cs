@@ -21,8 +21,8 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         /// <summary>Bordro icmali yükleme sınırı (BankaEkstre içe aktarım uçlarıyla aynı: 20 MB).</summary>
         private const long BordroIcmalEnFazlaBayt = 20 * 1024 * 1024;
 
-        public const string BordroIcmalYalnizXlsxMesaji =
-            "Bu ekran yalnız .xlsx kabul ediyor; dosyayı Excel'de .xlsx olarak kaydedip tekrar yükleyin.";
+        public const string BordroIcmalUzantiMesaji =
+            "Bu ekran yalnız .xlsx ve .xls kabul ediyor (12 aylık icmal .xlsx, Luca aylık ücret bordrosu .xls/.xlsx).";
 
         public FirmaKontrolController(
             IFirmaKontrolMaddeService service,
@@ -214,6 +214,12 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         // Firma rotadan gelir. Mutabakat saklanmaz, her istekte icmal + eşleme + Cari
         // mizandan hesaplanır (BordroMutabakatHesaplayici tek hesap yeri).
 
+        /// <summary>
+        /// Bir ya da birden çok dosya (multipart, "file" alanı tekrarlanabilir). Her dosya ayrı
+        /// işlenir ve ayrı sonuç döner (<see cref="BordroIcmalYuklemeSonucuDto.Dosyalar"/>); bir
+        /// dosyanın hatası diğerlerini engellemez. 200: en az bir dosya kaydedildi; 400: hiçbiri.
+        /// 415: hiçbir dosya .xlsx/.xls değil.
+        /// </summary>
         [HttpPost("{firmaId:int}/bordro-icmal")]
         [RequestSizeLimit(BordroIcmalEnFazlaBayt)]
         [ProducesResponseType(typeof(BordroIcmalYuklemeSonucuDto), StatusCodes.Status200OK)]
@@ -224,36 +230,53 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         public async Task<ActionResult<BordroIcmalYuklemeSonucuDto>> YukleBordroIcmal(
             int firmaId,
             [FromQuery] int yil,
-            IFormFile? file,
+            List<IFormFile>? file,
             CancellationToken ct)
         {
             if (!YilGecerli(yil))
                 return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
 
-            if (file is null || file.Length == 0)
+            // "file" alanı tercih edilir; başka adla gelen dosyalar da kabul edilir.
+            var dosyalar = file is { Count: > 0 }
+                ? file
+                : Request?.HasFormContentType == true ? Request.Form.Files.ToList() : [];
+            dosyalar = dosyalar.Where(f => f is not null && f.Length > 0).ToList();
+
+            if (dosyalar.Count == 0)
                 return BadRequest(new { mesaj = "Dosya boş ya da gönderilmedi." });
 
-            if (file.Length > BordroIcmalEnFazlaBayt)
+            if (dosyalar.Any(f => f.Length > BordroIcmalEnFazlaBayt))
                 return StatusCode(StatusCodes.Status413PayloadTooLarge, new { mesaj = "Dosya boyutu 20 MB sınırını aşıyor." });
 
-            // Yalnız .xlsx: ClosedXML eski .xls biçimini okuyamaz; parser'a gidip anlaşılmaz
-            // bir "açılamadı" hatası dönmesin, burada açık mesajla reddedilir.
-            if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
-                return StatusCode(StatusCodes.Status415UnsupportedMediaType, new { mesaj = BordroIcmalYalnizXlsxMesaji });
+            // Hiçbiri .xlsx/.xls değilse parser'a gitmeden açık mesajla reddedilir; karışık
+            // gönderimde uzantısı yanlış olan dosya kendi sonucunda hata alır.
+            if (!dosyalar.Any(f => BordroMutabakatService.UzantiGecerli(f.FileName)))
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType, new { mesaj = BordroIcmalUzantiMesaji });
 
+            var akislar = new List<MemoryStream>();
             try
             {
-                using var bellek = new MemoryStream();
-                await using (var kaynak = file.OpenReadStream())
-                    await kaynak.CopyToAsync(bellek, ct);
-                bellek.Position = 0;
+                var girdiler = new List<BordroIcmalDosyasi>();
+                foreach (var f in dosyalar)
+                {
+                    var bellek = new MemoryStream();
+                    akislar.Add(bellek);
+                    await using (var kaynak = f.OpenReadStream())
+                        await kaynak.CopyToAsync(bellek, ct);
+                    bellek.Position = 0;
+                    girdiler.Add(new BordroIcmalDosyasi(f.FileName, bellek));
+                }
 
-                var sonuc = await _bordro.IcmalYukleAsync(firmaId, yil, bellek, file.FileName, ct);
+                var sonuc = await _bordro.IcmalYukleAsync(firmaId, yil, girdiler, ct);
                 return sonuc.Basarili ? Ok(sonuc) : BadRequest(sonuc);
             }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(new { mesaj = ex.Message });
+            }
+            finally
+            {
+                foreach (var a in akislar) await a.DisposeAsync();
             }
         }
 
@@ -281,6 +304,54 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
                 return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
 
             await _bordro.IcmalSilAsync(firmaId, yil, ct);
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Ayı "bordro yok" olarak işaretler (tüm tutarlar 0). Ay doluysa üzerine yazar; onayı
+        /// istemci alır. Güncel icmali döner.
+        /// </summary>
+        [HttpPost("{firmaId:int}/bordro-icmal/{ay:int}/bos")]
+        [ProducesResponseType(typeof(BordroIcmalDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<BordroIcmalDto>> BordroYokIsaretle(
+            int firmaId,
+            int ay,
+            [FromQuery] int yil,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+            if (ay is < 1 or > 12)
+                return BadRequest(new { mesaj = "Ay 1-12 arasında olmalı." });
+
+            try
+            {
+                return Ok(await _bordro.IcmalAyBordroYokAsync(firmaId, yil, ay, ct));
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mesaj = ex.Message });
+            }
+        }
+
+        /// <summary>Firma-yılın tek ayını siler (ör. yanlış yüklenen aylık bordro). Yoksa da 204.</summary>
+        [HttpDelete("{firmaId:int}/bordro-icmal/{ay:int}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> SilBordroIcmalAyi(
+            int firmaId,
+            int ay,
+            [FromQuery] int yil,
+            CancellationToken ct)
+        {
+            if (!YilGecerli(yil))
+                return BadRequest(new { mesaj = "Geçerli bir yıl verin (yil=2000-2100)." });
+            if (ay is < 1 or > 12)
+                return BadRequest(new { mesaj = "Ay 1-12 arasında olmalı." });
+
+            await _bordro.IcmalAySilAsync(firmaId, yil, ay, ct);
             return NoContent();
         }
 

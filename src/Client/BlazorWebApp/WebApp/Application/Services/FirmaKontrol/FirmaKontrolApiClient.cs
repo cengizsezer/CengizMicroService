@@ -191,14 +191,19 @@ namespace WebApp.Application.Services.FirmaKontrol
         // ── Bordro Mutabakatı ───────────────────────────────────────────────
 
         private const string XlsxTuru = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        private const string XlsTuru = "application/vnd.ms-excel";
 
         public async Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(
-            int firmaId, int yil, Stream icerik, string dosyaAdi, CancellationToken ct = default)
+            int firmaId, int yil, IReadOnlyList<BordroYuklenecekDosya> dosyalar, CancellationToken ct = default)
         {
             using var form = new MultipartFormDataContent();
-            var dosya = new StreamContent(icerik);
-            dosya.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(XlsxTuru);
-            form.Add(dosya, "file", dosyaAdi);
+            foreach (var d in dosyalar)
+            {
+                var dosya = new StreamContent(d.Icerik);
+                var tur = d.Ad.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) ? XlsTuru : XlsxTuru;
+                dosya.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(tur);
+                form.Add(dosya, "file", d.Ad); // aynı alan adı tekrarlanır; sunucu hepsini alır
+            }
 
             var response = await _httpClient.PostAsync($"{Base}/{firmaId}/bordro-icmal?yil={yil}", form, ct);
 
@@ -232,6 +237,23 @@ namespace WebApp.Application.Services.FirmaKontrol
             var response = await _httpClient.DeleteAsync($"{Base}/{firmaId}/bordro-icmal?yil={yil}", ct);
             if (!response.IsSuccessStatusCode)
                 await MesajliHataAsync(response, ct);
+        }
+
+        public async Task DeleteBordroIcmalAyiAsync(int firmaId, int yil, int ay, CancellationToken ct = default)
+        {
+            var response = await _httpClient.DeleteAsync($"{Base}/{firmaId}/bordro-icmal/{ay}?yil={yil}", ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+        }
+
+        public async Task<BordroIcmalDto> BordroYokIsaretleAsync(int firmaId, int yil, int ay, CancellationToken ct = default)
+        {
+            var response = await _httpClient.PostAsync($"{Base}/{firmaId}/bordro-icmal/{ay}/bos?yil={yil}", null, ct);
+            if (!response.IsSuccessStatusCode)
+                await MesajliHataAsync(response, ct);
+
+            return await response.Content.ReadFromJsonAsync<BordroIcmalDto>(cancellationToken: ct)
+                   ?? new BordroIcmalDto { Yil = yil };
         }
 
         public async Task<BordroHesapEslemesiDto> GetBordroEslemesiAsync(int firmaId, CancellationToken ct = default)

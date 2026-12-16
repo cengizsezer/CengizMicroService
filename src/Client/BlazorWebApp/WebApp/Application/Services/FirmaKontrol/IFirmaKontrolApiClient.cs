@@ -6,6 +6,9 @@ namespace WebApp.Application.Services.FirmaKontrol
     /// CatalogService "firma-kontrol" endpoint'lerine erişim (kontrol maddesi durumları
     /// + özel maddeler). Auth+tenant header pipeline'lı HttpClient üzerinden gider.
     /// </summary>
+    /// <summary>Yüklenecek bordro dosyası: ad (uzantı sunucuda biçim kapısıdır) ve içerik.</summary>
+    public sealed record BordroYuklenecekDosya(string Ad, Stream Icerik);
+
     public interface IFirmaKontrolApiClient
     {
         Task<List<FirmaKontrolMaddeDto>> GetMaddelerAsync(int firmaId, CancellationToken ct = default);
@@ -53,16 +56,23 @@ namespace WebApp.Application.Services.FirmaKontrol
         // ── Bordro Mutabakatı ───────────────────────────────────────────────
 
         /// <summary>
-        /// İcmal yükler. Ayrıştırma hatası istisna DEĞİLDİR: <c>Basarili = false</c> ve
-        /// <c>Hatalar</c> dolu döner (hiçbir şey kaydedilmemiştir). Uzantı/boyut reddi ve
-        /// diğer HTTP hataları <see cref="WebApp.Application.Services.Yonetim.ApiClientException"/> fırlatır.
+        /// Bir ya da birden çok bordro dosyasını (.xls/.xlsx) tek istekte yükler; sonuç dosya
+        /// bazındadır (<c>Dosyalar</c>). Ayrıştırma hatası istisna DEĞİLDİR: hiçbir dosya
+        /// kaydedilmediyse <c>Basarili = false</c> ve <c>Hatalar</c> dolu döner. Uzantı/boyut reddi
+        /// ve diğer HTTP hataları <see cref="WebApp.Application.Services.Yonetim.ApiClientException"/> fırlatır.
         /// </summary>
-        Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(int firmaId, int yil, Stream icerik, string dosyaAdi, CancellationToken ct = default);
+        Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(int firmaId, int yil, IReadOnlyList<BordroYuklenecekDosya> dosyalar, CancellationToken ct = default);
 
         /// <summary>Yüklenmemişse <c>Aylar</c> boş döner.</summary>
         Task<BordroIcmalDto> GetBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default);
 
         Task DeleteBordroIcmalAsync(int firmaId, int yil, CancellationToken ct = default);
+
+        /// <summary>Firma-yılın tek ayını siler ("bordro yok" işaretini kaldırmak da budur).</summary>
+        Task DeleteBordroIcmalAyiAsync(int firmaId, int yil, int ay, CancellationToken ct = default);
+
+        /// <summary>Ayı "bu ay bordro yok" işaretler (tutarlar 0); dolu ayın üzerine yazar. Güncel icmali döner.</summary>
+        Task<BordroIcmalDto> BordroYokIsaretleAsync(int firmaId, int yil, int ay, CancellationToken ct = default);
 
         /// <summary>Kayıt yoksa varsayılan eşleme (<c>VarsayilanMi = true</c>).</summary>
         Task<BordroHesapEslemesiDto> GetBordroEslemesiAsync(int firmaId, CancellationToken ct = default);

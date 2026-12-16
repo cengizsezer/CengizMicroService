@@ -26,8 +26,14 @@
 
 <div class="bm-kok">
 
-    @* Tek dosya seçici: gizli; icmal kartı ve boş durumdaki düğme <label for> ile bağlanır. *@
-    <InputFile id="@DosyaGirdiId" OnChange="IcmalYukleAsync" accept=".xlsx" disabled="@_dosyaYukleniyor" style="display:none;" />
+    @* Tek dosya seçici (çoklu seçim): gizli; icmal kartı, ay menüsü ve boş durumdaki düğme <label for> ile bağlanır. *@
+    <InputFile id="@DosyaGirdiId" OnChange="DosyalarSecildiAsync" accept=".xls,.xlsx" multiple disabled="@_dosyaYukleniyor" style="display:none;" />
+
+    @if (_menuAy is not null)
+    {
+        @* Ay menüsü açıkken dışarı tıklama kapatır. *@
+        <div class="bm-ay-perde" @onclick="MenuKapat"></div>
+    }
 
     @if (_yukleniyor && _icmal is null)
     {
@@ -39,22 +45,37 @@
     else
     {
         @* ── Yükleme sonucu / genel hata ── *@
-        @if (_yuklemeSonucu is { } ys)
+        @if (_yuklemeSonucu is { Dosyalar.Count: > 0 } ys)
         {
-            @if (ys.Hatalar.Count > 0)
-            {
-                <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false" class="rz-mb-3">
-                    <b>İcmal yüklenemedi — hiçbir şey kaydedilmedi</b>
-                    <ul class="bm-liste">@foreach (var h in ys.Hatalar) { <li>@h</li> }</ul>
-                </RadzenAlert>
-            }
-            @if (ys.Uyarilar.Count > 0)
-            {
-                <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">
-                    <b>İcmal uyarıları</b>
-                    <ul class="bm-liste">@foreach (var u in ys.Uyarilar) { <li>@u</li> }</ul>
-                </RadzenAlert>
-            }
+            @* Dosya bazında sonuç: dosya adı · ay · ✓/✗ · hatalar kırmızı, uyarılar sarı. *@
+            <div class="bm-sonuc">
+                <div class="bm-sonuc-bas">
+                    <b>Yükleme sonucu</b>
+                    <span>@ys.Dosyalar.Count(d => d.Kaydedildi) / @ys.Dosyalar.Count dosya kaydedildi</span>
+                    <span class="bm-bosluk"></span>
+                    <button type="button" class="bm-sonuc-kapat" title="Kapat" @onclick="() => _yuklemeSonucu = null">×</button>
+                </div>
+                <ul class="bm-sonuc-liste">
+                    @foreach (var d in ys.Dosyalar)
+                    {
+                        <li class="@(d.Kaydedildi ? "bm-sonuc-iyi" : "bm-sonuc-kotu")">
+                            <div class="bm-sonuc-satir">
+                                <span class="bm-sonuc-ad">@d.DosyaAdi</span>
+                                <span class="bm-sonuc-ay">@AyListesiMetni(d.Aylar)</span>
+                                <span class="bm-sonuc-durum">@(d.Kaydedildi ? "✓ kaydedildi" : "✗ hata")</span>
+                            </div>
+                            @if (d.Hatalar.Count > 0)
+                            {
+                                <ul class="bm-liste bm-sonuc-hata">@foreach (var h in d.Hatalar) { <li>@h</li> }</ul>
+                            }
+                            @if (d.Uyarilar.Count > 0)
+                            {
+                                <ul class="bm-liste bm-sonuc-uyari">@foreach (var u in d.Uyarilar) { <li>@u</li> }</ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
         }
 
         @if (_hata is not null)
@@ -67,9 +88,12 @@
             @* ── 5. Boş durum ── *@
             <div class="bm-bos-kart">
                 <div class="bm-bos-ikon"><RadzenIcon Icon="request_quote" /></div>
-                <div class="bm-bos-baslik">@Yil için bordro icmali yüklenmemiş</div>
+                <div class="bm-bos-baslik">@Yil için bordro yüklenmemiş</div>
                 <div class="bm-bos-aciklama">
-                    Aylık firma toplamlarını içeren icmal Excel'ini (.xlsx) yükleyin. Başlıklar adıyla bulunur; beklenen sütunlar:
+                    Luca'dan aylık ücret bordrolarını (.xls) seçin — birden fazla dosya seçebilirsiniz.
+                </div>
+                <div class="bm-bos-aciklama bm-bos-ikincil">
+                    12 aylık icmal Excel'i (.xlsx) de kabul edilir; başlıklar adıyla bulunur, beklenen sütunlar:
                 </div>
                 <ul class="bm-bos-sutunlar">
                     @foreach (var s in BeklenenSutunlar)
@@ -83,7 +107,7 @@
                        class="rz-button rz-button-lg rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
                     <span class="rz-button-box">
                         <i class="notranslate rz-button-icon-left rzi">upload_file</i>
-                        <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "İcmal yükle")</span>
+                        <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "Bordro dosyalarını seç")</span>
                     </span>
                 </label>
 
@@ -108,21 +132,61 @@
 
             @* ── 1. Yükleme bandı ── *@
             <div class="bm-yukleme">
-                <label for="@DosyaGirdiId" class="bm-yukle-kart bm-yukle-tiklanir @(_dosyaYukleniyor ? "bm-yukle-pasif" : "")"
-                       style="--bm-nokta: var(--rz-info-dark, #1a78c2)" title="Yeni icmal dosyası seç (.xlsx)">
+                <div class="bm-yukle-kart bm-icmal-kart @(_dosyaYukleniyor ? "bm-yukle-pasif" : "")"
+                     style="--bm-nokta: var(--rz-info-dark, #1a78c2)">
                     <i class="bm-nokta"></i>
                     <div class="bm-yukle-metin">
-                        <b>Bordro icmali (12 ay)</b>
-                        <span class="bm-yukle-ok">@($"{_icmal!.DosyaAdi ?? "—"} · {AyAraligi(_icmal.Aylar.Select(a => a.Ay))}")</span>
-                        <span>yüklenme @Tarih(_icmal.YuklenmeTarihi)</span>
+                        <b>Bordro</b>
+                        <span class="bm-yukle-ok">@IcmalOzetMetni()</span>
+                        <span>son yükleme @Tarih(_icmal!.YuklenmeTarihi)</span>
+
+                        @* 12 ay kutusu: dolu · bordro yok (çizgili) · eksik (tıkla → menü). *@
+                        <div class="bm-aylar">
+                            @for (var i = 1; i <= 12; i++)
+                            {
+                                var ay = i;
+                                var kayit = _icmal.Aylar.FirstOrDefault(a => a.Ay == ay);
+                                if (kayit is null)
+                                {
+                                    var kritik = _secilenAy is { } ka && ay < ka;
+                                    <div class="bm-ay bm-ay-eksik @(kritik ? "bm-ay-kritik" : "")">
+                                        <button type="button" class="bm-ay-ad" disabled="@_dosyaYukleniyor"
+                                                title="@(kritik ? $"Eksik — {BordroIcmalSunumu.AyAdi(_secilenAy!.Value)} karşılaştırması için gerekli" : "Eksik ay")"
+                                                @onclick="() => MenuAc(ay)">@KisaAy(ay)</button>
+                                        @if (_menuAy == ay)
+                                        {
+                                            <div class="bm-ay-menu">
+                                                <label for="@DosyaGirdiId" class="bm-ay-menu-oge" @onclick="MenuKapat">
+                                                    <i class="notranslate rzi">upload_file</i> Dosya yükle
+                                                </label>
+                                                <button type="button" class="bm-ay-menu-oge" @onclick="() => BordroYokIsaretleAsync(ay)">
+                                                    <i class="notranslate rzi">block</i> Bu ay bordro yok
+                                                </button>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="bm-ay @(kayit.BordroYok ? "bm-ay-bordroyok" : "bm-ay-dolu") @(ay == _secilenAy ? "bm-ay-secili" : "")"
+                                         title="@(kayit.BordroYok ? "Bu ay bordro yok" : $"{kayit.DosyaAdi} · yüklenme {Tarih(kayit.YuklenmeTarihi)}")">
+                                        <span class="bm-ay-ad">@KisaAy(ay)</span>
+                                        <button type="button" class="bm-ay-sil" disabled="@_dosyaYukleniyor"
+                                                title="@(kayit.BordroYok ? "'Bordro yok' işaretini kaldır" : $"{BordroIcmalSunumu.AyAdi(ay)} bordrosunu sil")"
+                                                @onclick="() => AySilAsync(kayit)">×</button>
+                                    </div>
+                                }
+                            }
+                        </div>
                     </div>
-                    <span class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
+                    <label for="@DosyaGirdiId" title="Luca aylık bordro (.xls) ya da 12 aylık icmal (.xlsx); birden fazla seçilebilir"
+                           class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
                         <span class="rz-button-box">
                             <i class="notranslate rz-button-icon-left rzi">upload_file</i>
-                            <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "Değiştir")</span>
+                            <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "Dosya ekle")</span>
                         </span>
-                    </span>
-                </label>
+                    </label>
+                </div>
 
                 <div class="bm-yukle-kart" style="--bm-nokta: var(--rz-danger, #f44336)">
                     <i class="bm-nokta"></i>
@@ -311,6 +375,17 @@
                         <tbody>
                             @foreach (var a in _icmal.Aylar.OrderBy(x => x.Ay))
                             {
+                                if (a.BordroYok)
+                                {
+                                    <tr class="bm-satir-soluk @(a.Ay == _secilenAy ? "bm-secili-ay" : "")" title="Bu ay bordro yok">
+                                        <td>@BordroIcmalSunumu.AyAdi(a.Ay) <small>bordro yok</small></td>
+                                        @for (var k = 0; k < 13; k++)
+                                        {
+                                            <td class="fk-mizan-col-num">—</td>
+                                        }
+                                    </tr>
+                                    continue;
+                                }
                                 <tr class="@(a.Ay == _secilenAy ? "bm-secili-ay" : "")">
                                     <td>@BordroIcmalSunumu.AyAdi(a.Ay)</td>
                                     <td class="fk-mizan-col-num">@a.PersonelSayisi</td>
@@ -496,48 +571,100 @@
             .Where(h => !(m.MizanYuklenmeTarihi is null && h.Contains("Cari mizan yüklenmemiş", StringComparison.Ordinal)))
             .ToList();
 
-    private async Task IcmalYukleAsync(InputFileChangeEventArgs args)
-    {
-        var dosya = args.File;
-        if (dosya is null) return;
+    /// <summary>Tek seçimde en fazla dosya (bir yılın 12 ayı + pay).</summary>
+    private const int EnFazlaDosya = 24;
 
+    private const string UzantiHatasi = "Yalnız .xls ve .xlsx dosyaları kabul edilir.";
+
+    private static bool UzantiGecerli(string ad) =>
+        ad.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) || ad.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Seçilen dosyalar tek istekte gider; sonuç dosya bazında listelenir. Uzantısı yanlış
+    /// dosyalar gönderilmez, listede hatayla görünür. Luca aylık dosya yalnız kendi ayını
+    /// değiştirir; .xlsx 12 aylık icmal ise yılın tüm ayları değişir (bunun için onay).
+    /// </summary>
+    private async Task DosyalarSecildiAsync(InputFileChangeEventArgs args)
+    {
+        _menuAy = null;
         _yuklemeSonucu = null;
         _hata = null;
 
-        if (!dosya.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        IReadOnlyList<IBrowserFile> secilen;
+        try
         {
-            // Sunucu da reddeder; boşuna yüklemeyelim.
-            _yuklemeSonucu = new BordroIcmalYuklemeSonucuDto
-            {
-                Hatalar = { "Bu ekran yalnız .xlsx kabul ediyor; dosyayı Excel'de .xlsx olarak kaydedip tekrar yükleyin." }
-            };
+            secilen = args.GetMultipleFiles(EnFazlaDosya);
+        }
+        catch (InvalidOperationException)
+        {
+            _hata = $"Tek seferde en fazla {EnFazlaDosya} dosya seçilebilir.";
+            return;
+        }
+        if (secilen.Count == 0) return;
+
+        var yerel = secilen.Where(f => !UzantiGecerli(f.Name))
+            .Select(f => new BordroIcmalDosyaSonucuDto { DosyaAdi = f.Name, Hatalar = { UzantiHatasi } })
+            .ToList();
+        var gonderilecek = secilen.Where(f => UzantiGecerli(f.Name)).ToList();
+
+        if (gonderilecek.Count == 0)
+        {
+            _yuklemeSonucu = new BordroIcmalYuklemeSonucuDto { Dosyalar = yerel };
             return;
         }
 
-        if (IcmalVar)
+        if (gonderilecek.Sum(f => f.Size) > EnFazlaBayt)
+        {
+            _hata = "Seçilen dosyalar toplam 20 MB sınırını aşıyor; daha az dosya seçin.";
+            return;
+        }
+
+        if (IcmalVar && gonderilecek.Any(f => f.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)))
         {
             var onay = await Dialog.Confirm(
-                $"{Yil} icmali yeniden yüklenecek; mevcut aylar \"{dosya.Name}\" dosyasındakilerle değiştirilir.",
-                "İcmali değiştir",
+                $".xlsx dosyası 12 aylık icmalse {Yil} yılının tüm ayları onunla değiştirilir " +
+                "(Luca aylık bordrosuysa yalnız kendi ayı). Devam edilsin mi?",
+                "Bordro yükle",
                 new ConfirmOptions { OkButtonText = "Yükle", CancelButtonText = "Vazgeç", ShowClose = true });
             if (onay != true) return;
         }
 
         _dosyaYukleniyor = true;
         StateHasChanged();
+        var akislar = new List<MemoryStream>();
         try
         {
-            using var bellek = new MemoryStream();
-            await using (var kaynak = dosya.OpenReadStream(EnFazlaBayt))
-                await kaynak.CopyToAsync(bellek);
-            bellek.Position = 0;
-
-            _yuklemeSonucu = await Api.YukleBordroIcmalAsync(FirmaId, Yil, bellek, dosya.Name);
-            if (_yuklemeSonucu.Basarili)
+            var dosyalar = new List<BordroYuklenecekDosya>();
+            foreach (var f in gonderilecek)
             {
-                Notif.Notify(NotificationSeverity.Success, "İcmal yüklendi",
-                    $"{_yuklemeSonucu.Icmal?.Aylar.Count ?? 0} ay kaydedildi.", 4000);
-                _secilenAy = null; // yeni icmalin son ayı
+                var bellek = new MemoryStream();
+                akislar.Add(bellek);
+                await using (var kaynak = f.OpenReadStream(EnFazlaBayt))
+                    await kaynak.CopyToAsync(bellek);
+                bellek.Position = 0;
+                dosyalar.Add(new BordroYuklenecekDosya(f.Name, bellek));
+            }
+
+            var sonuc = await Api.YukleBordroIcmalAsync(FirmaId, Yil, dosyalar);
+
+            // Eski biçim yanıt (dosya listesi yok): üst düzey hata/uyarıyı tek satıra çevir.
+            if (sonuc.Dosyalar.Count == 0)
+                sonuc.Dosyalar.Add(new BordroIcmalDosyaSonucuDto
+                {
+                    DosyaAdi = string.Join(", ", gonderilecek.Select(f => f.Name)),
+                    Kaydedildi = sonuc.Basarili,
+                    Hatalar = sonuc.Hatalar,
+                    Uyarilar = sonuc.Uyarilar,
+                });
+            sonuc.Dosyalar.AddRange(yerel);
+            _yuklemeSonucu = sonuc;
+
+            if (sonuc.Basarili)
+            {
+                var kaydedilen = sonuc.Dosyalar.Count(d => d.Kaydedildi);
+                Notif.Notify(NotificationSeverity.Success, "Bordro yüklendi",
+                    $"{kaydedilen} dosya kaydedildi.", 4000);
+                _secilenAy = null; // varsayılan: son ay
                 await TumunuYukleAsync();
             }
         }
@@ -547,13 +674,93 @@
         }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
-            _hata = $"İcmal yüklenemedi: {ex.Message}";
+            _hata = $"Bordro yüklenemedi: {ex.Message}";
         }
         finally
         {
+            foreach (var a in akislar) await a.DisposeAsync();
             _dosyaYukleniyor = false;
         }
     }
+
+    // ── Ay kutuları ──
+
+    private int? _menuAy;
+
+    private void MenuAc(int ay) => _menuAy = _menuAy == ay ? null : ay;
+
+    private void MenuKapat() => _menuAy = null;
+
+    /// <summary>Ayı "bordro yok" işaretler. Dolu bir ayın üzerine yazacaksa önce onay.</summary>
+    private async Task BordroYokIsaretleAsync(int ay)
+    {
+        _menuAy = null;
+        if (_icmal?.Aylar.FirstOrDefault(a => a.Ay == ay) is { BordroYok: false } mevcut)
+        {
+            var onay = await Dialog.Confirm(
+                $"{BordroIcmalSunumu.AyAdi(ay)} ayında \"{mevcut.DosyaAdi}\" dosyasından yüklenmiş bordro var; " +
+                "\"bordro yok\" işaretlenirse tutarları sıfırlanır.",
+                "Bu ay bordro yok",
+                new ConfirmOptions { OkButtonText = "İşaretle", CancelButtonText = "Vazgeç", ShowClose = true });
+            if (onay != true) return;
+        }
+
+        try
+        {
+            _icmal = await Api.BordroYokIsaretleAsync(FirmaId, Yil, ay);
+            await YenidenHesaplaAsync();
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"İşaretlenemedi: {ex.Message}";
+        }
+    }
+
+    /// <summary>Dolu ayı (onaylı) siler; "bordro yok" işaretini onaysız kaldırır.</summary>
+    private async Task AySilAsync(BordroIcmalAyDto kayit)
+    {
+        _menuAy = null;
+        var ayAdi = BordroIcmalSunumu.AyAdi(kayit.Ay);
+        if (!kayit.BordroYok)
+        {
+            var onay = await Dialog.Confirm(
+                $"{Yil} {ayAdi} bordrosu (\"{kayit.DosyaAdi}\") silinecek. Diğer aylar etkilenmez.",
+                $"{ayAdi} bordrosunu sil",
+                new ConfirmOptions { OkButtonText = "Sil", CancelButtonText = "Vazgeç", ShowClose = true });
+            if (onay != true) return;
+        }
+
+        try
+        {
+            await Api.DeleteBordroIcmalAyiAsync(FirmaId, Yil, kayit.Ay);
+            await TumunuYukleAsync();
+        }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"{ayAdi} silinemedi: {ex.Message}";
+        }
+    }
+
+    private static string KisaAy(int ay) => BordroIcmalSunumu.AyAdi(ay)[..3];
+
+    /// <summary>Kart satırı: "aralik.xls · Ocak–Aralık (12 ay) · 2 ay bordro yok".</summary>
+    private string IcmalOzetMetni()
+    {
+        var aylar = _icmal?.Aylar ?? new();
+        var gercek = aylar.Where(a => !a.BordroYok).Select(a => a.Ay).ToList();
+        var yok = aylar.Count(a => a.BordroYok);
+        var metin = gercek.Count == 0 ? "Yüklü bordro yok" : $"{_icmal!.DosyaAdi ?? "—"} · {AyAraligi(gercek)}";
+        return yok > 0 ? $"{metin} · {yok} ay bordro yok" : metin;
+    }
+
+    /// <summary>Yükleme sonucu satırındaki ay: "Aralık", "Ocak–Aralık (12 ay)", ya da "—".</summary>
+    private static string AyListesiMetni(IReadOnlyCollection<int> aylar) =>
+        aylar.Count switch
+        {
+            0 => "—",
+            1 => BordroIcmalSunumu.AyAdi(aylar.First()),
+            _ => AyAraligi(aylar),
+        };
 
     private async Task IcmalSilAsync()
     {

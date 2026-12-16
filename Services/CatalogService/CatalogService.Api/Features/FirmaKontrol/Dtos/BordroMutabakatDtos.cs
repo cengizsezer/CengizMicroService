@@ -19,20 +19,36 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public decimal OdenecekGv { get; set; }
         public decimal OdenecekDv { get; set; }
         public decimal Net { get; set; }
+
+        /// <summary>Bu ayın geldiği dosya (aylık Luca bordrolarında aylar farklı dosyalardan gelir).</summary>
+        public string DosyaAdi { get; set; } = string.Empty;
+
+        /// <summary>Bu ayın yüklendiği an (UTC).</summary>
+        public DateTime YuklenmeTarihi { get; set; }
+
+        /// <summary>Ay "bu ay bordro yok" olarak işaretli (tüm tutarlar 0, dosyadan gelmedi).</summary>
+        public bool BordroYok { get; set; }
     }
 
     /// <summary>Bir firma-yılın kayıtlı icmali. Yüklenmemişse <see cref="Aylar"/> boş, tarih/ad null.</summary>
     public class BordroIcmalDto
     {
         public int Yil { get; set; }
+
+        /// <summary>
+        /// Tüm aylar tek dosyadansa o dosyanın adı; aylar farklı dosyalardansa "N dosya".
+        /// Ay bazında kaynak için <see cref="BordroIcmalAyDto.DosyaAdi"/>.
+        /// </summary>
         public string? DosyaAdi { get; set; }
         public DateTime? YuklenmeTarihi { get; set; }
         public List<BordroIcmalAyDto> Aylar { get; set; } = new();
     }
 
     /// <summary>
-    /// Icmal yükleme sonucu. <see cref="Basarili"/> false ise hiçbir şey kaydedilmemiştir ve
-    /// <see cref="Hatalar"/> nedenini söyler; <see cref="Uyarilar"/> her iki durumda da gelebilir.
+    /// Icmal yükleme sonucu (bir ya da birden çok dosya). Her dosya ayrı işlenir; birinin
+    /// hatası diğerlerini engellemez — dosya bazında sonuç <see cref="Dosyalar"/>'da.
+    /// <see cref="Basarili"/>: en az bir dosya kaydedildi. <see cref="Hatalar"/> /
+    /// <see cref="Uyarilar"/>: tüm dosyalarınkiler (birden çok dosyada "dosya adı: " önekli).
     /// </summary>
     public class BordroIcmalYuklemeSonucuDto
     {
@@ -40,8 +56,26 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public List<string> Hatalar { get; set; } = new();
         public List<string> Uyarilar { get; set; } = new();
 
-        /// <summary>Başarılıysa kaydedilen icmal.</summary>
+        public List<BordroIcmalDosyaSonucuDto> Dosyalar { get; set; } = new();
+
+        /// <summary>İşlemden sonra firma-yılın kayıtlı icmali (en az bir dosya kaydedildiyse).</summary>
         public BordroIcmalDto? Icmal { get; set; }
+    }
+
+    /// <summary>Tek dosyanın yükleme sonucu. Kaydedilmediyse <see cref="Hatalar"/> nedenini söyler.</summary>
+    public class BordroIcmalDosyaSonucuDto
+    {
+        public string DosyaAdi { get; set; } = string.Empty;
+
+        /// <summary>"LucaAylik" ya da "YillikIcmal"; dosya hiç okunamadıysa null.</summary>
+        public string? Bicim { get; set; }
+
+        /// <summary>Dosyadaki aylar (1-12). Luca aylıkta tek ay.</summary>
+        public List<int> Aylar { get; set; } = new();
+
+        public bool Kaydedildi { get; set; }
+        public List<string> Hatalar { get; set; } = new();
+        public List<string> Uyarilar { get; set; } = new();
     }
 
     public class BordroHesapEslemesiDto
