@@ -1803,6 +1803,82 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("FirmaSicilBilgileri", "catalog");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorDurumu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("DosyaSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EnYeniDosyaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FirmaKlasorTaramaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Var")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaKlasorTaramaId", "Sira")
+                        .IsUnique();
+
+                    b.ToTable("FirmaKlasorDurumlari", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorTarama", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Donem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("KlasorAdi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("TaramaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("Tur")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaId");
+
+                    b.HasIndex("Yil", "Tur", "Donem", "FirmaId");
+
+                    b.ToTable("FirmaKlasorTaramalari", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("CK_FirmaKlasorTaramalari_Donem", "([Tur] = 1 AND [Donem] IS NOT NULL AND [Donem] BETWEEN 1 AND 4) OR ([Tur] = 2 AND [Donem] IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi", b =>
                 {
                     b.Property<int>("Id")
@@ -2640,6 +2716,10 @@ namespace CatalogService.Api.Migrations
 
                     b.Property<string>("KisaAd")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("KlasorAdi")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -5569,6 +5649,24 @@ namespace CatalogService.Api.Migrations
                     b.Navigation("Expense");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorDurumu", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorTarama", null)
+                        .WithMany("KlasorDurumlari")
+                        .HasForeignKey("FirmaKlasorTaramaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorTarama", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", null)
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi", b =>
                 {
                     b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
@@ -6203,6 +6301,11 @@ namespace CatalogService.Api.Migrations
             modelBuilder.Entity("CatalogService.Api.Features.Expenses.Domain.ReceiptItem", b =>
                 {
                     b.Navigation("ProductDetails");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKlasorleri.Domain.FirmaKlasorTarama", b =>
+                {
+                    b.Navigation("KlasorDurumlari");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.Domain.EtiketBoyutu", b =>

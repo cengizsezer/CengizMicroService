@@ -1,0 +1,424 @@
+@page "/donem-klasorleri"
+
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Application.Services
+@using WebApp.Pages.Yapilacaklar
+@using WebApp.Shared.Dto.FirmaKlasorleri
+
+@attribute [Authorize]
+@implements IDisposable
+
+@inject IFirmaKlasorleriApiClient Api
+@inject IJSRuntime JS
+@inject DialogService Dialog
+@inject NavigationManager Nav
+
+@*
+    Firma Panosu → Klasörler (Dönem Klasörleri): müşteri firmaların Geçici/Kurumlar klasörleri açık ve dolu mu.
+    Solda firmalar, ortada iş fişi + kraft klasör, sağda eksik sayacı. Dosya işleri wwwroot/js/firmaKlasorleri.js'te,
+    stiller wwwroot/css/firmaKlasorleri.css'te; sunucu yalnız sonucu saklar.
+
+    Adres: ?yil=2026&donem=q3|kurumlar&firma=5 — yenileyince aynı yerde açılır.
+*@
+
+<PageTitle>Dönem Klasörleri</PageTitle>
+
+<CkStiller />
+
+<div class="ck-kok ck-sayfa fkl-kok">
+    <FirmaPanosuUst Aktif="FirmaPanosuSekmesi.Klasorler" Rozet="@(ozet is null ? null : $"{ozet.Firmalar.Count} firma")">
+        @if (taranan is not null)
+        {
+            <span class="fkl-soluk" role="status">Kontrol ediliyor: @taranan.KisaAd</span>
+            <button type="button" class="ck-dugme" @onclick="@(() => iptal?.Cancel())">Durdur</button>
+        }
+        else
+        {
+            <button type="button" class="ck-dugme ck-dugme-ana" disabled="@(mesgul || !KokHazir || ozet is null)"
+                    @onclick="@(() => TaraAsync(ozet!.Firmalar.Where(f => f.GoreliYol is not null).ToList()))">Hepsini kontrol et</button>
+        }
+    </FirmaPanosuUst>
+
+    @if (hata is not null)
+    {
+        <div class="fkl-not fkl-not-hata" role="alert">@hata</div>
+    }
+
+    @if (ayar is null || ozet is null)
+    {
+        @if (hata is null)
+        {
+            <div class="ck-bos">Yükleniyor…</div>
+        }
+    }
+    else
+    {
+        <div class="fkl-ust">
+            <h2>Dönem Klasörleri</h2>
+            <select id="fkl-yil" class="fkl-secici" aria-label="Yıl" value="@ozet.Yil" disabled="@mesgul"
+                    @onchange="@(e => YukleAsync(int.Parse(e.Value!.ToString()!), ozet.Tur, ozet.Donem))">
+                @foreach (var y in Yillar)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+            <div class="fkl-seg" role="group" aria-label="Dönem">
+                @foreach (var d in ozet.Donemler)
+                {
+                    <button type="button" disabled="@mesgul" aria-pressed="@(d == SeciliDonem ? "true" : "false")"
+                            @onclick="@(() => YukleAsync(ozet.Yil, d.Tur, d.Donem))">@d.Etiket</button>
+                }
+            </div>
+            <span class="fkl-soluk">Son tarama: @(ozet.SonTaramaZamani is { } z ? KlasorMetni.Zaman(z) : "yok")</span>
+            <span class="ck-bosluk"></span>
+            @if (kok is { Destek: true })
+            {
+                <span class="fkl-soluk">Kök klasör: <b>@(kok.KokAdi ?? "seçilmedi")</b></span>
+                @if (kok.KokAdi is not null && !kok.Izin)
+                {
+                    <button type="button" class="ck-dugme ck-dugme-ana" disabled="@mesgul" @onclick="YenidenBaglanAsync">Klasöre yeniden bağlan</button>
+                }
+                <button type="button" class="ck-dugme" disabled="@mesgul" @onclick="KokSecAsync">@(kok.KokAdi is null ? "Kök klasörü seç" : "Başka klasör seç")</button>
+            }
+        </div>
+
+        @if (kok is { Destek: false, Hata: null })
+        {
+            <div class="fkl-not fkl-not-uyari" role="alert">
+                <b>Bu tarayıcı klasörlere erişemiyor.</b> Kontrol etmek ve klasör oluşturmak için bilgisayarda Chrome ya da Edge kullanın ve
+                siteyi https adresinden açın. Önceki tarama sonuçlarını burada görebilirsiniz.
+            </div>
+        }
+
+        <div class="fkl-sekmeler" role="tablist" aria-label="Firma bilgileri">
+            <button type="button" class="fkl-sekme" role="tab" aria-selected="true">Klasörler</button>
+            <button type="button" class="fkl-sekme" role="tab" aria-selected="false" disabled>Faturalar (yakında)</button>
+            <button type="button" class="fkl-sekme" role="tab" aria-selected="false" disabled>Notlar (yakında)</button>
+        </div>
+
+        <div class="fkl-masa-dis">
+            @if (Secili is not { } f)
+            {
+                <div class="fkl-masa" style="display:block">Firmalarım'da aktif firma yok. Burada yalnız aktif firmalar listelenir.</div>
+            }
+            else
+            {
+                <div class="fkl-masa">
+                    <div>
+                        @foreach (var (baslik, firmalar) in Gruplar.Where(g => g.Firmalar.Count > 0))
+                        {
+                            <section class="fkl-grup">
+                                <h3>@baslik <span>@firmalar.Count</span></h3>
+                                <div class="fkl-kartlar">
+                                    @foreach (var x in firmalar)
+                                    {
+                                        <FklFirmaKarti @key="x.FirmaId" Satir="x" Secili="@(x.FirmaId == f.FirmaId)" Taraniyor="@(x.FirmaId == taranan?.FirmaId)"
+                                                       Bekliyor="@bekleyen.Contains(x.FirmaId)" Oturdu="@oturan.Contains(x.FirmaId)"
+                                                       Hatali="@firmaHatalari.ContainsKey(x.FirmaId)" Sec="@(() => Sec(x.FirmaId))" />
+                                    }
+                                </div>
+                            </section>
+                        }
+                    </div>
+
+                    <div class="fkl-orta-dis">
+                        <div class="fkl-orta">
+                            <FklIsFisi @key="f.FirmaId" Satir="f" Donem="SeciliDonem" Yil="@ozet.Yil" AltKlasorler="@ayar.AltKlasorler" Mesgul="@mesgul"
+                                       HataMesaji="@firmaHatalari.GetValueOrDefault(f.FirmaId)" AdKaydet="@(ad => KlasorAdiKaydetAsync(f, ad))" />
+                            <FklKlasor @key="(f.FirmaId, ozet.Yil, ozet.Tur, ozet.Donem)" Satir="f" />
+                        </div>
+                    </div>
+
+                    <FklSayac Satir="f" Donem="SeciliDonem" KlasorSayisi="@ayar.AltKlasorler.Count" Mesgul="@mesgul" Engel="@Engel(f)"
+                              HazirFirma="@ozet.Firmalar.Count(x => x.Durum == FirmaKlasorDurum.Hazir)" FirmaSayisi="@ozet.Firmalar.Count"
+                              KontrolEt="@(() => TaraAsync(new() { f }))" Olustur="@(() => OlusturAsync(f))" />
+                </div>
+            }
+        </div>
+    }
+
+    <div class="fkl-toast-alan" role="status" popover="manual" @ref="toastAlani">
+        @if (toast is not null)
+        {
+            <div class="fkl-toast" @key="toastNo">@toast</div>
+        }
+    </div>
+</div>
+
+@code {
+    private KlasorErisimi klasor = default!;
+    private KokDurumu? kok;
+    private KlasorAyarlariDto? ayar;
+    private FirmaKlasorOzetiDto? ozet;
+
+    private readonly Dictionary<int, string> firmaHatalari = new();
+
+    private bool mesgul;
+    private string? hata;
+    private int? seciliId;
+    private FirmaKlasorSatiriDto? taranan;
+    private CancellationTokenSource? iptal;
+
+    // Yalnız kart hareketi için: sırada olanlar ve son taramada bitenler.
+    private readonly HashSet<int> bekleyen = new();
+    private readonly HashSet<int> oturan = new();
+
+    private string? toast;
+    private int toastNo;
+    private ElementReference toastAlani;
+
+    private bool KokHazir => kok is { Destek: true, Izin: true };
+    private KlasorDonemiDto SeciliDonem => ozet!.Donemler.First(d => d.Tur == ozet.Tur && d.Donem == ozet.Donem);
+
+    /// <summary>Adresle gelen yıl listenin dışında olsa da seçicide görünür.</summary>
+    private IEnumerable<int> Yillar => Enumerable.Range(ayar!.VarsayilanYil - 4, 6).Append(ozet!.Yil).Distinct().OrderDescending();
+
+    /// <summary>Taranmamış ve adı tanımsız firma "Beyana hazır" değildir; ilk grupta kendi açıklamasıyla durur.</summary>
+    private (string Baslik, List<FirmaKlasorSatiriDto> Firmalar)[] Gruplar => new[]
+    {
+        ("Eksiği olanlar", ozet!.Firmalar.Where(f => f.Durum != FirmaKlasorDurum.Hazir).ToList()),
+        ("Beyana hazır", ozet.Firmalar.Where(f => f.Durum == FirmaKlasorDurum.Hazir).ToList())
+    };
+
+    private FirmaKlasorSatiriDto? Secili
+        => ozet!.Firmalar.FirstOrDefault(f => f.FirmaId == seciliId) ?? Gruplar.SelectMany(g => g.Firmalar).FirstOrDefault();
+
+    private string? Engel(FirmaKlasorSatiriDto f)
+        => f.GoreliYol is null ? "Önce iş fişinden klasör adını onaylayın."
+         : kok is not { Destek: true } ? "Bu tarayıcı klasörlere erişemiyor."
+         : kok.KokAdi is null ? "Önce kök klasörü seçin."
+         : !kok.Izin ? "Önce \"Klasöre yeniden bağlan\" düğmesine basın."
+         : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        klasor = new KlasorErisimi(JS);
+        await KokDurumuOkuAsync();
+
+        (ayar, hata) = await Api.AyarlarAsync();
+        if (ayar is null) return;
+
+        var sorgu = System.Web.HttpUtility.ParseQueryString(new Uri(Nav.Uri).Query);
+        seciliId = int.TryParse(sorgu["firma"], out var f) ? f : null;
+        var yil = int.TryParse(sorgu["yil"], out var y) && y is >= 2000 and <= 2100 ? y : ayar.VarsayilanYil;
+        var (tur, donem) = sorgu["donem"] switch
+        {
+            "kurumlar" => (KlasorTuru.Kurumlar, (int?)null),
+            ['q', >= '1' and <= '4' and var q] => (KlasorTuru.Gecici, q - '0'),
+            _ => (KlasorTuru.Gecici, 1)
+        };
+        await YukleAsync(yil, tur, donem);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("firmaKlasorleri.usteCikar", toastAlani);
+    }
+
+    private async Task KokDurumuOkuAsync()
+    {
+        kok = await klasor.DurumAsync();
+        if (kok.Hata is not null) hata = kok.Mesaj;
+    }
+
+    private void Sec(int firmaId)
+    {
+        seciliId = firmaId;
+        AdresYaz();
+    }
+
+    /// <summary>Geçmişe yeni kayıt eklemez; geri tuşu önceki sayfaya gider.</summary>
+    private void AdresYaz()
+        => Nav.NavigateTo(Nav.GetUriWithQueryParameters("/donem-klasorleri", new Dictionary<string, object?>
+        {
+            ["yil"] = ozet!.Yil,
+            ["donem"] = ozet.Tur == KlasorTuru.Kurumlar ? "kurumlar" : $"q{ozet.Donem}",
+            ["firma"] = seciliId
+        }), replace: true);
+
+    /// <summary>Alttan bilgi; 5 sn sonra kalkar. Çıkış hareketi CSS'te bu süreye göre ayarlı.</summary>
+    private async void Bildir(string metin)
+    {
+        var no = ++toastNo;
+        toast = metin;
+        StateHasChanged();
+        await Task.Delay(5000);
+        if (no != toastNo) return;   // yerine yenisi geldi ya da sayfa kapandı
+        toast = null;
+        StateHasChanged();
+    }
+
+    private void Otur(FirmaKlasorSatiriDto? f)
+    {
+        if (f is null) return;
+        bekleyen.Remove(f.FirmaId);
+        oturan.Add(f.FirmaId);
+    }
+
+    private async Task YukleAsync(int yil, KlasorTuru tur, int? donem)
+    {
+        firmaHatalari.Clear();
+        oturan.Clear();
+        hata = null;
+        mesgul = true;
+        try
+        {
+            var (yeni, h) = await Api.OzetAsync(yil, tur, donem);
+            if (yeni is null)
+            {
+                hata = h;
+                return;
+            }
+            ozet = yeni;
+            seciliId = Secili?.FirmaId;
+            AdresYaz();
+        }
+        finally
+        {
+            mesgul = false;
+        }
+    }
+
+    // Tarayıcı izin pencerelerini yalnız tıklamanın hemen ardından açar: JS çağrısından ÖNCE sunucuya gidilmez.
+
+    private Task KokSecAsync() => KokIsiAsync(klasor.KokSecAsync);
+
+    private Task YenidenBaglanAsync() => KokIsiAsync(klasor.YenidenBaglanAsync);
+
+    private async Task KokIsiAsync(Func<ValueTask<KlasorSonucu>> is_)
+    {
+        hata = null;
+        var sonuc = await is_();
+        await KokDurumuOkuAsync();
+        if (sonuc.Hata is not null) hata = sonuc.Mesaj;
+    }
+
+    private async Task KlasorAdiKaydetAsync(FirmaKlasorSatiriDto f, string ad)
+    {
+        mesgul = true;
+        var (sonuc, h) = await Api.KlasorAdiAsync(f.FirmaId, ad);
+        mesgul = false;
+        if (sonuc is null)
+        {
+            firmaHatalari[f.FirmaId] = h ?? "Kaydedilemedi.";
+            return;
+        }
+        await YukleAsync(ozet!.Yil, ozet.Tur, ozet.Donem);
+    }
+
+    /// <summary>Firmaları sırayla tarar; her firmanın sonucu biter bitmez kaydedilir ve ekrana oturur.</summary>
+    private async Task TaraAsync(List<FirmaKlasorSatiriDto> firmalar, bool bildir = true)
+    {
+        hata = null;
+        mesgul = true;
+        iptal = new CancellationTokenSource();
+        var ct = iptal.Token;
+        var tamam = 0;
+        oturan.Clear();
+        bekleyen.UnionWith(firmalar.Select(f => f.FirmaId));
+        try
+        {
+            foreach (var f in firmalar)
+            {
+                if (ct.IsCancellationRequested) break;
+                Otur(taranan);
+                taranan = f;
+                firmaHatalari.Remove(f.FirmaId);
+                StateHasChanged();
+
+                var sonuc = await klasor.TaraAsync(f.GoreliYol!, ayar!);
+                if (sonuc.Hata is not null)
+                {
+                    if (sonuc.KokSorunu)
+                    {
+                        hata = sonuc.Mesaj;
+                        kok = await klasor.DurumAsync();
+                        break;
+                    }
+                    firmaHatalari[f.FirmaId] = sonuc.Mesaj ?? "Taranamadı.";   // sonuç kaydedilmez, eski tarama durur
+                    continue;
+                }
+
+                var (satir, h) = await Api.TaramaKaydetAsync(new KlasorTaramaKaydetDto
+                {
+                    FirmaId = f.FirmaId,
+                    Yil = ozet!.Yil,
+                    Tur = ozet.Tur,
+                    Donem = ozet.Donem,
+                    Klasorler = sonuc.Klasorler
+                });
+                if (satir is null)
+                {
+                    firmaHatalari[f.FirmaId] = h ?? "Sonuç kaydedilemedi.";
+                    continue;
+                }
+
+                var no = ozet.Firmalar.FindIndex(x => x.FirmaId == f.FirmaId);
+                if (no >= 0) ozet.Firmalar[no] = satir;
+                ozet.SonTaramaZamani = satir.SonTarama!.TaramaZamani;
+                tamam++;
+            }
+            if (bildir && tamam > 0) Bildir($"{tamam} firma kontrol edildi.");
+        }
+        finally
+        {
+            Otur(taranan);
+            bekleyen.Clear();
+            taranan = null;
+            mesgul = false;
+            iptal.Dispose();
+            iptal = null;
+        }
+    }
+
+    /// <summary>Plan → onay → oluşturma. Yalnız onaylanan yollar açılır; ardından firma yeniden taranır ki ekran "klasör yok" demesin.</summary>
+    private async Task OlusturAsync(FirmaKlasorSatiriDto f)
+    {
+        hata = null;
+        firmaHatalari.Remove(f.FirmaId);
+        mesgul = true;
+        try
+        {
+            var plan = await klasor.PlanlaAsync(f.GoreliYol!, ayar!);
+            if (plan.Hata is not null)
+            {
+                if (plan.KokSorunu)
+                {
+                    hata = plan.Mesaj;
+                    kok = await klasor.DurumAsync();
+                }
+                else firmaHatalari[f.FirmaId] = plan.Mesaj ?? "Klasörler okunamadı.";
+                return;
+            }
+            if (plan.Olusacak.Count == 0)
+            {
+                Bildir($"{f.KisaAd}: bütün klasörler zaten var.");
+                return;
+            }
+
+            var onay = await Dialog.OpenAsync<FklOlusturDialog>("Klasör yapısını oluştur",
+                new() { [nameof(FklOlusturDialog.FirmaAdi)] = f.KisaAd, [nameof(FklOlusturDialog.Plan)] = plan },
+                new DialogOptions { Width = "620px", Style = "max-width:95vw", CloseDialogOnOverlayClick = true });
+            if (onay is not true) return;
+
+            var sonuc = await klasor.OlusturAsync(plan.Olusacak);
+            if (sonuc.Olusan.Count > 0)
+            {
+                await TaraAsync(new() { f }, bildir: false);
+                Bildir($"{f.KisaAd}: {sonuc.Olusan.Count} klasör oluşturuldu.");
+            }
+            else if (sonuc.Hata is null) Bildir("Klasörler bu arada açılmış; oluşturulacak bir şey kalmadı.");
+            if (sonuc.Hata is not null) hata = sonuc.Mesaj;
+        }
+        finally
+        {
+            mesgul = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        toastNo++;
+        iptal?.Cancel();
+    }
+}

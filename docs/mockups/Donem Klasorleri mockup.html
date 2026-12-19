@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Firma Portföyü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2B5546}
+a{color:#FBF8F1}a:hover{color:#fff}
+button{font-family:inherit;cursor:pointer}
+@keyframes drop{from{transform:translateY(-14px) rotate(-2deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#1E1D1A;background-color:#2B5546;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px;padding:18px 24px 32px;box-sizing:border-box">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;color:#FBF8F1">
+<div style="display:flex;align-items:center;gap:12px">
+<div aria-hidden="true" style="width:34px;height:26px;background:#C9A46A;border-radius:3px 3px 4px 4px;position:relative;box-shadow:0 2px 0 #8F6E3E"><div style="position:absolute;left:3px;top:-6px;width:14px;height:8px;background:#C9A46A;border-radius:3px 3px 0 0"></div></div>
+<div>
+<div style="font-family:'Space Grotesk';font-weight:700;font-size:22px;line-height:1">Firma Portföyü</div>
+<div style="font-size:12px;color:#CFE0D8">DijitalMasraf · Kurumlar 2026 klasör kontrolü · Örnek veri</div>
+</div>
+</div>
+<nav aria-label="Bölümler" style="display:flex;gap:4px;align-items:flex-end">
+<a href="#" aria-current="page" style="background:#FBF8F1;color:#1E1D1A;text-decoration:none;font-size:13px;font-weight:600;padding:10px 16px 12px;border-radius:8px 8px 0 0">Klasörler</a>
+<a href="#" style="background:#C9A46A;color:#2E2414;text-decoration:none;font-size:13px;font-weight:500;padding:8px 16px 10px;border-radius:8px 8px 0 0">Faturalar</a>
+<a href="#" style="background:#C9A46A;color:#2E2414;text-decoration:none;font-size:13px;font-weight:500;padding:8px 16px 10px;border-radius:8px 8px 0 0">Notlar</a>
+</nav>
+<div style="font-size:12px;color:#CFE0D8">Son tarama: {{lastScan}}</div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:18px;align-items:flex-start">
+
+<aside aria-label="Firmalar" style="flex:1 1 230px;max-width:100%;display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section style="background:rgba(10,30,24,.35);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;color:#E4EEE9;font-size:12px;font-weight:600;padding:0 4px 4px">{{g.title}}<span style="font-weight:500">{{g.count}}</span></div>
+<sc-for list="{{g.items}}" as="f" hint-placeholder-count="4">
+<sc-if value="{{f.sel}}" hint-placeholder-val="{{false}}">
+<button onClick="{{f.pick}}" aria-pressed="true" style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:0;border-radius:6px;background:#C9A46A;box-shadow:0 2px 0 #8F6E3E,inset 0 0 0 2px #2E2414;text-align:left">
+<span><span style="display:block;font-size:13px;font-weight:700;color:#2E2414">{{f.name}}</span><span style="font-size:11px;color:#4A3B22">{{f.filled}}/9 klasör dolu</span></span>
+<span style="font-size:11px;font-weight:600;color:#2E2414">{{f.badge}}</span>
+</button>
+</sc-if>
+<sc-if value="{{f.unsel}}" hint-placeholder-val="{{true}}">
+<button onClick="{{f.pick}}" aria-pressed="false" style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:0;border-radius:6px;background:#FBF8F1;box-shadow:0 2px 0 rgba(0,0,0,.25);text-align:left">
+<span><span style="display:block;font-size:13px;font-weight:600;color:#1E1D1A">{{f.name}}</span><span style="font-size:11px;color:#5B5850">{{f.filled}}/9 klasör dolu</span></span>
+<span style="font-size:11px;font-weight:600;color:{{f.badgeColor}}">{{f.badge}}</span>
+</button>
+</sc-if>
+</sc-for>
+</section>
+</sc-for>
+</aside>
+
+<main style="flex:3 1 520px;min-width:0;display:flex;flex-wrap:wrap;gap:0;align-items:stretch">
+<section style="flex:1 1 300px;background:#FBF8F1;border-radius:6px 0 0 6px;padding:22px 24px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);box-sizing:border-box">
+<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5B5850">İş fişi</div>
+<h1 style="margin:4px 0 2px;font-family:'Space Grotesk';font-size:26px;line-height:1.15">{{cur.name}}</h1>
+<div style="font-size:12px;color:#5B5850">Kurumlar 2026 · son gün 30 Nisan 2027</div>
+<p style="margin:10px 0 14px;font-size:11px;color:#5B5850;font-family:ui-monospace,Menlo,monospace;word-break:break-all">{{cur.path}}</p>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<li>
+<button onClick="{{r.toggle}}" style="width:100%;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 6px;border:0;border-bottom:1px dashed #DDD6C8;background:transparent;text-align:left">
+<sc-if value="{{r.full}}" hint-placeholder-val="{{true}}">
+<span aria-hidden="true" style="width:18px;height:18px;flex:none;border-radius:4px;background:#1E1D1A;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center">✓</span>
+<span style="flex:1;font-size:13px">{{r.label}}</span>
+<span style="font-size:11px;color:#5B5850">{{r.n}} dosya</span>
+</sc-if>
+<sc-if value="{{r.empty}}" hint-placeholder-val="{{false}}">
+<span aria-hidden="true" style="width:18px;height:18px;flex:none;border-radius:4px;border:1.5px solid #B4451A;box-sizing:border-box"></span>
+<span style="flex:1;font-size:13px;color:#B4451A;font-weight:600">{{r.label}}</span>
+<span style="font-size:11px;color:#B4451A">boş</span>
+</sc-if>
+</button>
+</li>
+</sc-for>
+</ul>
+<p style="margin:10px 0 0;font-size:11px;color:#5B5850">Satıra dokununca klasör dolu/boş olarak değişir (taramanın yerine geçen deneme).</p>
+</section>
+
+<section aria-label="Klasörün içi" style="flex:1 1 280px;background:#C9A46A;border-radius:0 6px 6px 0;padding:22px;box-shadow:inset 8px 0 14px -8px rgba(60,40,10,.5),0 14px 30px -12px rgba(0,0,0,.5);position:relative;min-height:380px;box-sizing:border-box">
+<div style="position:absolute;top:-18px;left:22px;background:#C9A46A;color:#2E2414;font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px 6px 0 0">{{cur.name}}</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{papers}}" as="p" hint-placeholder-count="3">
+<div style="background:#FBF8F1;border-radius:3px;padding:12px 14px;box-shadow:0 6px 14px -6px rgba(46,36,20,.55);animation:drop .35s ease;transform:rotate({{p.rot}})">
+<div style="font-size:10px;color:#5B5850;text-transform:uppercase;letter-spacing:.06em">{{p.folder}}</div>
+<div style="font-family:'Space Grotesk';font-weight:700;font-size:14px;margin-top:2px">{{p.file}}</div>
+<div style="height:6px;margin-top:10px;background:repeating-linear-gradient(90deg,#DDD6C8 0 26px,transparent 26px 32px)"></div>
+<div style="height:6px;margin-top:5px;width:70%;background:#E8E2D5"></div>
+</div>
+</sc-for>
+<sc-if value="{{noPapers}}" hint-placeholder-val="{{false}}">
+<div style="border:2px dashed #8F6E3E;border-radius:6px;padding:28px;text-align:center;color:#2E2414;font-size:13px">Klasör boş</div>
+</sc-if>
+</div>
+</section>
+</main>
+
+<aside aria-label="Özet" style="flex:1 1 280px;max-width:100%;display:flex;flex-direction:column;gap:14px">
+<section style="background:#173A2F;color:#FBF8F1;border-radius:10px;padding:18px;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#CFE0D8">Eksik klasör<sc-if value="{{cur.hasMissing}}" hint-placeholder-val="{{true}}"><span style="text-transform:none;letter-spacing:0;background:#D9622B;color:#fff;border-radius:99px;padding:3px 9px;font-weight:600">Tamamlanmadı</span></sc-if></div>
+<div style="font-family:'Space Grotesk';font-weight:700;font-size:64px;line-height:1;margin:8px 0 4px;letter-spacing:.04em">{{cur.missing}}<span style="font-size:22px;color:#CFE0D8"> / 9</span></div>
+<div style="font-size:12px;color:#CFE0D8">Son güne {{daysLeft}} gün · portföyde {{readyCount}}/{{firmCount}} firma hazır</div>
+<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+<button onClick="{{scan}}" style="min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#FBF8F1;color:#1E1D1A;font-size:13px;font-weight:600">↻ Kontrol et</button>
+<button style="min-height:40px;padding:0 14px;border:1px solid #4F7A6B;border-radius:8px;background:transparent;color:#FBF8F1;font-size:13px">Klasör yapısını oluştur</button>
+</div>
+</section>
+<section style="background:#FBF8F1;border-radius:10px;padding:16px 18px">
+<h2 style="margin:0 0 10px;font-size:13px">Bu firmada eksikler</h2>
+<sc-for list="{{missingRows}}" as="m" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ECE6DA;font-size:13px">
+<span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#D9622B;flex:none"></span>{{m.label}}
+</div>
+</sc-for>
+<sc-if value="{{noMissing}}" hint-placeholder-val="{{false}}">
+<div style="font-size:13px;color:#2B5546;font-weight:600">Tüm klasörler dolu, beyannameye hazır.</div>
+</sc-if>
+</section>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.folders = ['1-)Geçmiş Yıl Kurumlar ve Geçici','2-)Şirket Evrakları','3-)Muavin','4-)Amortisman','5-)Mizan','6-)Finansal Gider Kısıtlaması','7-)Örtülü Sermaye','8-)Hizmet İhracatı İstisnası','9-)Beyanname'];
+    const F = (id, name, dir, c) => ({ id, name, dir, c });
+    this.state = { sel: 'sab', lastScan: '19 Ara 2026 · 20:12', firms: [
+      F('orn','Örnek Tekstil','ÖRNEK TEKSTİL',[3,4,2,1,0,0,0,0,0]),
+      F('num','Numune Giyim','NUMUNE GİYİM',[2,3,1,1,1,1,0,0,0]),
+      F('den','Deneme Döküm','DENEME DÖKÜM',[3,5,2,2,1,1,1,0,0]),
+      F('tas','Taslak Endüstri','TASLAK ENDÜSTRİ',[4,6,3,2,2,1,1,0,1]),
+      F('sab','Şablon İklimlendirme','ŞABLON',[2,3,2,0,1,0,0,0,0]),
+      F('tem','Temsili Telekom','TEMSİLİ TELEKOM',[2,4,2,1,1,1,1,2,0]),
+      F('kur','Kurgu Lojistik','KURGU LOJİSTİK',[1,3,0,0,0,0,0,0,0]),
+      F('mod','Model Yazılım','MODEL YAZILIM',[3,4,2,1,1,1,1,1,1]),
+      F('var','Varsayım Danışmanlık','VARSAYIM',[2,2,1,1,1,0,1,1,0]),
+      F('pro','Prototip Hizmet','PROTOTİP',[3,3,2,1,1,1,1,1,1])
+    ] };
+  }
+  renderVals() {
+    const { firms, sel, lastScan } = this.state;
+    const filled = (f) => f.c.filter((n) => n > 0).length;
+    const cur = firms.find((f) => f.id === sel);
+    const mk = (f) => {
+      const k = filled(f), miss = 9 - k;
+      return { name: f.name, filled: k, sel: f.id === sel, unsel: f.id !== sel,
+        badge: miss ? miss + ' eksik' : 'Hazır', badgeColor: miss ? '#B4451A' : '#2B5546',
+        pick: () => this.setState({ sel: f.id }) };
+    };
+    const open = firms.filter((f) => filled(f) < 9), ready = firms.filter((f) => filled(f) === 9);
+    const groups = [
+      { title: 'Eksiği olanlar', count: open.length, items: open.map(mk) },
+      { title: 'Beyana hazır', count: ready.length, items: ready.map(mk) }
+    ].filter((g) => g.count > 0);
+    const rows = this.folders.map((label, i) => ({
+      label, n: cur.c[i], full: cur.c[i] > 0, empty: cur.c[i] === 0,
+      toggle: () => this.setState({ firms: firms.map((f) => f.id !== sel ? f : { ...f, c: f.c.map((n, j) => j !== i ? n : (n > 0 ? 0 : 1)) }) })
+    }));
+    const rots = ['-1.5deg', '1deg', '-0.5deg'];
+    const papers = rows.filter((r) => r.full).slice(-3).reverse().map((r, i) => ({
+      folder: r.label, rot: rots[i],
+      file: cur.dir + ' ' + r.label.replace(/^\d-\)/, '') + ' 2026.' + (r.label.includes('Evrak') ? 'pdf' : 'xlsx')
+    }));
+    const missingRows = rows.filter((r) => r.empty);
+    const k = filled(cur);
+    const days = Math.round((new Date('2027-04-30') - new Date('2026-12-19')) / 86400000);
+    return {
+      groups, rows, papers, noPapers: papers.length === 0, missingRows, noMissing: missingRows.length === 0,
+      cur: { name: cur.name, missing: 9 - k, hasMissing: k < 9,
+        path: 'Z:\\ORNEK KOK\\' + cur.dir + '\\Beyannameler\\2026\\' + cur.dir + ' Kurumlar 2026' },
+      daysLeft: days, readyCount: ready.length, firmCount: firms.length, lastScan,
+      scan: () => { const d = new Date(); this.setState({ lastScan: 'Şimdi · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

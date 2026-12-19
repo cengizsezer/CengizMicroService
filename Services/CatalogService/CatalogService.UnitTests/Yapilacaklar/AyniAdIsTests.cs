@@ -22,19 +22,19 @@ namespace CatalogService.UnitTests.Yapilacaklar
     /// </summary>
     public class AyniAdIsTests
     {
-        private const int Dgr = 3;
-        private const int Cubic = 4;
+        private const int Ornek = 3;
+        private const int Deneme = 4;
         private const int Ben = 16;
 
         private static CatalogContext Context()
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
-                new Firma { Id = Cubic, Unvan = "CUBIC LTD.", KisaAd = "CUBIC", VergiKimlikNo = "1111111111", Aktif = true });
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true },
+                new Firma { Id = Deneme, Unvan = "DENEME LTD.", KisaAd = "DENEME", VergiKimlikNo = "1111111111", Aktif = true });
             db.FirmaSicilBilgileri.AddRange(
-                new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MukellefiyetTurleri = "0003 - MUHTASAR, 0015 - KATMA DEĞER VERGİSİ" },
-                new FirmaSicilBilgisi { Id = 2, FirmaId = Cubic, MukellefiyetTurleri = "0003 - MUHTASAR" });
+                new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek, MukellefiyetTurleri = "0003 - MUHTASAR, 0015 - KATMA DEĞER VERGİSİ" },
+                new FirmaSicilBilgisi { Id = 2, FirmaId = Deneme, MukellefiyetTurleri = "0003 - MUHTASAR" });
             db.SaveChanges();
 
             VergiTakvimiSeed.SeedAsync(db, new DateTime(2026, 9, 28)).GetAwaiter().GetResult();
@@ -67,19 +67,19 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Ayni_firmada_iki_bordro_tek_kolon_digeri_uyari_listesinde()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(OzelIs(1, Dgr, "bordro"), OzelIs(3, Dgr, " BORDRO "), OzelIs(5, Cubic, "Bordro"));
+            db.FirmaIsleri.AddRange(OzelIs(1, Ornek, "bordro"), OzelIs(3, Ornek, " BORDRO "), OzelIs(5, Deneme, "Bordro"));
             await db.SaveChangesAsync();
 
             var pano = await Pano(db).PanoAsync(2026, 8);
 
             // Firmalar arası birleştirme bilinçli: tek kolon, iki firmada da dolu.
             Assert.Single(pano.Kolonlar, k => k.KaynakTip == IsKaynagi.Ozel);
-            var dgr = pano.Satirlar.Single(s => s.FirmaId == Dgr);
-            var g = Assert.Single(dgr.GizlenenIsler);
+            var ornek = pano.Satirlar.Single(s => s.FirmaId == Ornek);
+            var g = Assert.Single(ornek.GizlenenIsler);
             Assert.Equal(3, g.IsId);
             Assert.Equal(1, g.GosterilenIsId);
             Assert.Equal("BORDRO", g.Baslik);
-            Assert.Empty(pano.Satirlar.Single(s => s.FirmaId == Cubic).GizlenenIsler);
+            Assert.Empty(pano.Satirlar.Single(s => s.FirmaId == Deneme).GizlenenIsler);
 
             // Sayımlar değişmez: gizlenen iş hücre üretmez.
             Assert.Equal(pano.Satirlar.Sum(s => s.Hucreler.Count(h => h.Durum != DonemHucreDurumu.Yok)), pano.Toplam);
@@ -87,15 +87,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             // Özet de taşır (aylar boyunca tekil).
             var ozet = await Pano(db).OzetAsync();
-            Assert.Equal(3, Assert.Single(ozet.Satirlar.Single(s => s.FirmaId == Dgr).GizlenenIsler).IsId);
+            Assert.Equal(3, Assert.Single(ozet.Satirlar.Single(s => s.FirmaId == Ornek).GizlenenIsler).IsId);
         }
 
         [Fact]
         public void Farkli_tekrar_ayri_kolon_gizlenen_yok()
         {
-            var firmalar = new[] { new YapilacaklarKurucu.FirmaGirdisi(Dgr, "DGR", null, null, new HashSet<string>()) };
+            var firmalar = new[] { new YapilacaklarKurucu.FirmaGirdisi(Ornek, "ORNEK", null, null, new HashSet<string>()) };
             var pano = DonemPanosuKurucu.Kur(2026, 9, firmalar, Array.Empty<VergiTakvimi>(),
-                new[] { OzelIs(1, Dgr, "bordro"), OzelIs(2, Dgr, "bordro", IsTekrari.UcAylik) }, Array.Empty<IsTamamlama>());
+                new[] { OzelIs(1, Ornek, "bordro"), OzelIs(2, Ornek, "bordro", IsTekrari.UcAylik) }, Array.Empty<IsTamamlama>());
 
             Assert.Equal(2, pano.Kolonlar.Count);
             Assert.Empty(pano.Satirlar.Single().GizlenenIsler);
@@ -107,18 +107,18 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Yeni_ekleme_ayni_ad_409_israrla_kaydedilir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(1, Dgr, "Bordro"));
+            db.FirmaIsleri.Add(OzelIs(1, Ornek, "Bordro"));
             await db.SaveChangesAsync();
 
-            var ex = await Assert.ThrowsAsync<YapilacaklarAyniAdException>(() => Isler(db).IsEkleAsync(Dgr, Dto("  BORDRO ")));
+            var ex = await Assert.ThrowsAsync<YapilacaklarAyniAdException>(() => Isler(db).IsEkleAsync(Ornek, Dto("  BORDRO ")));
             Assert.Equal(1, ex.MevcutId);
             Assert.Equal("Bu firmada aynı adlı bir iş zaten var.", ex.Message);
             Assert.Equal(1, await db.FirmaIsleri.CountAsync());
 
             var dto = Dto("  BORDRO ");
             dto.Israr = true;
-            var eklenen = await Isler(db).IsEkleAsync(Dgr, dto);
-            Assert.Equal(2, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Dgr));
+            var eklenen = await Isler(db).IsEkleAsync(Ornek, dto);
+            Assert.Equal(2, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Ornek));
             Assert.NotEqual(1, eklenen.Id);
         }
 
@@ -126,10 +126,10 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Controller_409_ve_mevcut_isi_doner()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(1, Dgr, "bordro"));
+            db.FirmaIsleri.Add(OzelIs(1, Ornek, "bordro"));
             await db.SaveChangesAsync();
 
-            var sonuc = await new FirmaIsleriController(Isler(db)).Ekle(Dgr, Dto("Bordro"));
+            var sonuc = await new FirmaIsleriController(Isler(db)).Ekle(Ornek, Dto("Bordro"));
 
             var c = Assert.IsType<ConflictObjectResult>(sonuc.Result);
             var govde = Assert.IsType<IsAyniAdDto>(c.Value);
@@ -142,14 +142,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             db.FirmaIsleri.AddRange(
-                OzelIs(1, Dgr, "bordro", IsTekrari.UcAylik),
-                OzelIs(2, Cubic, "bordro"),
+                OzelIs(1, Ornek, "bordro", IsTekrari.UcAylik),
+                OzelIs(2, Deneme, "bordro"),
                 // Prosedür satırı (yasal) bu kontrolün dışında.
-                new FirmaIsi { Id = 3, FirmaId = Dgr, Baslik = "bordro", Tekrar = IsTekrari.Aylik, YasalMukellefiyetKodu = "0015" });
+                new FirmaIsi { Id = 3, FirmaId = Ornek, Baslik = "bordro", Tekrar = IsTekrari.Aylik, YasalMukellefiyetKodu = "0015" });
             await db.SaveChangesAsync();
 
-            await Isler(db).IsEkleAsync(Dgr, Dto("bordro"));
-            Assert.Equal(3, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Dgr));
+            await Isler(db).IsEkleAsync(Ornek, Dto("bordro"));
+            Assert.Equal(3, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Ornek));
         }
 
         [Fact]
@@ -158,34 +158,34 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             db.FirmaIsleri.Add(new FirmaIsi
             {
-                Id = 1, FirmaId = Dgr, Baslik = "Sayım", Tekrar = IsTekrari.TekSefer, TekSeferTarih = new DateTime(2026, 10, 5)
+                Id = 1, FirmaId = Ornek, Baslik = "Sayım", Tekrar = IsTekrari.TekSefer, TekSeferTarih = new DateTime(2026, 10, 5)
             });
             await db.SaveChangesAsync();
 
-            await Isler(db).IsEkleAsync(Dgr, Dto("sayım", IsTekrari.TekSefer, new DateTime(2026, 11, 5)));
+            await Isler(db).IsEkleAsync(Ornek, Dto("sayım", IsTekrari.TekSefer, new DateTime(2026, 11, 5)));
             await Assert.ThrowsAsync<YapilacaklarAyniAdException>(
-                () => Isler(db).IsEkleAsync(Dgr, Dto("SAYIM", IsTekrari.TekSefer, new DateTime(2026, 10, 30))));
+                () => Isler(db).IsEkleAsync(Ornek, Dto("SAYIM", IsTekrari.TekSefer, new DateTime(2026, 10, 30))));
         }
 
         [Fact]
         public async Task Guncellemede_baslik_degisimi_409_degismeyen_baslik_serbest()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(OzelIs(1, Dgr, "bordro"), OzelIs(2, Dgr, "SGK"), OzelIs(3, Dgr, "bordro"));
+            db.FirmaIsleri.AddRange(OzelIs(1, Ornek, "bordro"), OzelIs(2, Ornek, "SGK"), OzelIs(3, Ornek, "bordro"));
             await db.SaveChangesAsync();
 
             // SGK → bordro: çakışma.
-            var ex = await Assert.ThrowsAsync<YapilacaklarAyniAdException>(() => Isler(db).IsGuncelleAsync(Dgr, 2, Dto("Bordro")));
+            var ex = await Assert.ThrowsAsync<YapilacaklarAyniAdException>(() => Isler(db).IsGuncelleAsync(Ornek, 2, Dto("Bordro")));
             Assert.Equal(1, ex.MevcutId);
             Assert.Equal("SGK", (await db.FirmaIsleri.AsNoTracking().SingleAsync(i => i.Id == 2)).Baslik);
 
             // Mevcut kopyanın başlığa dokunmayan düzenlemesi engellenmez (ör. açıklama).
             var dto = Dto("bordro");
             dto.Aciklama = "maaş";
-            await Isler(db).IsGuncelleAsync(Dgr, 3, dto);
+            await Isler(db).IsGuncelleAsync(Ornek, 3, dto);
 
             // Tekrar değişimi de kontrol edilir: üç aylık "bordro" yok → serbest.
-            await Isler(db).IsGuncelleAsync(Dgr, 3, Dto("bordro", IsTekrari.UcAylik));
+            await Isler(db).IsGuncelleAsync(Ornek, 3, Dto("bordro", IsTekrari.UcAylik));
             Assert.Equal(IsTekrari.UcAylik, (await db.FirmaIsleri.AsNoTracking().SingleAsync(i => i.Id == 3)).Tekrar);
         }
     }

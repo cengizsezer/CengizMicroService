@@ -27,7 +27,7 @@ namespace CatalogService.UnitTests.Sistemler
             db.Firmalar.AddRange(
                 new Firma { Id = Carriere, Unvan = "CARRIERE B.V. TR", KisaAd = "CARRIERE", VergiKimlikNo = "1234567890", Aktif = true,
                             OrkaFirmaKodu = "0521", MizanFormati = "Luca" },
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true });
+                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "9990000001", Aktif = true });
             db.SaveChanges();
             SistemSeed.SeedAsync(db).GetAwaiter().GetResult();
             return db;

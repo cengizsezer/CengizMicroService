@@ -23,11 +23,11 @@ namespace CatalogService.UnitTests.Yapilacaklar
     {
         private static readonly DateTime Bugun = new(2026, 9, 28);
 
-        private const int Dgr = 3;
+        private const int Ornek = 3;
         private const int Ben = 16;
         private const int Baskasi = 17;
 
-        private const string DgrMukellefiyet =
+        private const string OrnekMukellefiyet =
             "0003 - GELİR VERGİSİ S. (MUHTASAR), 0010 - KURUMLAR VERGİSİ, 0015 - KATMA DEĞER VERGİSİ, " +
             "0033 - GEÇİCİ VERGİ, 0040 - DAMGA VERGİSİ";
 
@@ -39,10 +39,10 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             db.Firmalar.Add(new Firma
             {
-                Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true,
-                SorumluKullaniciId = Ben, SorumluKullaniciAdi = "cengiz"
+                Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true,
+                SorumluKullaniciId = Ben, SorumluKullaniciAdi = "ornek.kullanici"
             });
-            db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MukellefiyetTurleri = DgrMukellefiyet });
+            db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek, MukellefiyetTurleri = OrnekMukellefiyet });
 
             for (var i = 0; i < ekFirma; i++)
             {
@@ -199,7 +199,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             await Servis(db).IsaretleAsync(new IsIsaretleDto
             {
                 Yapildi = true,
-                Isler = { new IsIsaretDto { KaynakTip = IsKaynagi.Yasal, KaynakId = muhtasar.Id, FirmaId = Dgr, DonemAnahtari = "2026-08" } }
+                Isler = { new IsIsaretDto { KaynakTip = IsKaynagi.Yasal, KaynakId = muhtasar.Id, FirmaId = Ornek, DonemAnahtari = "2026-08" } }
             });
 
             var sonuc = await VergiTakvimiSeed.SeedAsync(db, Bugun);
@@ -235,14 +235,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.Equal(new DateTime(2026, 11, 30), satir.SonGun);
         }
 
-        // ---- DGR: türetilen yasal işler ----
+        // ---- ORNEK: türetilen yasal işler ----
 
         [Fact]
-        public async Task Dgr_kodlarindan_bes_yasal_is_turetilir()
+        public async Task Ornek_kodlarindan_bes_yasal_is_turetilir()
         {
             using var db = Context();
 
-            var kart = await Servis(db).FirmaKartiAsync(Dgr);
+            var kart = await Servis(db).FirmaKartiAsync(Ornek);
 
             Assert.Equal(new[] { "0003", "0010", "0015", "0033", "0040" }, kart.MukellefiyetKodlari.OrderBy(k => k));
             Assert.Empty(kart.TakvimdeOlmayanKodlar);
@@ -268,11 +268,11 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Mukellefiyetten_cikan_firmanin_yasal_isi_kendiliginden_duser()
         {
             using var db = Context();
-            var sicil = await db.FirmaSicilBilgileri.SingleAsync(s => s.FirmaId == Dgr);
+            var sicil = await db.FirmaSicilBilgileri.SingleAsync(s => s.FirmaId == Ornek);
             sicil.MukellefiyetTurleri = "0003 - MUHTASAR, 0010 - KURUMLAR VERGİSİ";
             await db.SaveChangesAsync();
 
-            var kart = await Servis(db).FirmaKartiAsync(Dgr);
+            var kart = await Servis(db).FirmaKartiAsync(Ornek);
 
             Assert.Equal(new[] { "0003", "0010" }, kart.Yasal.Select(s => s.MukellefiyetKodu).OrderBy(k => k));
         }
@@ -285,8 +285,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             var servis = Servis(db);
 
-            await servis.IsEkleAsync(Dgr, RaporEpostasi());
-            var ozel = (await servis.FirmaKartiAsync(Dgr)).Ozel;
+            await servis.IsEkleAsync(Ornek, RaporEpostasi());
+            var ozel = (await servis.FirmaKartiAsync(Ornek)).Ozel;
 
             var satir = Assert.Single(ozel);
             Assert.Equal(new DateTime(2026, 9, 1), satir.SonGun);
@@ -301,11 +301,11 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            await servis.IsEkleAsync(Dgr, RaporEpostasi());
-            var eylul = Assert.Single((await servis.FirmaKartiAsync(Dgr)).Ozel);
+            await servis.IsEkleAsync(Ornek, RaporEpostasi());
+            var eylul = Assert.Single((await servis.FirmaKartiAsync(Ornek)).Ozel);
 
             await servis.IsaretleAsync(Isaret(true, eylul));
-            var sonra = (await servis.FirmaKartiAsync(Dgr)).Ozel;
+            var sonra = (await servis.FirmaKartiAsync(Ornek)).Ozel;
 
             Assert.Equal(2, sonra.Count);
             Assert.True(sonra[0].Tamamlandi);
@@ -318,7 +318,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.Equal(1, await db.IsTamamlamalari.CountAsync());
 
             await servis.IsaretleAsync(Isaret(false, eylul));
-            var geri = Assert.Single((await servis.FirmaKartiAsync(Dgr)).Ozel);
+            var geri = Assert.Single((await servis.FirmaKartiAsync(Ornek)).Ozel);
 
             Assert.Equal(IsDurumu.Gecikti, geri.Durum);
             Assert.Equal(new DateTime(2026, 9, 1), geri.SonGun);
@@ -330,12 +330,12 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            await servis.IsEkleAsync(Dgr, RaporEpostasi());
-            var eylul = Assert.Single((await servis.FirmaKartiAsync(Dgr)).Ozel);
+            await servis.IsEkleAsync(Ornek, RaporEpostasi());
+            var eylul = Assert.Single((await servis.FirmaKartiAsync(Ornek)).Ozel);
 
             await servis.IsaretleAsync(Isaret(true, eylul));
 
-            var olaylar = await db.FirmaOlayKayitlari.Where(o => o.FirmaId == Dgr).ToListAsync();
+            var olaylar = await db.FirmaOlayKayitlari.Where(o => o.FirmaId == Ornek).ToListAsync();
             Assert.Contains(olaylar, o => o.OlayTipi == FirmaOlayTipi.IsEklendi);
             Assert.Contains(olaylar, o => o.OlayTipi == FirmaOlayTipi.IsYapildi && o.Aciklama.Contains("Eylül 2026"));
         }
@@ -346,12 +346,12 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             db.FirmaIsleri.Add(new FirmaIsi
             {
-                FirmaId = Dgr, Baslik = "Stok sayımı", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu,
+                FirmaId = Ornek, Baslik = "Stok sayımı", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu,
                 OlusturmaZamani = new DateTime(2026, 7, 15, 9, 0, 0, DateTimeKind.Utc)
             });
             await db.SaveChangesAsync();
 
-            var ozel = (await Servis(db).FirmaKartiAsync(Dgr)).Ozel;
+            var ozel = (await Servis(db).FirmaKartiAsync(Ornek)).Ozel;
 
             Assert.Equal(new[] { new DateTime(2026, 7, 31), new DateTime(2026, 8, 31) }, ozel.Select(s => s.SonGun));
             Assert.All(ozel, s => Assert.Equal(IsDurumu.Gecikti, s.Durum));
@@ -362,12 +362,12 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            var isi = await servis.IsEkleAsync(Dgr, RaporEpostasi());
-            await servis.IsaretleAsync(Isaret(true, Assert.Single((await servis.FirmaKartiAsync(Dgr)).Ozel)));
+            var isi = await servis.IsEkleAsync(Ornek, RaporEpostasi());
+            await servis.IsaretleAsync(Isaret(true, Assert.Single((await servis.FirmaKartiAsync(Ornek)).Ozel)));
 
-            await servis.IsSilAsync(Dgr, isi.Id);
+            await servis.IsSilAsync(Ornek, isi.Id);
 
-            Assert.Empty((await servis.FirmaKartiAsync(Dgr)).Ozel);
+            Assert.Empty((await servis.FirmaKartiAsync(Ornek)).Ozel);
             Assert.Equal(0, await db.IsTamamlamalari.CountAsync());
         }
 
@@ -376,7 +376,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context(ekFirma: 1, ekMukellefiyet: "0003 - MUHTASAR");
             var servis = Servis(db);
-            var kdv = (await servis.FirmaKartiAsync(Dgr)).Yasal.Single(s => s.MukellefiyetKodu == "0015");
+            var kdv = (await servis.FirmaKartiAsync(Ornek)).Yasal.Single(s => s.MukellefiyetKodu == "0015");
 
             var ex = await Assert.ThrowsAsync<YapilacaklarKuralException>(() => servis.IsaretleAsync(new IsIsaretleDto
             {
@@ -391,7 +391,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         [Fact]
         public async Task Ayni_yasal_isin_9_firmasi_tek_satir()
         {
-            using var db = Context(ekFirma: 8); // DGR + 8 firma, hepsinde 0015
+            using var db = Context(ekFirma: 8); // ORNEK + 8 firma, hepsinde 0015
             var servis = Servis(db);
 
             var liste = await servis.ListeAsync(IsFiltresi.Tumu);
@@ -430,7 +430,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context(ekFirma: 2);
             var servis = Servis(db);
-            await servis.IsEkleAsync(Dgr, RaporEpostasi());
+            await servis.IsEkleAsync(Ornek, RaporEpostasi());
             await servis.IsEkleAsync(100, RaporEpostasi().Baslikli("yönetim raporu e-postası "));
             await servis.IsEkleAsync(101, RaporEpostasi());
 
@@ -448,7 +448,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             await servis.IsEkleAsync(100, RaporEpostasi()); // firmanın sorumlusu başkası
 
             var bende = await servis.ListeAsync(IsFiltresi.Bende);
-            Assert.All(bende.Gruplar.SelectMany(g => g.Firmalar), s => Assert.Equal(Dgr, s.FirmaId));
+            Assert.All(bende.Gruplar.SelectMany(g => g.Firmalar), s => Assert.Equal(Ornek, s.FirmaId));
 
             var yasal = await servis.ListeAsync(IsFiltresi.Yasal);
             Assert.All(yasal.Gruplar, g => Assert.Equal(IsKaynagi.Yasal, g.KaynakTip));
@@ -467,15 +467,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var servis = Servis(db);
 
             var hepsi = await servis.ListeAsync(IsFiltresi.Tumu);
-            var dgr = await servis.ListeAsync(IsFiltresi.Tumu, firmaId: Dgr);
+            var ornek = await servis.ListeAsync(IsFiltresi.Tumu, firmaId: Ornek);
 
             // Bütün firmalarda KDV satırı 3 firmayı kapsar; filtreyle tek firma.
             Assert.Contains(hepsi.Gruplar, g => g.FirmaSayisi > 1);
-            Assert.All(dgr.Gruplar, g => Assert.All(g.Firmalar, f => Assert.Equal(Dgr, f.FirmaId)));
-            Assert.True(dgr.Gruplar.Count > 0);
+            Assert.All(ornek.Gruplar, g => Assert.All(g.Firmalar, f => Assert.Equal(Ornek, f.FirmaId)));
+            Assert.True(ornek.Gruplar.Count > 0);
 
-            // "Bende + firma": DGR'nin sorumlusu Ben; diğer firmanın sorumlusu başkası → boş.
-            Assert.NotEmpty((await servis.ListeAsync(IsFiltresi.Bende, firmaId: Dgr)).Gruplar);
+            // "Bende + firma": ORNEK'in sorumlusu Ben; diğer firmanın sorumlusu başkası → boş.
+            Assert.NotEmpty((await servis.ListeAsync(IsFiltresi.Bende, firmaId: Ornek)).Gruplar);
             Assert.Empty((await servis.ListeAsync(IsFiltresi.Bende, firmaId: 100)).Gruplar);
         }
 
@@ -495,7 +495,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context(ekFirma: 2);
             var servis = Servis(db);
-            await servis.IsEkleAsync(Dgr, RaporEpostasi());
+            await servis.IsEkleAsync(Ornek, RaporEpostasi());
             await servis.IsEkleAsync(100, RaporEpostasi());
 
             var ozet = await servis.OzetAsync();

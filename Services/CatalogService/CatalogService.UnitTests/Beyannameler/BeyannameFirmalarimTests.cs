@@ -26,7 +26,7 @@ namespace CatalogService.UnitTests.Beyannameler
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
                 new Firma { Id = Lime, Unvan = "LIME TEKSTİL LTD. ŞTİ.", KisaAd = "LIME", VergiKimlikNo = "2222222222", Aktif = true },
-                new Firma { Id = Dgr, Unvan = "DGR İÇ VE DIŞ TİC. A.Ş.", KisaAd = "", VergiKimlikNo = "2951070824", Aktif = true },
+                new Firma { Id = Dgr, Unvan = "DGR İÇ VE DIŞ TİC. A.Ş.", KisaAd = "", VergiKimlikNo = "9990000001", Aktif = true },
                 new Firma { Id = Pkf, Unvan = "PKF ADAY BAĞIMSIZ DENETİM A.Ş.", KisaAd = "PKF ADAY DENETIM", VergiKimlikNo = "0070511435", Aktif = false });
 
             // Eski tablo: Takip/Özet artık OKUMAMALI — burada başka bir adla duruyor, ekranda görünmemeli.

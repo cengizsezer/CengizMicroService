@@ -1,0 +1,29 @@
+@using WebApp.Shared.Dto.FirmaKlasorleri
+
+@* Açık kraft klasör: son dolan (en yeni dosyası en taze) üç alt klasör kâğıt olarak içinde durur. *@
+
+<section class="fkl-klasor" id="fkl-klasor" aria-label="Son dolan klasörler">
+    <div class="fkl-klasor-sekme">@(Satir.KlasorAdi ?? Satir.KisaAd)</div>
+    @if (SonDolanlar.Count == 0)
+    {
+        <div class="fkl-klasor-bos">@(Satir.SonTarama is null ? "Henüz kontrol edilmedi" : "Klasör boş")</div>
+    }
+    <div class="fkl-kagitlar">
+        @foreach (var k in SonDolanlar)
+        {
+            <div class="fkl-kagit" @key="k.Ad">
+                <b>@k.Ad</b>
+                <span class="fkl-soluk">@KlasorMetni.Durum(k) · @(k.EnYeniDosyaTarihi is { } z ? KlasorMetni.Zaman(z.UtcDateTime) : "tarih okunamadı")</span>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public FirmaKlasorSatiriDto Satir { get; set; } = default!;
+
+    private List<KlasorDurumuDto> SonDolanlar => Satir.SonTarama?.Klasorler
+        .Where(k => k.DosyaSayisi > 0)
+        .OrderByDescending(k => k.EnYeniDosyaTarihi)
+        .Take(3).ToList() ?? new();
+}

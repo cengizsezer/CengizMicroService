@@ -25,7 +25,7 @@ namespace CatalogService.UnitTests.FirmaPortfoyu
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
                 new Firma { Id = Lime, Unvan = "LIME LTD.", KisaAd = "LIME", VergiKimlikNo = "2222222222", Aktif = true, SorumluKullaniciAdi = "Cengiz" },
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
+                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "9990000001", Aktif = true },
                 new Firma { Id = Pkf, Unvan = "PKF ADAY", KisaAd = "PKF ADAY", VergiKimlikNo = "0070511435", Aktif = false });
             db.SaveChanges();
             return db;

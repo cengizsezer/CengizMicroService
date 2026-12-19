@@ -1,0 +1,119 @@
+@using WebApp.Shared.Dto.FirmaKlasorleri
+
+@* İş fişi: seçili firmanın dönem klasörü. Sayfa @key="FirmaId" ile basar; firma değişince form durumu sıfırlanır. *@
+
+<article class="fkl-fis" id="fkl-fis" aria-label="İş fişi">
+    <div class="fkl-soluk">İş fişi</div>
+    <h3>@Satir.KisaAd</h3>
+    <div class="fkl-soluk" id="fkl-fis-donem">@KlasorMetni.Baslik(Yil, Donem)</div>
+    @if (Satir.TamYol is not null)
+    {
+        <div class="fkl-yol">
+            @* Satır yalnız "\" sonrasında kırılsın; kopyalanan metin bozulmaz. *@
+            @foreach (var (parca, i) in Satir.TamYol.Split('\\').Select((p, i) => (p, i)))
+            {
+                if (i > 0)
+                {
+                    @("\\")<wbr />
+                }
+                @parca
+            }
+        </div>
+    }
+    <div class="fkl-fis-ad">
+    @if (Satir.KlasorAdi is null || duzenle)
+    {
+        @if (Satir.KlasorAdi is null)
+        {
+            <div class="fkl-soluk">Klasör adı tanımsız. Kısa ad öneri olarak yazıldı; siz onaylamadan kaydedilmez.</div>
+        }
+        <form class="fkl-ad-form" @onsubmit="@(() => AdKaydet.InvokeAsync(ad))" @onsubmit:preventDefault>
+            <input id="fkl-ad" aria-label="Klasör adı" maxlength="100" autocomplete="off" disabled="@Mesgul" @bind="ad" @bind:event="oninput" />
+            <button type="submit" class="ck-dugme ck-dugme-ana" disabled="@(Mesgul || (Satir.KlasorAdi is null && string.IsNullOrWhiteSpace(ad)))">
+                @(Satir.KlasorAdi is null ? "Adı onayla" : "Kaydet")
+            </button>
+            @if (Satir.KlasorAdi is not null)
+            {
+                <button type="button" class="ck-dugme" @onclick="@(() => duzenle = false)">Vazgeç</button>
+            }
+        </form>
+    }
+    else
+    {
+        <span class="fkl-soluk">Klasör adı:</span> <span>@Satir.KlasorAdi</span>
+        <button type="button" class="ck-bag" style="margin-left:8px" disabled="@Mesgul" @onclick="Duzenle">Değiştir</button>
+    }
+    </div>
+
+    @if (HataMesaji is not null)
+    {
+        <div class="fkl-not fkl-not-hata" style="margin-bottom:12px" role="alert">@HataMesaji</div>
+    }
+
+    <div>
+        @if (Satir.SonTarama is { } t)
+        {
+            <ul class="fkl-liste">
+                @foreach (var k in t.Klasorler)
+                {
+                    <li class="@(k.DosyaSayisi > 0 ? "fkl-dolu" : "fkl-eksik")">
+                        <span class="fkl-kutu" aria-hidden="true">@(k.DosyaSayisi > 0 ? "✓" : null)</span>
+                        <span>@k.Ad</span>
+                        <span class="fkl-adet">@KlasorMetni.Durum(k)</span>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <ul class="fkl-liste">
+                @foreach (var ad in AltKlasorler)
+                {
+                    <li><span class="fkl-kutu" aria-hidden="true"></span><span>@ad</span><span class="fkl-adet">bakılmadı</span></li>
+                }
+            </ul>
+        }
+    </div>
+
+    @if (Satir.SonTarama is { } son)
+    {
+        <div class="fkl-soluk" style="margin-top:8px">Bu firma @KlasorMetni.Zaman(son.TaramaZamani) tarihinde kontrol edildi.</div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public FirmaKlasorSatiriDto Satir { get; set; } = default!;
+    [Parameter, EditorRequired] public KlasorDonemiDto Donem { get; set; } = default!;
+    [Parameter] public int Yil { get; set; }
+
+    /// <summary>Firma henüz taranmadıysa listelenecek klasörler (ayardan).</summary>
+    [Parameter] public List<string> AltKlasorler { get; set; } = new();
+    [Parameter] public string? HataMesaji { get; set; }
+    [Parameter] public bool Mesgul { get; set; }
+
+    /// <summary>Boş metin klasör adını kaldırır.</summary>
+    [Parameter] public EventCallback<string> AdKaydet { get; set; }
+
+    private bool duzenle;
+    private string ad = "";
+    private string? oncekiAd;
+
+    protected override void OnInitialized()
+    {
+        oncekiAd = Satir.KlasorAdi;
+        ad = Satir.KlasorAdi ?? Satir.OnerilenKlasorAdi ?? "";
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Satir.KlasorAdi == oncekiAd) return;   // ad kaydedilmedi; yazılan metin korunur
+        OnInitialized();
+        duzenle = false;
+    }
+
+    private void Duzenle()
+    {
+        ad = Satir.KlasorAdi ?? "";
+        duzenle = true;
+    }
+}

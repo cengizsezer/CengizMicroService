@@ -19,16 +19,16 @@ namespace CatalogService.UnitTests.Yapilacaklar
     /// </summary>
     public class ChecklistSablonTests
     {
-        private const int Dgr = 3, Cubic = 4, Lime = 5;
+        private const int Ornek = 3, Deneme = 4, Taslak = 5;
         private const int Ben = 16;
 
         private static CatalogContext Context()
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
-                new Firma { Id = Cubic, Unvan = "CUBIC LTD.", KisaAd = "CUBIC", VergiKimlikNo = "1111111111", Aktif = true },
-                new Firma { Id = Lime, Unvan = "LIME LTD.", KisaAd = "LIME", VergiKimlikNo = "2222222222", Aktif = true });
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true },
+                new Firma { Id = Deneme, Unvan = "DENEME LTD.", KisaAd = "DENEME", VergiKimlikNo = "1111111111", Aktif = true },
+                new Firma { Id = Taslak, Unvan = "TASLAK LTD.", KisaAd = "TASLAK", VergiKimlikNo = "2222222222", Aktif = true });
             db.SaveChanges();
             IsKategorisiSeed.SeedAsync(db).GetAwaiter().GetResult();
             return db;
@@ -75,13 +75,13 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var sablon = await Kapanis(db);
-            await Isler(db).IsEkleAsync(Lime, new FirmaIsiKaydetDto { Baslik = " bordro ", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
+            await Isler(db).IsEkleAsync(Taslak, new FirmaIsiKaydetDto { Baslik = " bordro ", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
 
-            var onizleme = await Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, "2026-10", Lime, Cubic));
+            var onizleme = await Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, "2026-10", Taslak, Deneme));
             Assert.Equal(1, await db.FirmaIsleri.CountAsync());   // önizleme yazmaz
             Assert.False(onizleme.Yazildi);
 
-            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Lime, Cubic));
+            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Taslak, Deneme));
             Assert.True(sonuc.Yazildi);
 
             Assert.Equal(
@@ -106,22 +106,22 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             var sablon = await Kapanis(db);
             var isler = Isler(db);
-            await isler.IsEkleAsync(Lime, new FirmaIsiKaydetDto { Baslik = "BORDRO", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
-            await isler.IsEkleAsync(Lime, new FirmaIsiKaydetDto { Baslik = "KDV hazırlık", Tekrar = IsTekrari.Yillik, GunKurali = IsGunKurali.DonemSonu });
-            await isler.IsEkleAsync(Lime, new FirmaIsiKaydetDto { Baslik = "Banka mutabakatı", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, Aktif = false });
+            await isler.IsEkleAsync(Taslak, new FirmaIsiKaydetDto { Baslik = "BORDRO", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
+            await isler.IsEkleAsync(Taslak, new FirmaIsiKaydetDto { Baslik = "KDV hazırlık", Tekrar = IsTekrari.Yillik, GunKurali = IsGunKurali.DonemSonu });
+            await isler.IsEkleAsync(Taslak, new FirmaIsiKaydetDto { Baslik = "Banka mutabakatı", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, Aktif = false });
 
-            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Lime));
+            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Taslak));
 
-            var lime = Assert.Single(sonuc.Firmalar);
-            Assert.Equal(new[] { "Banka mutabakatı", "Bordro" }, lime.Atlananlar.Select(a => a.Baslik));
-            Assert.All(lime.Atlananlar, a => Assert.Equal(ChecklistSablonPlanlayici.AyniIsSebebi, a.Sebep));
-            Assert.Equal(new[] { "KDV hazırlık", "Geçici vergi hazırlık" }, lime.Eklenenler);   // yıllık KDV ≠ aylık
+            var taslak = Assert.Single(sonuc.Firmalar);
+            Assert.Equal(new[] { "Banka mutabakatı", "Bordro" }, taslak.Atlananlar.Select(a => a.Baslik));
+            Assert.All(taslak.Atlananlar, a => Assert.Equal(ChecklistSablonPlanlayici.AyniIsSebebi, a.Sebep));
+            Assert.Equal(new[] { "KDV hazırlık", "Geçici vergi hazırlık" }, taslak.Eklenenler);   // yıllık KDV ≠ aylık
 
             // Israr yok: atlanan madde ikinci iş olarak yazılmadı.
-            Assert.Equal(1, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Lime && i.Baslik.ToUpper() == "BORDRO"));
+            Assert.Equal(1, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Taslak && i.Baslik.ToUpper() == "BORDRO"));
 
             // Aynı şablonu ikinci kez uygulamak hiçbir şey eklemez.
-            var tekrar = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Lime));
+            var tekrar = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Taslak));
             Assert.Empty(tekrar.Firmalar.Single().Eklenenler);
             Assert.Equal(4, tekrar.Firmalar.Single().Atlananlar.Count);
         }
@@ -133,16 +133,16 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var sablon = await Kapanis(db);
-            await Isler(db).IsEkleAsync(Dgr, new FirmaIsiKaydetDto { Baslik = "Bordro", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
+            await Isler(db).IsEkleAsync(Ornek, new FirmaIsiKaydetDto { Baslik = "Bordro", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
 
-            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Lime, Dgr, Cubic, Lime));
+            var sonuc = await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Taslak, Ornek, Deneme, Taslak));
 
             // Firma adına göre sıralı, tekrarlanan Id bir kez.
-            Assert.Equal(new[] { "CUBIC", "DGR", "LIME" }, sonuc.Firmalar.Select(f => f.FirmaAdi));
+            Assert.Equal(new[] { "DENEME", "ORNEK", "TASLAK" }, sonuc.Firmalar.Select(f => f.FirmaAdi));
             Assert.Equal(new[] { 4, 3, 4 }, sonuc.Firmalar.Select(f => f.Eklenenler.Count));
-            Assert.Equal("Bordro", sonuc.Firmalar.Single(f => f.FirmaId == Dgr).Atlananlar.Single().Baslik);
+            Assert.Equal("Bordro", sonuc.Firmalar.Single(f => f.FirmaId == Ornek).Atlananlar.Single().Baslik);
 
-            var bordro = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Cubic && i.Baslik == "Bordro");
+            var bordro = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Deneme && i.Baslik == "Bordro");
             Assert.Equal((IsGunKurali.AyinGunu, (int?)25, (int?)Kat(db, "Bordro"), (int?)sablon.Id),
                          (bordro.GunKurali, bordro.AyinGunu, bordro.KategoriId, bordro.SablonId));
             Assert.Null(bordro.SorumluKullaniciId);   // firmanın sorumlusu
@@ -158,14 +158,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var sablon = await Kapanis(db);
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-09", Lime));
-            await Isler(db).IsEkleAsync(Cubic, new FirmaIsiKaydetDto { Baslik = "Rapor", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, IlkDonem = "2026-09" });
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-09", Taslak));
+            await Isler(db).IsEkleAsync(Deneme, new FirmaIsiKaydetDto { Baslik = "Rapor", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, IlkDonem = "2026-09" });
 
             var pano = await Isler(db).FirmaPanosuAsync(new FirmaPanosuFiltresi());
             var kartlar = pano.Donemler.SelectMany(d => d.Kartlar).ToList();
 
-            Assert.All(kartlar.Where(k => k.FirmaId == Lime), k => Assert.Equal(new[] { "Ay sonu kapanış" }, k.Sablonlar));
-            Assert.All(kartlar.Where(k => k.FirmaId == Cubic), k => Assert.Empty(k.Sablonlar));
+            Assert.All(kartlar.Where(k => k.FirmaId == Taslak), k => Assert.Equal(new[] { "Ay sonu kapanış" }, k.Sablonlar));
+            Assert.All(kartlar.Where(k => k.FirmaId == Deneme), k => Assert.Empty(k.Sablonlar));
         }
 
         // ---- Başlangıç dönemi ----
@@ -176,14 +176,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             var sablon = await Kapanis(db);
 
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-09", Lime));
-            Assert.All(await db.FirmaIsleri.Where(i => i.FirmaId == Lime).ToListAsync(), i => Assert.Equal("2026-09", i.IlkDonem));
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-09", Taslak));
+            Assert.All(await db.FirmaIsleri.Where(i => i.FirmaId == Taslak).ToListAsync(), i => Assert.Equal("2026-09", i.IlkDonem));
 
             // Ekim'de eklenip Ekim'den başlayan: eski kural (null) — "…'dan beri" notu çıkmasın.
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Cubic));
-            Assert.All(await db.FirmaIsleri.Where(i => i.FirmaId == Cubic).ToListAsync(), i => Assert.Null(i.IlkDonem));
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, "2026-10", Deneme));
+            Assert.All(await db.FirmaIsleri.Where(i => i.FirmaId == Deneme).ToListAsync(), i => Assert.Null(i.IlkDonem));
 
-            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, "2026-13", Dgr)));
+            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, "2026-13", Ornek)));
             await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, null)));
         }
 
@@ -197,14 +197,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var bordroKat = Kat(db, "Bordro");
             await new IsKategoriService(db).GuncelleAsync(bordroKat, new IsKategorisiKaydetDto { Ad = "Bordro", Aktif = false });
 
-            var onizleme = await Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, null, Lime));
+            var onizleme = await Sablonlar(db).SablondanOnizleAsync(Istek(sablon.Id, null, Taslak));
             Assert.DoesNotContain(onizleme.Kategoriler, k => k.Ad == "Bordro");
             Assert.Equal(2, onizleme.Kategoriler.Single(k => k.Ad == "Diğer").Sayi);
 
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Lime));
-            var bordro = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Lime && i.Baslik == "Bordro");
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Taslak));
+            var bordro = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Taslak && i.Baslik == "Bordro");
             Assert.Null(bordro.KategoriId);
-            Assert.NotNull((await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Lime && i.Baslik == "Banka mutabakatı")).KategoriId);
+            Assert.NotNull((await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Taslak && i.Baslik == "Banka mutabakatı")).KategoriId);
 
             // Şablonun kendisi pasif kategoriyi korur (kayıt yeniden kaydedilebilir), yeni madde pasif kategori alamaz.
             var kayitli = await Sablonlar(db).GetirAsync(sablon.Id);
@@ -227,52 +227,52 @@ namespace CatalogService.UnitTests.Yapilacaklar
             await db.SaveChangesAsync();
 
             var isler = Isler(db);
-            var bordro = await isler.IsEkleAsync(Dgr, new FirmaIsiKaydetDto
+            var bordro = await isler.IsEkleAsync(Ornek, new FirmaIsiKaydetDto
             {
                 Baslik = "Bordro", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AyinGunu, AyinGunu = 25,
-                KategoriId = Kat(db, "Bordro"), SorumluKullaniciId = 99, SorumluKullaniciAdi = "zeynep",
+                KategoriId = Kat(db, "Bordro"), SorumluKullaniciId = 99, SorumluKullaniciAdi = "test.kullanici",
                 Alicilar = new() { new() { AdSoyad = "Jan", Eposta = "jan@x.nl", AliciTipi = AliciTipi.Kime } }
             });
             (await db.FirmaIsleri.SingleAsync(i => i.Id == bordro.Id)).IsTarifiId = tarif.Id;
             await db.SaveChangesAsync();
-            await isler.IsEkleAsync(Dgr, new FirmaIsiKaydetDto { Baslik = "Yıllık rapor", Tekrar = IsTekrari.Yillik, GunKurali = IsGunKurali.DonemSonu });
-            await isler.IsEkleAsync(Dgr, new FirmaIsiKaydetDto { Baslik = "Açılış", Tekrar = IsTekrari.TekSefer, TekSeferTarih = new DateTime(2026, 11, 2) });
-            await isler.IsEkleAsync(Dgr, new FirmaIsiKaydetDto { Baslik = "Eski iş", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, Aktif = false });
+            await isler.IsEkleAsync(Ornek, new FirmaIsiKaydetDto { Baslik = "Yıllık rapor", Tekrar = IsTekrari.Yillik, GunKurali = IsGunKurali.DonemSonu });
+            await isler.IsEkleAsync(Ornek, new FirmaIsiKaydetDto { Baslik = "Açılış", Tekrar = IsTekrari.TekSefer, TekSeferTarih = new DateTime(2026, 11, 2) });
+            await isler.IsEkleAsync(Ornek, new FirmaIsiKaydetDto { Baslik = "Eski iş", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu, Aktif = false });
             // Yasal prosedür satırı (0015 KDV) — özel iş değil.
-            db.FirmaIsleri.Add(new FirmaIsi { FirmaId = Dgr, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik });
+            db.FirmaIsleri.Add(new FirmaIsi { FirmaId = Ornek, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik });
             await db.SaveChangesAsync();
 
-            var onizleme = await Sablonlar(db).FirmadanOnizleAsync(Dgr);
+            var onizleme = await Sablonlar(db).FirmadanOnizleAsync(Ornek);
             Assert.Equal(new[] { "Bordro", "Yıllık rapor" }, onizleme.Maddeler.Select(m => m.Baslik));
             Assert.Equal(new[] { "Açılış", "Eski iş" }, onizleme.Disarida.Select(d => d.Baslik));   // prosedür satırı hiç listelenmez
 
-            var sablon = await Sablonlar(db).FirmadanOlusturAsync(new FirmadanSablonDto { FirmaId = Dgr, Ad = "DGR paketi" });
+            var sablon = await Sablonlar(db).FirmadanOlusturAsync(new FirmadanSablonDto { FirmaId = Ornek, Ad = "ORNEK paketi" });
             Assert.Equal(onizleme.Maddeler.Select(m => (m.Baslik, m.Tekrar, m.GunKurali, m.AyinGunu, m.KategoriId, m.IsTarifiId)),
                          sablon.Maddeler.Select(m => (m.Baslik, m.Tekrar, m.GunKurali, m.AyinGunu, m.KategoriId, m.IsTarifiId)));
             var m = sablon.Maddeler[0];
             Assert.Equal((IsGunKurali.AyinGunu, (int?)25, (int?)Kat(db, "Bordro"), (int?)tarif.Id), (m.GunKurali, m.AyinGunu, m.KategoriId, m.IsTarifiId));
 
             // Şablondan oluşan iş: sorumlu, alıcı, ek, tamamlama yok.
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Lime));
-            var kopya = await db.FirmaIsleri.Include(i => i.Alicilar).Include(i => i.Ekler).SingleAsync(i => i.FirmaId == Lime && i.Baslik == "Bordro");
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Taslak));
+            var kopya = await db.FirmaIsleri.Include(i => i.Alicilar).Include(i => i.Ekler).SingleAsync(i => i.FirmaId == Taslak && i.Baslik == "Bordro");
             Assert.Null(kopya.SorumluKullaniciId);
             Assert.Empty(kopya.Alicilar);
             Assert.Empty(kopya.Ekler);
             Assert.Equal(tarif.Id, kopya.IsTarifiId);
-            Assert.Equal(0, await db.IsTamamlamalari.CountAsync(t => t.FirmaId == Lime));
-            Assert.Equal(0, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Lime && i.YasalMukellefiyetKodu != null));
+            Assert.Equal(0, await db.IsTamamlamalari.CountAsync(t => t.FirmaId == Taslak));
+            Assert.Equal(0, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Taslak && i.YasalMukellefiyetKodu != null));
         }
 
         [Fact]
         public async Task Ozel_isi_olmayan_firmadan_sablon_olmaz()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(new FirmaIsi { FirmaId = Dgr, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik });
+            db.FirmaIsleri.Add(new FirmaIsi { FirmaId = Ornek, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik });
             await db.SaveChangesAsync();
 
-            Assert.Empty((await Sablonlar(db).FirmadanOnizleAsync(Dgr)).Maddeler);
+            Assert.Empty((await Sablonlar(db).FirmadanOnizleAsync(Ornek)).Maddeler);
             await Assert.ThrowsAsync<YapilacaklarKuralException>(() =>
-                Sablonlar(db).FirmadanOlusturAsync(new FirmadanSablonDto { FirmaId = Dgr, Ad = "Boş" }));
+                Sablonlar(db).FirmadanOlusturAsync(new FirmadanSablonDto { FirmaId = Ornek, Ad = "Boş" }));
             Assert.Equal(0, await db.ChecklistSablonlari.CountAsync());
         }
 
@@ -284,7 +284,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             var kullanilan = await Kapanis(db);
             var bos = await Sablonlar(db).EkleAsync(new ChecklistSablonuKaydetDto { Ad = "Deneme", Maddeler = { Madde("X") } });
-            await Sablonlar(db).SablondanOlusturAsync(Istek(kullanilan.Id, null, Lime));
+            await Sablonlar(db).SablondanOlusturAsync(Istek(kullanilan.Id, null, Taslak));
 
             var s1 = await Sablonlar(db).SilAsync(kullanilan.Id);
             Assert.True(s1.PasifeAlindi);
@@ -294,7 +294,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.Equal(4, (await Sablonlar(db).GetirAsync(kullanilan.Id)).KullanimSayisi);
 
             // Pasif şablondan iş oluşturulmaz.
-            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Sablonlar(db).SablondanOnizleAsync(Istek(kullanilan.Id, null, Cubic)));
+            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Sablonlar(db).SablondanOnizleAsync(Istek(kullanilan.Id, null, Deneme)));
 
             var s2 = await Sablonlar(db).SilAsync(bos.Id);
             Assert.True(s2.Silindi);
@@ -307,8 +307,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var sablon = await Kapanis(db);
-            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Lime));
-            var once = await db.FirmaIsleri.AsNoTracking().Where(i => i.FirmaId == Lime).OrderBy(i => i.Id)
+            await Sablonlar(db).SablondanOlusturAsync(Istek(sablon.Id, null, Taslak));
+            var once = await db.FirmaIsleri.AsNoTracking().Where(i => i.FirmaId == Taslak).OrderBy(i => i.Id)
                 .Select(i => new { i.Baslik, i.GunKurali, i.AyinGunu, i.KategoriId }).ToListAsync();
 
             await Sablonlar(db).GuncelleAsync(sablon.Id, new ChecklistSablonuKaydetDto
@@ -317,7 +317,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
                 Maddeler = { Madde("Bordro", kural: IsGunKurali.AyinGunu, gun: 15), Madde("Yeni madde") }
             });
 
-            var sonra = await db.FirmaIsleri.AsNoTracking().Where(i => i.FirmaId == Lime).OrderBy(i => i.Id)
+            var sonra = await db.FirmaIsleri.AsNoTracking().Where(i => i.FirmaId == Taslak).OrderBy(i => i.Id)
                 .Select(i => new { i.Baslik, i.GunKurali, i.AyinGunu, i.KategoriId }).ToListAsync();
             Assert.Equal(once, sonra);
 

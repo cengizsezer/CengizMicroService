@@ -16,13 +16,13 @@ namespace WebApp.UnitTests.Parolalar
 
         private static readonly List<ParolaDto> Liste = new()
         {
-            K(1, ParolaTuru.Entegrator, "TEKROM", "ornek.tekrom", "Digital Planet"),
-            K(2, ParolaTuru.Entegrator, "AITEX", "10000000001", "Luca e-Fatura"),
+            K(1, ParolaTuru.Entegrator, "ORNEK TEKSTIL", "ornek.kullanici", "Digital Planet"),
+            K(2, ParolaTuru.Entegrator, "ALFA", "deneme.kullanici", "Luca e-Fatura"),
             K(3, ParolaTuru.Entegrator, "ESKİ FİRMA", "eski", "Uyumsoft", pasif: true),
-            K(4, ParolaTuru.Sgk, "CARRIERE", "100", sube: "İzmir"),
-            K(5, ParolaTuru.Sgk, "CARRIERE", "100", sube: "Bursa"),
-            K(6, ParolaTuru.Sgk, "CARRIERE", "100"),
-            K(7, ParolaTuru.DijitalVergiDairesi, "İNCİ GIDA", "10000002", firmaId: null)
+            K(4, ParolaTuru.Sgk, "DENEME", "100", sube: "İzmir"),
+            K(5, ParolaTuru.Sgk, "DENEME", "100", sube: "Bursa"),
+            K(6, ParolaTuru.Sgk, "DENEME", "100"),
+            K(7, ParolaTuru.DijitalVergiDairesi, "İSİMSİZ GIDA", "ornek.dvd", firmaId: null)
         };
 
         [Fact]
@@ -43,9 +43,9 @@ namespace WebApp.UnitTests.Parolalar
 
             // Arama: firma, kullanıcı adı, entegratör, şube — Türkçe harf duyarsız.
             Assert.Equal(new[] { 2 }, ParolaListesi.Suz(Liste, ParolaTuru.Entegrator, "luca", null).Select(p => p.Id));
-            Assert.Equal(new[] { 1 }, ParolaListesi.Suz(Liste, ParolaTuru.Entegrator, "ORNEK.TEK", null).Select(p => p.Id));
+            Assert.Equal(new[] { 1 }, ParolaListesi.Suz(Liste, ParolaTuru.Entegrator, "ORNEK.KUL", null).Select(p => p.Id));
             Assert.Equal(new[] { 4 }, ParolaListesi.Suz(Liste, ParolaTuru.Sgk, "izmir", null).Select(p => p.Id));
-            Assert.Equal(new[] { 7 }, ParolaListesi.Suz(Liste, ParolaTuru.DijitalVergiDairesi, "inci", null).Select(p => p.Id));
+            Assert.Equal(new[] { 7 }, ParolaListesi.Suz(Liste, ParolaTuru.DijitalVergiDairesi, "isimsiz", null).Select(p => p.Id));
 
             // SGK: firma → şube (şubesiz önce).
             Assert.Equal(new[] { 6, 5, 4 }, ParolaListesi.Suz(Liste, ParolaTuru.Sgk, "", null).Select(p => p.Id));
@@ -58,10 +58,10 @@ namespace WebApp.UnitTests.Parolalar
         public void Pasif_firma_kaydi_listede_pasif_ekiyle_suzgecte_de_gorunur()
         {
             Assert.Equal("ESKİ FİRMA (pasif)", ParolaListesi.FirmaGorunenAd(Liste[2]));
-            Assert.Equal("TEKROM", ParolaListesi.FirmaGorunenAd(Liste[0]));
+            Assert.Equal("ORNEK TEKSTIL", ParolaListesi.FirmaGorunenAd(Liste[0]));
 
             var suzgec = ParolaListesi.SuzgecFirmalari(Liste);
-            Assert.Equal(new[] { "AITEX", "CARRIERE", "ESKİ FİRMA (pasif)", "İNCİ GIDA", "TEKROM" }, suzgec);
+            Assert.Equal(new[] { "ALFA", "DENEME", "ESKİ FİRMA (pasif)", "İSİMSİZ GIDA", "ORNEK TEKSTIL" }, suzgec);
         }
 
         [Fact]
@@ -69,15 +69,15 @@ namespace WebApp.UnitTests.Parolalar
         {
             var firmalar = new List<FirmaDto>
             {
-                new() { Id = 5, KisaAd = "LIME", Unvan = "LIME TEKSTİL", Aktif = true },
-                new() { Id = 3, KisaAd = "", Unvan = "DGR İÇ VE DIŞ TİC.", Aktif = true },
+                new() { Id = 5, KisaAd = "TASLAK", Unvan = "TASLAK TEKSTİL", Aktif = true },
+                new() { Id = 3, KisaAd = "", Unvan = "ORNEK İÇ VE DIŞ TİC.", Aktif = true },
                 new() { Id = 9, KisaAd = "ESKİ", Unvan = "ESKİ A.Ş.", Aktif = false },
                 new() { Id = 8, KisaAd = "KAPALI", Unvan = "KAPALI A.Ş.", Aktif = false }
             };
 
             var yeni = ParolaListesi.FormFirmalari(firmalar, null);
             Assert.Equal(new[] { "f:3", "f:5", ParolaListesi.Elle }, yeni.Select(s => s.Deger));
-            Assert.Equal("DGR İÇ VE DIŞ TİC.", yeni[0].Ad);                        // kısa ad boş → unvan
+            Assert.Equal("ORNEK İÇ VE DIŞ TİC.", yeni[0].Ad);                        // kısa ad boş → unvan
             Assert.Equal("Firmalarım'da yok, elle yazacağım", yeni[^1].Ad);
 
             var duzenleme = ParolaListesi.FormFirmalari(firmalar, K(1, ParolaTuru.Sgk, "ESKİ", firmaId: 9, pasif: true));
@@ -90,11 +90,11 @@ namespace WebApp.UnitTests.Parolalar
         {
             var p = new ParolaDto
             {
-                KullaniciAdi = "10000000022", KullaniciKoduEk = "22", PortalAdresi = "https://portal.uyumsoft.com.tr/",
+                KullaniciAdi = "ornek.sgk", KullaniciKoduEk = "22", PortalAdresi = "https://portal.uyumsoft.com.tr/",
                 SistemSifresiDolu = true, IsyeriSifresiDolu = false
             };
 
-            Assert.Equal("10000000022", ParolaListesi.DuzDeger(p, "kullanici"));
+            Assert.Equal("ornek.sgk", ParolaListesi.DuzDeger(p, "kullanici"));
             Assert.Equal("22", ParolaListesi.DuzDeger(p, "ek"));
             Assert.Null(ParolaListesi.DuzDeger(p, "sistemSifresi"));                   // şifre listede yok
             Assert.True(ParolaListesi.SifreDolu(p, "sistemSifresi"));

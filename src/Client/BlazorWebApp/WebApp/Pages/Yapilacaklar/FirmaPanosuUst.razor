@@ -21,6 +21,7 @@
             <a class="ck-sekme" href="/yapilacaklar" aria-current="@(Aktif == FirmaPanosuSekmesi.Yapilacaklar ? "page" : null)">Yapılacaklar</a>
             <a class="ck-sekme" href="/firma-portfoyu" aria-current="@(Aktif == FirmaPanosuSekmesi.Portfoy ? "page" : null)">Portföy</a>
             <a class="ck-sekme" href="/kapanis-kontrol" aria-current="@(Aktif == FirmaPanosuSekmesi.KapanisKontrol ? "page" : null)">Kapanış Kontrolü</a>
+            <a class="ck-sekme" href="/donem-klasorleri" aria-current="@(Aktif == FirmaPanosuSekmesi.Klasorler ? "page" : null)">Klasörler</a>
         </nav>
         <span class="ck-bosluk"></span>
         @ChildContent
@@ -46,6 +47,7 @@
         FirmaPanosuSekmesi.IsTakip => "İş Takip",
         FirmaPanosuSekmesi.Portfoy => "Portföy",
         FirmaPanosuSekmesi.KapanisKontrol => "Kapanış Kontrolü",
+        FirmaPanosuSekmesi.Klasorler => "Klasörler",
         _ => "Yapılacaklar"
     };
 }

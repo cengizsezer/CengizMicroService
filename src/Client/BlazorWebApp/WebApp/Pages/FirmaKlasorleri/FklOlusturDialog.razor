@@ -1,0 +1,31 @@
+@inject DialogService Dialog
+
+@* Klasör oluşturma onayı: oluşacak yolların tamamı listelenir. Kapanışta true = onaylandı. Radzen penceresi sayfanın
+   dışında çizildiği için kendi .ck-kok/.fkl-kok kabını taşır. *@
+
+<div class="ck-kok fkl-kok fkl-pencere" id="fkl-plan">
+    <div>
+        <b>@FirmaAdi</b> için şu <b>@Plan.Olusacak.Count klasör</b> oluşturulacak. Var olan klasörlere dokunulmaz, hiçbir şey silinmez.
+    </div>
+    @foreach (var b in Plan.Benzerler)
+    {
+        <div class="fkl-not fkl-not-uyari" style="margin-top:10px">
+            Benzer bir klasör zaten var: <b>@b.Mevcut</b>. Onaylarsanız yanına <b>@b.Yol.Split('\\')[^1]</b> açılır. Aynı klasörse önce adını düzeltin.
+        </div>
+    }
+    <ol class="fkl-plan">
+        @foreach (var y in Plan.Olusacak)
+        {
+            <li>@y</li>
+        }
+    </ol>
+    <div class="fkl-dugmeler">
+        <button type="button" class="ck-dugme" @onclick="@(() => Dialog.Close(false))">Vazgeç</button>
+        <button type="button" class="ck-dugme ck-dugme-ana" @onclick="@(() => Dialog.Close(true))">Onayla ve oluştur</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string FirmaAdi { get; set; } = "";
+    [Parameter, EditorRequired] public KlasorPlani Plan { get; set; } = default!;
+}

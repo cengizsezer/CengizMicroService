@@ -1,0 +1,71 @@
+@using WebApp.Shared.Dto.FirmaKlasorleri
+
+@* Sağ sütun: koyu kartta eksik sayacı, kalan gün ve eylemler; altında seçili firmanın eksikleri. *@
+
+<div class="fkl-sag">
+    <section class="fkl-sayac" id="fkl-sayac" aria-label="Eksik klasör">
+        <div class="fkl-sayac-ust">
+            <span class="fkl-sayac-etiket">Eksik klasör</span>
+            @if (Satir.SonTarama is { Eksik: > 0 })
+            {
+                <span class="fkl-sayac-rozet">Tamamlanmadı</span>
+            }
+        </div>
+        <div class="fkl-sayac-no">
+            @if (Satir.SonTarama is { } s)
+            {
+                <span class="fkl-no" style="--fkl-n:@s.Eksik"><span class="fkl-no-metin">@s.Eksik</span></span>
+            }
+            else
+            {
+                <span>–</span>
+            }
+            <small>/ @(Satir.SonTarama?.Toplam ?? KlasorSayisi)</small>
+        </div>
+        <div class="fkl-sayac-etiket">@KlasorMetni.Kalan(Donem) · portföyde @HazirFirma/@FirmaSayisi firma hazır</div>
+        <div class="fkl-sayac-dugmeler">
+            <button type="button" class="ck-dugme ck-dugme-ana" disabled="@(!EylemAcik)" @onclick="KontrolEt">Kontrol et</button>
+            <button type="button" class="ck-dugme fkl-dugme-koyu" disabled="@(!EylemAcik)" @onclick="Olustur">Klasör yapısını oluştur</button>
+        </div>
+        @if (Engel is not null)
+        {
+            <div class="fkl-sayac-etiket" style="margin-top:10px">@Engel</div>
+        }
+    </section>
+
+    @if (Satir.SonTarama is { } t)
+    {
+        <section class="fkl-eksikler" id="fkl-eksikler">
+            <h3>@Satir.KisaAd eksikleri</h3>
+            @if (t.Eksik == 0)
+            {
+                <div>Eksik yok, bütün klasörler dolu.</div>
+            }
+            else
+            {
+                <ul class="fkl-liste">
+                    @foreach (var k in t.Klasorler.Where(k => k.DosyaSayisi == 0))
+                    {
+                        <li><span>@k.Ad</span><span class="fkl-adet">@KlasorMetni.Durum(k)</span></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FirmaKlasorSatiriDto Satir { get; set; } = default!;
+    [Parameter, EditorRequired] public KlasorDonemiDto Donem { get; set; } = default!;
+    [Parameter] public int KlasorSayisi { get; set; }
+    [Parameter] public int HazirFirma { get; set; }
+    [Parameter] public int FirmaSayisi { get; set; }
+    [Parameter] public bool Mesgul { get; set; }
+
+    /// <summary>Düğmeler kullanılamıyorsa sebebi; boş = kullanılabilir.</summary>
+    [Parameter] public string? Engel { get; set; }
+    [Parameter] public EventCallback KontrolEt { get; set; }
+    [Parameter] public EventCallback Olustur { get; set; }
+
+    private bool EylemAcik => !Mesgul && Engel is null;
+}

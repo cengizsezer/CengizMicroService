@@ -177,6 +177,9 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             // Firma Portföyü: aylık mizan yükleme + firma × ay matrisi.
             services.AddScoped<IFirmaPortfoyuApiClient>(sp =>
                 new FirmaPortfoyuApiClient(sp.GetRequiredService<HttpClient>()));
+            // Firma Panosu → Dönem Klasörleri: tarama sonuçları ve firma klasör adı.
+            services.AddScoped<IFirmaKlasorleriApiClient>(sp =>
+                new FirmaKlasorleriApiClient(sp.GetRequiredService<HttpClient>()));
             services.AddScoped<ISistemApiClient>(sp =>
                 new SistemApiClient(sp.GetRequiredService<HttpClient>()));
             services.AddScoped<ISonFirmalarStore>(sp =>

@@ -30,7 +30,7 @@ namespace CatalogService.UnitTests.Parolalar
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
                 new Firma { Id = Lime, Unvan = "LIME TEKSTİL LTD.", KisaAd = "LIME", VergiKimlikNo = "2222222222", Aktif = true },
-                new Firma { Id = Dgr, Unvan = "DGR İÇ VE DIŞ TİC.", KisaAd = "", VergiKimlikNo = "2951070824", Aktif = true },
+                new Firma { Id = Dgr, Unvan = "DGR İÇ VE DIŞ TİC.", KisaAd = "", VergiKimlikNo = "9990000001", Aktif = true },
                 new Firma { Id = Eski, Unvan = "ESKİ MÜŞTERİ A.Ş.", KisaAd = "ESKİ", VergiKimlikNo = "1111111111", Aktif = false });
             db.SaveChanges();
             return db;

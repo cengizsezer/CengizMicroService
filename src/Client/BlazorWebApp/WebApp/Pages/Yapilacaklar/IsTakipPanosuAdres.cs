@@ -8,7 +8,10 @@
 
         /// <summary>Firma Portföyü (/firma-portfoyu) — aylık mizanlardan firma bazında göstergeler.</summary>
         Portfoy,
-        KapanisKontrol
+        KapanisKontrol,
+
+        /// <summary>Dönem Klasörleri (/donem-klasorleri) — Geçici/Kurumlar klasörleri dolu mu.</summary>
+        Klasorler
     }
 
     /// <summary>

@@ -1,0 +1,46 @@
+@using WebApp.Shared.Dto.FirmaKlasorleri
+
+@* Sol sütundaki kâğıt kart. Tıklayınca firma seçilir. *@
+
+<button type="button" class="fkl-kart@(Bekliyor ? " fkl-kart-bekliyor" : Oturdu ? " fkl-kart-oturdu" : null)" data-firma="@Satir.FirmaId" aria-pressed="@(Secili ? "true" : "false")" @onclick="Sec">
+    <span>
+        <span class="fkl-kart-ad">@Satir.KisaAd</span>
+        <span class="fkl-soluk">@AltYazi</span>
+    </span>
+    @if (Hatali)
+    {
+        <span class="fkl-rozet fkl-rozet-hata">okunamadı</span>
+    }
+    else if (Satir.Durum == FirmaKlasorDurum.Hazir)
+    {
+        <span class="fkl-rozet fkl-rozet-hazir">Hazır</span>
+    }
+    else if (Satir.SonTarama is { } s)
+    {
+        <span class="fkl-rozet">@s.Eksik eksik</span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public FirmaKlasorSatiriDto Satir { get; set; } = default!;
+    [Parameter] public bool Secili { get; set; }
+
+    /// <summary>Şu an bu firmanın klasörü okunuyor.</summary>
+    [Parameter] public bool Taraniyor { get; set; }
+
+    /// <summary>Süren taramanın sırasında (taranan dahil); kartta ışıltı döner.</summary>
+    [Parameter] public bool Bekliyor { get; set; }
+
+    /// <summary>Son taramada işi bitti; kart bir kez yerine oturur.</summary>
+    [Parameter] public bool Oturdu { get; set; }
+
+    /// <summary>Son denemede klasör okunamadı ya da sonuç kaydedilemedi; gösterilen sayı önceki taramadandır.</summary>
+    [Parameter] public bool Hatali { get; set; }
+    [Parameter] public EventCallback Sec { get; set; }
+
+    private string AltYazi
+        => Taraniyor ? "kontrol ediliyor…"
+         : Satir.SonTarama is { } t ? $"{t.Dolu}/{t.Toplam} klasör dolu"
+         : Satir.Durum == FirmaKlasorDurum.KlasorAdiTanimsiz ? "klasör adı tanımsız"
+         : "henüz kontrol edilmedi";
+}

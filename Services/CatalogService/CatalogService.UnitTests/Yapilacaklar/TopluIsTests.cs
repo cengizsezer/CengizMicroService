@@ -22,8 +22,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
     /// </summary>
     public class TopluIsTests
     {
-        private const int Carriere = 5;
-        private const int Dgr = 3;
+        private const int Numune = 5;
+        private const int Ornek = 3;
         private const int Ben = 16;
 
         private const string DogrulamaMetni =
@@ -40,9 +40,9 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Carriere, Unvan = "CARRIERE", KisaAd = "CARRIERE", VergiKimlikNo = "1234567890", Aktif = true },
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true });
-            db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MukellefiyetTurleri = "0015 - KDV" });
+                new Firma { Id = Numune, Unvan = "NUMUNE", KisaAd = "NUMUNE", VergiKimlikNo = "1234567890", Aktif = true },
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true });
+            db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek, MukellefiyetTurleri = "0015 - KDV" });
             db.SaveChanges();
             SistemSeed.SeedAsync(db).GetAwaiter().GetResult();
             VergiTakvimiSeed.SeedAsync(db, new DateTime(2026, 9, 28)).GetAwaiter().GetResult();
@@ -63,7 +63,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
 
-            var o = await Servis(db).TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var o = await Servis(db).TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
 
             Assert.True(o.IlkSatirBaslik);
             Assert.Equal(7, o.Satirlar.Count);
@@ -85,7 +85,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Dogrulama_metni_degerleri_turkce_esnek_cozumlenir()
         {
             using var db = Context();
-            var o = await Servis(db).TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var o = await Servis(db).TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
             var luca = db.Sistemler.Single(s => s.Ad == "Luca").Id;
 
             var bordro = Satir(o, "Bordroyu").Is!;
@@ -125,7 +125,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            var o = await servis.TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var o = await servis.TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
 
             var kirmizi = Satir(o, "Sözleşme");
             var tekrarKolonu = o.Eslesme.Single(e => e.Alan == TopluAlan.Tekrar).Kolon!.Value;
@@ -135,7 +135,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             TopluOnizleIstekDto Istek() => new() { Hucreler = o.Hucreler, IlkSatirBaslik = o.IlkSatirBaslik, Eslesme = o.Eslesme };
 
             // Prompt 11B: gün yazılmamış → kırmızı değil AMBER (eklenir, "kontrol et" der).
-            var tekrarli = await servis.TopluOnizleAsync(Carriere, Istek());
+            var tekrarli = await servis.TopluOnizleAsync(Numune, Istek());
             var satir = Satir(tekrarli, "Sözleşme");
             Assert.Equal(TopluSatirDurumu.Eksik, satir.Durum);
             Assert.Equal(IsTekrari.Yillik, satir.Is!.Tekrar);
@@ -146,7 +146,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             // Gün de yazılınca yeşil.
             while (o.Hucreler[kirmizi.Sira].Count <= gunKolonu) o.Hucreler[kirmizi.Sira].Add(string.Empty);
             o.Hucreler[kirmizi.Sira][gunKolonu] = "ay sonu";
-            var tam = await servis.TopluOnizleAsync(Carriere, Istek());
+            var tam = await servis.TopluOnizleAsync(Numune, Istek());
             Assert.Equal(TopluSatirDurumu.Tamam, Satir(tam, "Sözleşme").Durum);
         }
 
@@ -154,7 +154,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Tekrar_ve_gunu_dolu_satirlar_yesil_program_bulunamayan_amber_kalir()
         {
             using var db = Context();
-            var o = await Servis(db).TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var o = await Servis(db).TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
 
             Assert.All(new[] { "Bordroyu", "KDV", "Geçici", "Defter" }, b => Assert.Equal(TopluSatirDurumu.Tamam, Satir(o, b).Durum));
             Assert.All(new[] { "Banka", "Mizan" }, b => Assert.Equal(TopluSatirDurumu.Eksik, Satir(o, b).Durum));
@@ -199,7 +199,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Tarih_tekrar_yazilmamissa_tek_seferlik_is_olur()
         {
             using var db = Context();
-            var o = await Servis(db).TopluOnizleAsync(Carriere, new TopluOnizleIstekDto
+            var o = await Servis(db).TopluOnizleAsync(Numune, new TopluOnizleIstekDto
             {
                 Metin = "Başlık\tTekrar\tGün\nŞirket devri\t\t15.11.2026\nSayım\ther ay\t15.11.2026"
             });
@@ -214,7 +214,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
 
-            var o = await Servis(db).TopluOnizleAsync(Carriere, new TopluOnizleIstekDto
+            var o = await Servis(db).TopluOnizleAsync(Numune, new TopluOnizleIstekDto
             {
                 Metin = "Bordro\nKDV hazırlık\n\nBanka ekstresi\n"
             });
@@ -237,7 +237,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var servis = Servis(db);
 
             // Başlıksız iki kolon: varsayılan şablon sırası (Başlık, Tekrar); kullanıcı ikinciyi Gün'e çeviriyor.
-            var o = await servis.TopluOnizleAsync(Carriere, new TopluOnizleIstekDto
+            var o = await servis.TopluOnizleAsync(Numune, new TopluOnizleIstekDto
             {
                 Metin = "Bordro\t25\nKDV\t15",
                 Eslesme = new() { new() { Alan = TopluAlan.Baslik, Kolon = 0 }, new() { Alan = TopluAlan.Gun, Kolon = 1 } }
@@ -248,7 +248,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.Null(o.Eslesme.Single(e => e.Alan == TopluAlan.Tekrar).Kolon);
 
             // Kullanıcı ilk satırı başlık sayıyor: "Bordro" satırı veri olmaktan çıkar.
-            var baslikli = await servis.TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Hucreler = o.Hucreler, IlkSatirBaslik = true,
+            var baslikli = await servis.TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Hucreler = o.Hucreler, IlkSatirBaslik = true,
                 Eslesme = o.Eslesme });
             Assert.Single(baslikli.Satirlar);
         }
@@ -256,15 +256,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
         [Fact]
         public void Alici_yazimlari()
         {
-            var iki = TopluIsAyristirici.AliciCoz("Jan de Vries <jan@carriere.nl>; Ayşe Yılmaz", null);
-            Assert.Equal(new[] { ("Jan de Vries", "jan@carriere.nl"), ("Ayşe Yılmaz", (string?)null) },
+            var iki = TopluIsAyristirici.AliciCoz("Jan Voorbeeld <jan@numune.example>; Ayşe Örnek", null);
+            Assert.Equal(new[] { ("Jan Voorbeeld", "jan@numune.example"), ("Ayşe Örnek", (string?)null) },
                          iki.Select(a => (a.AdSoyad, a.Eposta)));
 
-            var ayri = TopluIsAyristirici.AliciCoz("Jan de Vries", "jan@carriere.nl");
-            Assert.Equal("jan@carriere.nl", Assert.Single(ayri).Eposta);
+            var ayri = TopluIsAyristirici.AliciCoz("Jan Voorbeeld", "jan@numune.example");
+            Assert.Equal("jan@numune.example", Assert.Single(ayri).Eposta);
 
             var amber = new List<string>();
-            var bozuk = TopluIsAyristirici.AliciCoz("Jan <jan(at)carriere>", null, amber);
+            var bozuk = TopluIsAyristirici.AliciCoz("Jan <jan(at)numune>", null, amber);
             Assert.Null(Assert.Single(bozuk).Eposta);
             Assert.Single(amber);
         }
@@ -276,17 +276,17 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            await servis.IsEkleAsync(Carriere, new FirmaIsiKaydetDto
+            await servis.IsEkleAsync(Numune, new FirmaIsiKaydetDto
             {
                 Baslik = "KDV hesabını çıkar ve onaya gönder", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AyinGunu,
-                AyinGunu = 12, SorumluKullaniciId = 99, SorumluKullaniciAdi = "zeynep"
+                AyinGunu = 12, SorumluKullaniciId = 99, SorumluKullaniciAdi = "test.kullanici"
             });
 
-            var o = await servis.TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var o = await servis.TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
             Assert.NotNull(Satir(o, "KDV").MevcutIsId);
 
             var isler = o.Satirlar.Where(s => s.Durum != TopluSatirDurumu.Okunamadi).Select(s => s.Is!).ToList();
-            var sonuc = await servis.TopluEkleAsync(Carriere, new TopluEkleDto { Isler = isler });   // varsayılan: üzerine yazma
+            var sonuc = await servis.TopluEkleAsync(Numune, new TopluEkleDto { Isler = isler });   // varsayılan: üzerine yazma
 
             Assert.Equal(5, sonuc.Eklenen);
             Assert.Equal(0, sonuc.Guncellenen);
@@ -295,7 +295,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             var kdv = await db.FirmaIsleri.SingleAsync(i => i.Baslik.StartsWith("KDV"));
             Assert.Equal(12, kdv.AyinGunu);                                    // dokunulmadı
-            Assert.Equal(6, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Carriere));
+            Assert.Equal(6, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Numune));
 
             var alici = await db.FirmaIsiAlicilari.SingleAsync();
             Assert.Equal(("Ad Soyad", "ad@firma.nl"), (alici.AdSoyad, alici.Eposta));
@@ -306,14 +306,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var servis = Servis(db);
-            await servis.IsEkleAsync(Carriere, new FirmaIsiKaydetDto
+            await servis.IsEkleAsync(Numune, new FirmaIsiKaydetDto
             {
                 Baslik = "kdv hesabını çıkar ve onaya gönder ", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AyinGunu,
-                AyinGunu = 12, SorumluKullaniciId = 99, SorumluKullaniciAdi = "zeynep", NasilYapilir = "adım 1"
+                AyinGunu = 12, SorumluKullaniciId = 99, SorumluKullaniciAdi = "test.kullanici", NasilYapilir = "adım 1"
             });
 
-            var o = await servis.TopluOnizleAsync(Carriere, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
-            var sonuc = await servis.TopluEkleAsync(Carriere, new TopluEkleDto
+            var o = await servis.TopluOnizleAsync(Numune, new TopluOnizleIstekDto { Metin = DogrulamaMetni });
+            var sonuc = await servis.TopluEkleAsync(Numune, new TopluEkleDto
             {
                 Isler = new() { Satir(o, "KDV").Is! }, UzerineYazma = false
             });
@@ -356,49 +356,49 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             var servis = Servis(db);
 
-            var bordro = await servis.IsEkleAsync(Dgr, new FirmaIsiKaydetDto
+            var bordro = await servis.IsEkleAsync(Ornek, new FirmaIsiKaydetDto
             {
                 Baslik = "Bordro", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AyinGunu, AyinGunu = 25,
-                SorumluKullaniciId = 99, SorumluKullaniciAdi = "zeynep",
+                SorumluKullaniciId = 99, SorumluKullaniciAdi = "test.kullanici",
                 SistemId = db.Sistemler.Single(s => s.Ad == "Luca").Id, MenuYolu = "Bordro > Raporlar",
                 NasilYapilir = "Puantajı gir\nGönder",
-                Alicilar = new() { new() { AdSoyad = "Jan", Eposta = "jan@carriere.nl", Rol = "Finans", AliciTipi = AliciTipi.Kime } },
+                Alicilar = new() { new() { AdSoyad = "Jan", Eposta = "jan@numune.example", Rol = "Finans", AliciTipi = AliciTipi.Kime } },
                 OnAdimiYasalKodu = "0015", OnAdimiYasalTekrar = IsTekrari.Aylik
             });
-            var rapor = await servis.IsEkleAsync(Dgr, new FirmaIsiKaydetDto
+            var rapor = await servis.IsEkleAsync(Ornek, new FirmaIsiKaydetDto
             {
                 Baslik = "Rapor", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu
             });
-            await servis.EkEkleAsync(Dgr, bordro.Id, new FirmaIsiEkiOlusturDto { FileId = 1, DosyaAdi = "menu.png", Boyut = 5 });
+            await servis.EkEkleAsync(Ornek, bordro.Id, new FirmaIsiEkiOlusturDto { FileId = 1, DosyaAdi = "menu.png", Boyut = 5 });
             await servis.IsaretleAsync(new IsIsaretleDto
             {
                 Yapildi = true,
-                Isler = { new IsIsaretDto { KaynakTip = IsKaynagi.Ozel, KaynakId = bordro.Id, FirmaId = Dgr, DonemAnahtari = "2026-09" } }
+                Isler = { new IsIsaretDto { KaynakTip = IsKaynagi.Ozel, KaynakId = bordro.Id, FirmaId = Ornek, DonemAnahtari = "2026-09" } }
             });
 
             // Hedefte "Rapor" zaten var → atlanır ve raporlanır. Yasal prosedür satırı (0015) seçilse de kopyalanmaz.
-            await servis.IsEkleAsync(Carriere, new FirmaIsiKaydetDto { Baslik = "rapor", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
-            var yasalProsedur = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Dgr && i.YasalMukellefiyetKodu != null);
+            await servis.IsEkleAsync(Numune, new FirmaIsiKaydetDto { Baslik = "rapor", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.AySonu });
+            var yasalProsedur = await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Ornek && i.YasalMukellefiyetKodu != null);
 
-            var sonuc = await servis.KopyalaAsync(Carriere, new IsKopyalaDto
+            var sonuc = await servis.KopyalaAsync(Numune, new IsKopyalaDto
             {
-                KaynakFirmaId = Dgr, IsIdleri = new() { bordro.Id, rapor.Id, yasalProsedur.Id }
+                KaynakFirmaId = Ornek, IsIdleri = new() { bordro.Id, rapor.Id, yasalProsedur.Id }
             });
 
             Assert.Equal(1, sonuc.Eklenen);
             Assert.Equal("Rapor", Assert.Single(sonuc.Atlananlar).Baslik);
 
             var kopya = await db.FirmaIsleri.Include(i => i.Alicilar).Include(i => i.Ekler)
-                .SingleAsync(i => i.FirmaId == Carriere && i.Baslik == "Bordro");
+                .SingleAsync(i => i.FirmaId == Numune && i.Baslik == "Bordro");
             Assert.Equal((25, "Bordro > Raporlar", "Puantajı gir\nGönder"), (kopya.AyinGunu!.Value, kopya.MenuYolu, kopya.NasilYapilir));
             Assert.Equal(bordro.SistemId, kopya.SistemId);
-            Assert.Equal(("Jan", "jan@carriere.nl", "Finans"), (kopya.Alicilar.Single().AdSoyad, kopya.Alicilar.Single().Eposta, kopya.Alicilar.Single().Rol));
+            Assert.Equal(("Jan", "jan@numune.example", "Finans"), (kopya.Alicilar.Single().AdSoyad, kopya.Alicilar.Single().Eposta, kopya.Alicilar.Single().Rol));
 
             Assert.Null(kopya.SorumluKullaniciId);                                      // firmaya özgü
             Assert.Null(kopya.OnAdimiOlduguIsId);
             Assert.Empty(kopya.Ekler);
-            Assert.Equal(0, await db.IsTamamlamalari.CountAsync(t => t.FirmaId == Carriere));
-            Assert.Equal(0, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Carriere && i.YasalMukellefiyetKodu != null));
+            Assert.Equal(0, await db.IsTamamlamalari.CountAsync(t => t.FirmaId == Numune));
+            Assert.Equal(0, await db.FirmaIsleri.CountAsync(i => i.FirmaId == Numune && i.YasalMukellefiyetKodu != null));
         }
 
         [Fact]
@@ -406,7 +406,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             await Assert.ThrowsAsync<YapilacaklarKuralException>(() =>
-                Servis(db).KopyalaAsync(Carriere, new IsKopyalaDto { KaynakFirmaId = Carriere }));
+                Servis(db).KopyalaAsync(Numune, new IsKopyalaDto { KaynakFirmaId = Numune }));
         }
     }
 }

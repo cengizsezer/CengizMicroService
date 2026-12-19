@@ -39,7 +39,7 @@ namespace CatalogService.UnitTests.Anasayfa
             db.Firmalar.AddRange(
                 new Firma
                 {
-                    Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824",
+                    Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "9990000001",
                     VergiDairesi = "SARIYER", TicaretSicilNo = "305811-5", OrkaFirmaKodu = "0521", Aktif = true
                 },
                 new Firma

@@ -123,6 +123,10 @@ namespace CatalogService.Api.Infrastructure.Context
         public DbSet<Features.FirmaPortfoyu.Domain.AylikMizanSatiri> AylikMizanSatirlari
             => Set<Features.FirmaPortfoyu.Domain.AylikMizanSatiri>();
 
+        // Firma Panosu → Dönem Klasörleri: her tarama yeni kayıt
+        public DbSet<Features.FirmaKlasorleri.Domain.FirmaKlasorTarama> FirmaKlasorTaramalari
+            => Set<Features.FirmaKlasorleri.Domain.FirmaKlasorTarama>();
+
         // Yönetim › Parolalar: Entegratör / Dijital VD / SGK girişleri (şifreler şifreli) + erişim kaydı.
         public DbSet<Features.Parolalar.Domain.Parola> Parolalar
             => Set<Features.Parolalar.Domain.Parola>();
@@ -312,6 +316,8 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new ChecklistSablonMaddesiEntityTypeConfiguration());
             builder.ApplyConfiguration(new AylikMizanEntityTypeConfiguration());
             builder.ApplyConfiguration(new AylikMizanSatiriEntityTypeConfiguration());
+            builder.ApplyConfiguration(new FirmaKlasorTaramaEntityTypeConfiguration());
+            builder.ApplyConfiguration(new FirmaKlasorDurumuEntityTypeConfiguration());
             builder.ApplyConfiguration(new ParolaEntityTypeConfiguration());
             builder.ApplyConfiguration(new ParolaErisimKaydiEntityTypeConfiguration());
             builder.ApplyConfiguration(new SistemEntityTypeConfiguration());

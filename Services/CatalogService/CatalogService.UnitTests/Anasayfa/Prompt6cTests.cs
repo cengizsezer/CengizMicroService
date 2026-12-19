@@ -20,7 +20,7 @@ namespace CatalogService.UnitTests.Anasayfa
             using var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.Add(new Firma
             {
-                Id = 1, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true
+                Id = 1, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "9990000001", Aktif = true
             });
             db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = 1, MukellefiyetTurleri = "0010 - KURUMLAR VERGİSİ" });
             db.SaveChanges();

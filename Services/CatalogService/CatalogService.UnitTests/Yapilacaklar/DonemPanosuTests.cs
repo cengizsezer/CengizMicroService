@@ -21,20 +21,20 @@ namespace CatalogService.UnitTests.Yapilacaklar
     public class DonemPanosuTests
     {
         private static readonly DateTime Bugun = new(2026, 9, 28);
-        private const int Dgr = 3;
-        private const int Cubic = 4;
+        private const int Ornek = 3;
+        private const int Deneme = 4;
         private const int Ben = 16;
 
         private static CatalogContext Context()
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
-                new Firma { Id = Cubic, Unvan = "CUBIC LTD.", KisaAd = "CUBIC", VergiKimlikNo = "1111111111", Aktif = true });
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true },
+                new Firma { Id = Deneme, Unvan = "DENEME LTD.", KisaAd = "DENEME", VergiKimlikNo = "1111111111", Aktif = true });
             db.FirmaSicilBilgileri.AddRange(
-                new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr,
+                new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek,
                     MukellefiyetTurleri = "0003 - MUHTASAR, 0015 - KATMA DEĞER VERGİSİ, 0033 - GEÇİCİ VERGİ, 0040 - DAMGA VERGİSİ" },
-                new FirmaSicilBilgisi { Id = 2, FirmaId = Cubic, MukellefiyetTurleri = "0003 - MUHTASAR" });
+                new FirmaSicilBilgisi { Id = 2, FirmaId = Deneme, MukellefiyetTurleri = "0003 - MUHTASAR" });
             db.SaveChanges();
 
             VergiTakvimiSeed.SeedAsync(db, Bugun).GetAwaiter().GetResult();
@@ -93,7 +93,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Uc_ayda_bir_is_yalniz_ceyrek_sonu_ayinda_hucre_gosterir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Geçici vergi hazırlığı", IsTekrari.UcAylik, new DateTime(2026, 7, 2)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Geçici vergi hazırlığı", IsTekrari.UcAylik, new DateTime(2026, 7, 2)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
 
@@ -102,21 +102,21 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             Assert.DoesNotContain(agustos.Kolonlar, k => k.Baslik == "Geçici vergi hazırlığı");
             Assert.DoesNotContain(agustos.Kolonlar, k => k.MukellefiyetKodu == "0033");      // yasal geçici vergi de çeyrekte
-            Assert.Equal(DonemHucreDurumu.Eksik, Durum(eylul, Dgr, "Geçici vergi hazırlığı"));
+            Assert.Equal(DonemHucreDurumu.Eksik, Durum(eylul, Ornek, "Geçici vergi hazırlığı"));
             Assert.Contains(eylul.Kolonlar, k => k.MukellefiyetKodu == "0033");
-            Assert.Equal("2026-Q3", Hucre(eylul, Dgr, "Geçici vergi hazırlığı").DonemAnahtari);
+            Assert.Equal("2026-Q3", Hucre(eylul, Ornek, "Geçici vergi hazırlığı").DonemAnahtari);
         }
 
         [Fact]
         public async Task Is_eklenmeden_onceki_donem_eksik_degil_yok()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Stok sayımı", IsTekrari.Aylik, new DateTime(2026, 7, 15)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Stok sayımı", IsTekrari.Aylik, new DateTime(2026, 7, 15)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
 
             Assert.DoesNotContain((await pano.PanoAsync(2026, 6)).Kolonlar, k => k.Baslik == "Stok sayımı");
-            Assert.Equal(DonemHucreDurumu.Eksik, Durum(await pano.PanoAsync(2026, 8), Dgr, "Stok sayımı"));
+            Assert.Equal(DonemHucreDurumu.Eksik, Durum(await pano.PanoAsync(2026, 8), Ornek, "Stok sayımı"));
         }
 
         // ---- Matris ----
@@ -125,29 +125,29 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Yapildi_eksik_ve_bu_firmada_yok_uc_ayri_durum()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Rapor gönderimi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Rapor gönderimi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = await Pano(db).PanoAsync(2026, 8);
 
             var kdv = pano.Kolonlar.Single(k => k.MukellefiyetKodu == "0015").Baslik;
-            await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { Hucre(pano, Dgr, kdv) } });
+            await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { Hucre(pano, Ornek, kdv) } });
             pano = await Pano(db).PanoAsync(2026, 8);
 
-            Assert.Equal(DonemHucreDurumu.Yapildi, Durum(pano, Dgr, kdv));
-            Assert.Equal(DonemHucreDurumu.Yok, Durum(pano, Cubic, kdv));                 // CUBIC'te KDV yok
-            Assert.Equal(DonemHucreDurumu.Eksik, Durum(pano, Dgr, "Rapor gönderimi"));
-            Assert.Equal(DonemHucreDurumu.Yok, Durum(pano, Cubic, "Rapor gönderimi"));   // eksik DEĞİL
+            Assert.Equal(DonemHucreDurumu.Yapildi, Durum(pano, Ornek, kdv));
+            Assert.Equal(DonemHucreDurumu.Yok, Durum(pano, Deneme, kdv));                 // DENEME'de KDV yok
+            Assert.Equal(DonemHucreDurumu.Eksik, Durum(pano, Ornek, "Rapor gönderimi"));
+            Assert.Equal(DonemHucreDurumu.Yok, Durum(pano, Deneme, "Rapor gönderimi"));   // eksik DEĞİL
         }
 
         [Fact]
         public async Task Ust_serit_sayilari_matristen_gelir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
-            db.FirmaIsleri.Add(OzelIs(Cubic, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Deneme, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = await Pano(db).PanoAsync(2026, 8);
-            await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { Hucre(pano, Cubic, "Fatura girişi") } });
+            await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { Hucre(pano, Deneme, "Fatura girişi") } });
             pano = await Pano(db).PanoAsync(2026, 8);
 
             var hucreler = pano.Satirlar.SelectMany(s => s.Hucreler).ToList();
@@ -167,15 +167,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Not_ve_kanit_doneme_baglanir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Banka işleme", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Banka işleme", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
-            var h = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Banka işleme");
+            var h = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Banka işleme");
 
             await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { h } });
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Dgr, DonemAnahtari = h.DonemAnahtari,
+                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Ornek, DonemAnahtari = h.DonemAnahtari,
                 Not = "Garanti ekstresi müşteriden geç geldi."
             });
             await pano.EkEkleAsync(Ek(h, "ekran-goruntusu.png"));
@@ -186,23 +186,23 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.True(hucre.Yapildi);
             Assert.Equal("Garanti ekstresi müşteriden geç geldi.", hucre.Not);
             Assert.Equal(new[] { "ekran-goruntusu.png", "Ağustos.xlsx" }, hucre.Ekler.Select(e => e.DosyaAdi));
-            Assert.Equal("DGR · Ağustos 2026 · Banka işleme", $"{hucre.FirmaAdi} · {hucre.DonemEtiketi} · {hucre.Baslik}");
+            Assert.Equal("ORNEK · Ağustos 2026 · Banka işleme", $"{hucre.FirmaAdi} · {hucre.DonemEtiketi} · {hucre.Baslik}");
 
             var matris = await pano.PanoAsync(2026, 8);
             var i = matris.Kolonlar.FindIndex(k => k.Baslik == "Banka işleme");
-            Assert.Equal(2, matris.Satirlar.Single(s => s.FirmaId == Dgr).Hucreler[i].EkSayisi);  // köşede ataç
+            Assert.Equal(2, matris.Satirlar.Single(s => s.FirmaId == Ornek).Hucreler[i].EkSayisi);  // köşede ataç
         }
 
         [Fact]
         public async Task Gecen_donem_notu_ve_eki_sonraki_ayda_gorunur_yoksa_cikmaz()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Gelir tablosu", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Gelir tablosu", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
 
-            var agustos = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Gelir tablosu");
-            var eylul = Hucre(await pano.PanoAsync(2026, 9), Dgr, "Gelir tablosu");
+            var agustos = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Gelir tablosu");
+            var eylul = Hucre(await pano.PanoAsync(2026, 9), Ornek, "Gelir tablosu");
 
             // Temmuz'da kayıt yok → Ağustos panelinde "Geçen dönem" bölümü çıkmaz.
             Assert.Null((await pano.HucreAsync(agustos)).GecenDonem);
@@ -212,7 +212,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = agustos.KaynakTip, KaynakId = agustos.KaynakId, FirmaId = Dgr, DonemAnahtari = agustos.DonemAnahtari,
+                KaynakTip = agustos.KaynakTip, KaynakId = agustos.KaynakId, FirmaId = Ornek, DonemAnahtari = agustos.DonemAnahtari,
                 Not = "Luca'dan gelir tablosunu alıp şablonun 2. sayfasına yapıştırdım. Kur satırını elle güncelle."
             });
             await pano.EkEkleAsync(Ek(agustos, "sablon.xlsx"));
@@ -231,15 +231,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var pano = Pano(db);
             var eylulPano = await pano.PanoAsync(2026, 9);
             var kdvBaslik = eylulPano.Kolonlar.Single(k => k.MukellefiyetKodu == "0015").Baslik;
-            var agustos = Hucre(await pano.PanoAsync(2026, 8), Dgr, kdvBaslik);
-            var eylul = Hucre(eylulPano, Dgr, kdvBaslik);
+            var agustos = Hucre(await pano.PanoAsync(2026, 8), Ornek, kdvBaslik);
+            var eylul = Hucre(eylulPano, Ornek, kdvBaslik);
 
             Assert.NotEqual(agustos.KaynakId, eylul.KaynakId);   // her dönemin ayrı takvim satırı
 
             await Isler(db).IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { agustos } });
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = IsKaynagi.Yasal, KaynakId = agustos.KaynakId, FirmaId = Dgr, DonemAnahtari = agustos.DonemAnahtari,
+                KaynakTip = IsKaynagi.Yasal, KaynakId = agustos.KaynakId, FirmaId = Ornek, DonemAnahtari = agustos.DonemAnahtari,
                 Not = "İndirimli oran satırı ayrı girildi."
             });
 
@@ -252,20 +252,20 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Isaret_kaldirma_kaniti_korur_kayit_silme_hepsini_ve_dosyalari_goturur()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
             var isler = Isler(db);
-            var h = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Bordro");
+            var h = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Bordro");
 
             // Prosedür eki (Prompt 8) — dönem işlemlerinden etkilenmemeli.
-            await isler.EkEkleAsync(Dgr, h.KaynakId, new FirmaIsiEkiOlusturDto { FileId = 900, DosyaAdi = "menu.png", Boyut = 10 });
+            await isler.EkEkleAsync(Ornek, h.KaynakId, new FirmaIsiEkiOlusturDto { FileId = 900, DosyaAdi = "menu.png", Boyut = 10 });
 
             await isler.IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { h } });
             await pano.EkEkleAsync(Ek(h, "bordro.pdf", 801));
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Dgr, DonemAnahtari = h.DonemAnahtari, Not = "gönderildi"
+                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Ornek, DonemAnahtari = h.DonemAnahtari, Not = "gönderildi"
             });
 
             // İşaret kaldırma (kart, Yapılacaklar ya da pano): yalnız zaman boşalır, not ve kanıt KALIR.
@@ -276,7 +276,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.Null(kayit.TamamlanmaZamani);
             Assert.Equal("gönderildi", kayit.Not);
             Assert.Equal(1, await db.IsTamamlamaEkleri.CountAsync());
-            Assert.Equal(DonemHucreDurumu.Eksik, Durum(await pano.PanoAsync(2026, 8), Dgr, "Bordro"));
+            Assert.Equal(DonemHucreDurumu.Eksik, Durum(await pano.PanoAsync(2026, 8), Ornek, "Bordro"));
 
             // "Bu dönem kaydını sil": hepsi gider, dosya kimlikleri FileApi için döner.
             var dosyalar = await pano.KayitSilAsync(h);
@@ -298,8 +298,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var haziran = await Pano(db).PanoAsync(2026, 6);
 
             var kdv = haziran.Kolonlar.Single(k => k.MukellefiyetKodu == "0015").Baslik;
-            Assert.Equal(DonemHucreDurumu.Eksik, Durum(haziran, Dgr, kdv));         // "—" değil
-            Assert.Equal(DonemHucreDurumu.Yok, Durum(haziran, Cubic, kdv));         // CUBIC'te KDV hâlâ yok
+            Assert.Equal(DonemHucreDurumu.Eksik, Durum(haziran, Ornek, kdv));         // "—" değil
+            Assert.Equal(DonemHucreDurumu.Yok, Durum(haziran, Deneme, kdv));         // DENEME'de KDV hâlâ yok
             Assert.Contains(haziran.Kolonlar, k => k.MukellefiyetKodu == "0033");   // Q2 geçici vergi haziranda
         }
 
@@ -308,7 +308,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
 
-            var kart = await Isler(db).FirmaKartiAsync(Dgr);
+            var kart = await Isler(db).FirmaKartiAsync(Ornek);
 
             // KDV kuyruğu Ağustos'tan başlar (Temmuz ve öncesi pasif); gecikmiş iş yok.
             Assert.Equal(0, kart.GeciktiSayisi);
@@ -319,15 +319,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Isaretsiz_doneme_not_ve_kanit_yazilir_eksik_sayilir_ayirt_edilir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
             var once = await pano.PanoAsync(2026, 8);
-            var h = Hucre(once, Dgr, "Rapor");
+            var h = Hucre(once, Ornek, "Rapor");
 
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Dgr, DonemAnahtari = h.DonemAnahtari,
+                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Ornek, DonemAnahtari = h.DonemAnahtari,
                 Not = "Ağustos'ta rapor gitmedi, müşteri veriyi geç verdi."
             });
             await pano.EkEkleAsync(Ek(h, "musteri-maili.png", 811));
@@ -337,7 +337,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             var sonra = await pano.PanoAsync(2026, 8);
             var i = sonra.Kolonlar.FindIndex(k => k.Baslik == "Rapor");
-            var hucre = sonra.Satirlar.Single(s => s.FirmaId == Dgr).Hucreler[i];
+            var hucre = sonra.Satirlar.Single(s => s.FirmaId == Ornek).Hucreler[i];
             Assert.Equal(DonemHucreDurumu.Eksik, hucre.Durum);
             Assert.True(hucre.NotVar);
             Assert.Equal(1, hucre.EkSayisi);
@@ -350,8 +350,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.StartsWith("Ağustos'ta rapor gitmedi", panel.Not);
 
             // Yapılacaklar ve prosedür geçmişi: hâlâ yapılmadı.
-            Assert.Contains((await Isler(db).FirmaKartiAsync(Dgr)).Ozel, s => s.DonemAnahtari == "2026-08" && !s.Tamamlandi);
-            var gecmis = await Isler(db).ProsedurAsync(Dgr, IsKaynagi.Ozel, h.KaynakId, tumGecmis: true);
+            Assert.Contains((await Isler(db).FirmaKartiAsync(Ornek)).Ozel, s => s.DonemAnahtari == "2026-08" && !s.Tamamlandi);
+            var gecmis = await Isler(db).ProsedurAsync(Ornek, IsKaynagi.Ozel, h.KaynakId, tumGecmis: true);
             Assert.True(gecmis.Gecmis.Single(g => g.DonemAnahtari == "2026-08").Yapilmadi);
         }
 
@@ -359,13 +359,13 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Sonradan_isaretlenince_not_ve_kanit_ayni_kayitta_kalir()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
-            var h = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Rapor");
+            var h = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Rapor");
             await pano.NotKaydetAsync(new DonemNotuDto
             {
-                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Dgr, DonemAnahtari = h.DonemAnahtari, Not = "geç geldi"
+                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Ornek, DonemAnahtari = h.DonemAnahtari, Not = "geç geldi"
             });
             await pano.EkEkleAsync(Ek(h, "kanit.pdf", 812));
             var id = (await db.IsTamamlamalari.AsNoTracking().SingleAsync()).Id;
@@ -377,20 +377,20 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.NotNull(kayit.TamamlanmaZamani);
             Assert.Equal("geç geldi", kayit.Not);
             Assert.Equal(1, await db.IsTamamlamaEkleri.CountAsync());
-            Assert.Equal(DonemHucreDurumu.Yapildi, Durum(await pano.PanoAsync(2026, 8), Dgr, "Rapor"));
+            Assert.Equal(DonemHucreDurumu.Yapildi, Durum(await pano.PanoAsync(2026, 8), Ornek, "Rapor"));
         }
 
         [Fact]
         public async Task Not_bosaltilinca_kanitsiz_yapilmamis_kayit_kalmaz()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Rapor", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
-            var h = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Rapor");
+            var h = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Rapor");
             DonemNotuDto Not(string? metin) => new()
             {
-                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Dgr, DonemAnahtari = h.DonemAnahtari, Not = metin
+                KaynakTip = h.KaynakTip, KaynakId = h.KaynakId, FirmaId = Ornek, DonemAnahtari = h.DonemAnahtari, Not = metin
             };
 
             await pano.NotKaydetAsync(Not("geçici"));
@@ -409,15 +409,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Is_silinince_donem_kanitlarinin_dosyalari_da_doner()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
             var isler = Isler(db);
-            var h = Hucre(await pano.PanoAsync(2026, 8), Dgr, "Bordro");
+            var h = Hucre(await pano.PanoAsync(2026, 8), Ornek, "Bordro");
             await isler.IsaretleAsync(new IsIsaretleDto { Yapildi = true, Isler = { h } });
             await pano.EkEkleAsync(Ek(h, "bordro.pdf", 802));
 
-            var dosyalar = await isler.IsSilAsync(Dgr, h.KaynakId);
+            var dosyalar = await isler.IsSilAsync(Ornek, h.KaynakId);
 
             Assert.Contains(802, dosyalar);
             Assert.Equal(0, await db.IsTamamlamaEkleri.CountAsync());
@@ -448,13 +448,13 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Ozet_sayilari_ayin_matrisiyle_tutar_ve_varsayilan_onceki_ay()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
-            db.FirmaIsleri.Add(OzelIs(Cubic, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Deneme, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
             await Isler(db).IsaretleAsync(new IsIsaretleDto
             {
-                Yapildi = true, Isler = { Hucre(await pano.PanoAsync(2026, 8), Cubic, "Fatura girişi") }
+                Yapildi = true, Isler = { Hucre(await pano.PanoAsync(2026, 8), Deneme, "Fatura girişi") }
             });
 
             var ozet = await pano.OzetAsync();
@@ -480,8 +480,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
             }
 
             var agustos = ozet.Donemler.Single(d => d.Anahtar == "2026-08");
-            var cubic = ozet.Satirlar.Single(s => s.FirmaId == Cubic).Hucreler[ozet.Donemler.IndexOf(agustos)];
-            Assert.Equal(1, cubic.Yapilan);
+            var deneme = ozet.Satirlar.Single(s => s.FirmaId == Deneme).Hucreler[ozet.Donemler.IndexOf(agustos)];
+            Assert.Equal(1, deneme.Yapilan);
             Assert.Contains(agustos.Eksikler, e => e.Baslik == "Fatura girişi" && e.FirmaSayisi == 1);
         }
 
@@ -489,32 +489,32 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Firma_filtresinde_sayilar_yalniz_o_firmayi_sayar()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(OzelIs(Dgr, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
-            db.FirmaIsleri.Add(OzelIs(Cubic, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Ornek, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
+            db.FirmaIsleri.Add(OzelIs(Deneme, "Fatura girişi", IsTekrari.Aylik, new DateTime(2026, 7, 1)));
             await db.SaveChangesAsync();
             var pano = Pano(db);
 
             var hepsi = await pano.PanoAsync(2026, 8);
-            var cubic = await pano.PanoAsync(2026, 8, firmaId: Cubic);
-            var cubicSatiri = hepsi.Satirlar.Single(s => s.FirmaId == Cubic);
+            var deneme = await pano.PanoAsync(2026, 8, firmaId: Deneme);
+            var denemeSatiri = hepsi.Satirlar.Single(s => s.FirmaId == Deneme);
 
-            Assert.Equal(Cubic, cubic.FirmaId);
-            Assert.Equal(Cubic, Assert.Single(cubic.Satirlar).FirmaId);
-            Assert.Equal((cubicSatiri.Gecerli, cubicSatiri.Yapilan), (cubic.Toplam, cubic.Yapilan));
-            Assert.All(cubic.Isler, s => Assert.Equal(Cubic, s.FirmaId));
-            Assert.All(cubic.Eksikler, e => Assert.Equal(1, e.FirmaSayisi));
-            Assert.True(hepsi.Toplam > cubic.Toplam);
+            Assert.Equal(Deneme, deneme.FirmaId);
+            Assert.Equal(Deneme, Assert.Single(deneme.Satirlar).FirmaId);
+            Assert.Equal((denemeSatiri.Gecerli, denemeSatiri.Yapilan), (deneme.Toplam, deneme.Yapilan));
+            Assert.All(deneme.Isler, s => Assert.Equal(Deneme, s.FirmaId));
+            Assert.All(deneme.Eksikler, e => Assert.Equal(1, e.FirmaSayisi));
+            Assert.True(hepsi.Toplam > deneme.Toplam);
         }
 
         [Fact]
         public async Task Satir_listesi_matrisin_hucreleri_ve_isaretlenince_sira_degismez()
         {
             using var db = Context();
-            var bordro = OzelIs(Dgr, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1));
+            var bordro = OzelIs(Ornek, "Bordro", IsTekrari.Aylik, new DateTime(2026, 7, 1));
             bordro.GunKurali = IsGunKurali.AyinGunu;
             bordro.AyinGunu = 25;
-            bordro.Alicilar.Add(new FirmaIsiAlicisi { AdSoyad = "J. van Dijk", AliciTipi = AliciTipi.Kime });
-            bordro.Alicilar.Add(new FirmaIsiAlicisi { AdSoyad = "R. de Vries", AliciTipi = AliciTipi.Bilgi, Sira = 1 });
+            bordro.Alicilar.Add(new FirmaIsiAlicisi { AdSoyad = "J. Voorbeeld", AliciTipi = AliciTipi.Kime });
+            bordro.Alicilar.Add(new FirmaIsiAlicisi { AdSoyad = "R. de Proef", AliciTipi = AliciTipi.Bilgi, Sira = 1 });
             db.FirmaIsleri.Add(bordro);
             await db.SaveChangesAsync();
             var pano = Pano(db);
@@ -524,15 +524,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             var satir = once.Isler.Single(s => s.Baslik == "Bordro");
             Assert.Equal(new DateTime(2026, 8, 25), satir.SonGun);
-            Assert.Equal(new[] { "J. van Dijk" }, satir.Kime);
-            Assert.Equal(new[] { "R. de Vries" }, satir.Bilgi);
+            Assert.Equal(new[] { "J. Voorbeeld" }, satir.Kime);
+            Assert.Equal(new[] { "R. de Proef" }, satir.Bilgi);
             Assert.Null(satir.SistemAdi);                                         // "program yok"
             Assert.NotNull(once.Isler.First(s => s.KaynakTip == IsKaynagi.Yasal).SonGun);
 
             await Isler(db).IsaretleAsync(new IsIsaretleDto
             {
                 Yapildi = true,
-                Isler = { new IsIsaretDto { KaynakTip = satir.KaynakTip, KaynakId = satir.KaynakId, FirmaId = Dgr, DonemAnahtari = satir.DonemAnahtari } }
+                Isler = { new IsIsaretDto { KaynakTip = satir.KaynakTip, KaynakId = satir.KaynakId, FirmaId = Ornek, DonemAnahtari = satir.DonemAnahtari } }
             });
             var sonra = await pano.PanoAsync(2026, 8);
 

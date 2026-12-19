@@ -34,7 +34,7 @@ namespace CatalogService.UnitTests.Anasayfa
 
             db.Firmalar.Add(new Firma
             {
-                Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", VergiDairesi = "SARIYER", Aktif = true
+                Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "9990000001", VergiDairesi = "SARIYER", Aktif = true
             });
             db.FirmaSicilBilgileri.Add(new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MersisNo = null });
             db.FirmaImzaYetkilileri.Add(new FirmaImzaYetkilisi
@@ -229,7 +229,7 @@ namespace CatalogService.UnitTests.Anasayfa
             var servis = new FirmaBilgiService(db, new SabitBankaFirmaKapsami(Dgr), Yazici(db));
 
             var dto = await servis.SicilGetAsync();
-            dto.MersisNo = "0295107082400019";             // sicil
+            dto.MersisNo = "0999000000100019";             // sicil
             dto.MukellefiyetTurleri = "0003, 0010";        // mükellefiyet (+ otomatik sınıflandırma)
             await servis.SicilKaydetAsync(dto);
 

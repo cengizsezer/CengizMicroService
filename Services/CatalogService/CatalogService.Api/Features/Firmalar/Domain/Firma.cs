@@ -29,6 +29,12 @@
         /// </summary>
         public string? OrkaFirmaKodu { get; set; }
 
+        /// <summary>
+        /// Firmanın ortak sürücüdeki klasör adı ("ORNEK"); unvandan ve kısa addan farklı olabilir. Boş = tanımsız,
+        /// Dönem Klasörleri firmayı taramaz. Yalnız oradan güncellenir; Firmalarım formu bu alanı bilmez.
+        /// </summary>
+        public string? KlasorAdi { get; set; }
+
         // ---- Sınıflandırma (anasayfa künyesi) ----
         // Defter usulü ve vergi türü mükellefiyet KODLARINDAN önerilir
         // (MukellefiyetSiniflandirici); kaynak alanı "Elle" ise öneri üzerine yazmaz.

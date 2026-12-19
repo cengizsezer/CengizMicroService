@@ -178,6 +178,11 @@ builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.ICh
 // Firma Portföyü: aylık mizan yükleme + firma × ay durum matrisi (Firma Kontrol'den ayrı).
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaPortfoyu.Services.IFirmaPortfoyuService,
                            CatalogService.Api.Features.FirmaPortfoyu.Services.FirmaPortfoyuService>();
+// Firma Panosu → Dönem Klasörleri: tarama sonuçları + firma klasör adı. Klasör listesi ve yollar ayardan.
+builder.Services.Configure<CatalogService.Api.Features.FirmaKlasorleri.FirmaKlasorleriAyarlari>(
+    configuration.GetSection(CatalogService.Api.Features.FirmaKlasorleri.FirmaKlasorleriAyarlari.Bolum));
+builder.Services.AddScoped<CatalogService.Api.Features.FirmaKlasorleri.Services.IFirmaKlasorleriService,
+                           CatalogService.Api.Features.FirmaKlasorleri.Services.FirmaKlasorleriService>();
 
 // Yönetim › Parolalar: müşteri firmaların Entegratör / Dijital VD / SGK girişleri. Şifreler Data Protection ile
 // şifreli ("Parolalar.v1"); anahtar klasörü kalıcı olmalı (VeriKorumaAyari, açılışta denetlenir).

@@ -20,19 +20,19 @@ namespace CatalogService.UnitTests.Yapilacaklar
     /// </summary>
     public class IsKategoriTests
     {
-        private const int Dgr = 3, Cubic = 4, Lime = 5;
+        private const int Ornek = 3, Deneme = 4, Taslak = 5;
         private const int Ben = 16;
 
         private static CatalogContext Context()
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
-                new Firma { Id = Cubic, Unvan = "CUBIC LTD.", KisaAd = "CUBIC", VergiKimlikNo = "1111111111", Aktif = true },
-                new Firma { Id = Lime, Unvan = "LIME LTD.", KisaAd = "LIME", VergiKimlikNo = "2222222222", Aktif = true });
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true },
+                new Firma { Id = Deneme, Unvan = "DENEME LTD.", KisaAd = "DENEME", VergiKimlikNo = "1111111111", Aktif = true },
+                new Firma { Id = Taslak, Unvan = "TASLAK LTD.", KisaAd = "TASLAK", VergiKimlikNo = "2222222222", Aktif = true });
             db.FirmaSicilBilgileri.AddRange(
-                new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MukellefiyetTurleri = "0003 - MUHTASAR, 0015 - KATMA DEĞER VERGİSİ" },
-                new FirmaSicilBilgisi { Id = 2, FirmaId = Cubic, MukellefiyetTurleri = "0003 - MUHTASAR" });
+                new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek, MukellefiyetTurleri = "0003 - MUHTASAR, 0015 - KATMA DEĞER VERGİSİ" },
+                new FirmaSicilBilgisi { Id = 2, FirmaId = Deneme, MukellefiyetTurleri = "0003 - MUHTASAR" });
             db.SaveChanges();
 
             VergiTakvimiSeed.SeedAsync(db, new DateTime(2026, 9, 28)).GetAwaiter().GetResult();
@@ -104,7 +104,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         {
             using var db = Context();
             var bordro = Id(db, "Bordro");
-            db.FirmaIsleri.Add(OzelIs(1, Dgr, "bordro", kategoriId: bordro));
+            db.FirmaIsleri.Add(OzelIs(1, Ornek, "bordro", kategoriId: bordro));
             await db.SaveChangesAsync();
 
             var ex = await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Kategoriler(db).SilAsync(bordro));
@@ -113,7 +113,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             await Kategoriler(db).GuncelleAsync(bordro, new IsKategorisiKaydetDto { Ad = "Bordro", Aktif = false });
 
             // Pasif kategori yeni işe, eşlemeye, toplu atamaya verilemez…
-            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Isler(db).IsEkleAsync(Dgr, new FirmaIsiKaydetDto
+            await Assert.ThrowsAsync<YapilacaklarKuralException>(() => Isler(db).IsEkleAsync(Ornek, new FirmaIsiKaydetDto
             {
                 Baslik = "SGK", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.DonemSonu, KategoriId = bordro
             }));
@@ -121,7 +121,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
                 () => Kategoriler(db).MukellefiyetKaydetAsync("0015", new MukellefiyetEslemeKaydetDto { KategoriId = bordro }));
 
             // …ama kaydında zaten olan iş, kategoriye dokunmadan güncellenebilir.
-            await Isler(db).IsGuncelleAsync(Dgr, 1, new FirmaIsiKaydetDto
+            await Isler(db).IsGuncelleAsync(Ornek, 1, new FirmaIsiKaydetDto
             {
                 Baslik = "bordro", Aciklama = "maaş", Tekrar = IsTekrari.Aylik, GunKurali = IsGunKurali.DonemSonu, KategoriId = bordro
             });
@@ -131,7 +131,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         // ---- Yasal varsayılan ----
 
         private static async Task<string> YasalBolumAsync(CatalogContext db)
-            => (await Isler(db).FirmaPanosuAsync(new FirmaPanosuFiltresi { FirmaId = Dgr }))
+            => (await Isler(db).FirmaPanosuAsync(new FirmaPanosuFiltresi { FirmaId = Ornek }))
                 .Donemler.SelectMany(d => d.Kartlar).SelectMany(k => k.Bolumler)
                 .Where(b => b.Maddeler.Any(m => m.Satir.KaynakTip == IsKaynagi.Yasal))
                 .Select(b => b.Ad).Distinct().Single();
@@ -230,14 +230,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var tarif = new IsTarifi { Id = 50, Ad = "Fatura girişi", KategoriId = Id(db, "Kayıt & Kapanış") };
             db.IsTarifleri.Add(tarif);
             db.FirmaIsleri.AddRange(
-                OzelIs(1, Dgr, "bordro"),
-                OzelIs(2, Cubic, "BORDRO "),
-                OzelIs(3, Lime, "Bordro", kategoriId: banka),                 // kendi kategorisi var → listede yok
-                OzelIs(4, Dgr, "bordro", IsTekrari.Yillik),                   // farklı tekrar → ayrı grup
-                OzelIs(5, Dgr, "Fatura girişi", tarifId: 50),                 // tariften kategori → listede yok
-                OzelIs(6, Cubic, "Fatura girişi"),
+                OzelIs(1, Ornek, "bordro"),
+                OzelIs(2, Deneme, "BORDRO "),
+                OzelIs(3, Taslak, "Bordro", kategoriId: banka),                 // kendi kategorisi var → listede yok
+                OzelIs(4, Ornek, "bordro", IsTekrari.Yillik),                   // farklı tekrar → ayrı grup
+                OzelIs(5, Ornek, "Fatura girişi", tarifId: 50),                 // tariften kategori → listede yok
+                OzelIs(6, Deneme, "Fatura girişi"),
                 // Prosedür satırı (yasal) — kategorisiz iş değildir.
-                new FirmaIsi { Id = 7, FirmaId = Dgr, Baslik = "bordro", Tekrar = IsTekrari.Aylik, YasalMukellefiyetKodu = "0003" });
+                new FirmaIsi { Id = 7, FirmaId = Ornek, Baslik = "bordro", Tekrar = IsTekrari.Aylik, YasalMukellefiyetKodu = "0003" });
             await db.SaveChangesAsync();
             return db;
         }
@@ -251,7 +251,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
 
             Assert.Equal(3, gruplar.Count);
             var bordro = gruplar.Single(g => g.Tekrar == IsTekrari.Aylik && g.Baslik.ToUpperInvariant() == "BORDRO");
-            Assert.Equal(2, bordro.FirmaSayisi);   // DGR + CUBIC; LIME'nin kategorisi var, prosedür satırı sayılmaz
+            Assert.Equal(2, bordro.FirmaSayisi);   // ORNEK + DENEME; TASLAK'ın kategorisi var, prosedür satırı sayılmaz
             Assert.Equal(2, bordro.IsSayisi);
             Assert.Equal("O|BORDRO|2", bordro.Anahtar);
             Assert.Single(gruplar, g => g.Tekrar == IsTekrari.Yillik);
@@ -292,7 +292,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = await IslerleAsync();
             await Kategoriler(db).TopluAtaAsync(new TopluKategoriAtaDto { Anahtar = "O|BORDRO|2", KategoriId = Id(db, "Bordro") });
 
-            var pano = await Isler(db).FirmaPanosuAsync(new FirmaPanosuFiltresi { FirmaId = Dgr });
+            var pano = await Isler(db).FirmaPanosuAsync(new FirmaPanosuFiltresi { FirmaId = Ornek });
 
             var bolumler = pano.Donemler.SelectMany(d => d.Kartlar).SelectMany(k => k.Bolumler).ToList();
             Assert.Contains(bolumler, b => b.Ad == "Bordro");

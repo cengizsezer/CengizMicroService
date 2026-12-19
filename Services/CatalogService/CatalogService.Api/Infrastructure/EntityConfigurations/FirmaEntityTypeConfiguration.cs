@@ -40,6 +40,9 @@ namespace CatalogService.Api.Infrastructure.EntityConfigurations
             // ORKA firma kodu; giris zincirinde kullanilan kisa kod ("0001").
             builder.Property(x => x.OrkaFirmaKodu).HasMaxLength(20);
 
+            // Ortak sürücüdeki klasör adı (Dönem Klasörleri).
+            builder.Property(x => x.KlasorAdi).HasMaxLength(100);
+
             // Sınıflandırma: enum'lar byte; mevcut kayıtlar Belirsiz/Yok (0) ile gelir.
             builder.Property(x => x.DefterUsulu).HasConversion<byte>();
             builder.Property(x => x.DefterUsuluKaynagi).HasConversion<byte>();

@@ -16,20 +16,20 @@ namespace CatalogService.UnitTests.Yapilacaklar
     /// <summary>İş tarifi (Prompt 14 · ADIM 3): iş bazında tarif, sessiz birleştirme yok.</summary>
     public class IsTarifiTests
     {
-        private const int Dgr = 3;
-        private const int Cubic = 4;
-        private const int Aitex = 5;
+        private const int Ornek = 3;
+        private const int Deneme = 4;
+        private const int Kurgu = 5;
 
         private static CatalogContext Context()
         {
             var db = BankaEkstreTestOrtami.YeniContext();
             db.Firmalar.AddRange(
-                new Firma { Id = Dgr, Unvan = "DGR A.Ş.", KisaAd = "DGR", VergiKimlikNo = "2951070824", Aktif = true },
-                new Firma { Id = Cubic, Unvan = "CUBIC LTD.", KisaAd = "CUBIC", VergiKimlikNo = "1111111111", Aktif = true },
-                new Firma { Id = Aitex, Unvan = "AITEX TURKEY", KisaAd = "AITEX", VergiKimlikNo = "2222222222", Aktif = true });
+                new Firma { Id = Ornek, Unvan = "ORNEK TEKSTIL A.Ş.", KisaAd = "ORNEK", VergiKimlikNo = "9990000001", Aktif = true },
+                new Firma { Id = Deneme, Unvan = "DENEME LTD.", KisaAd = "DENEME", VergiKimlikNo = "1111111111", Aktif = true },
+                new Firma { Id = Kurgu, Unvan = "KURGU LTD.", KisaAd = "KURGU", VergiKimlikNo = "2222222222", Aktif = true });
             db.FirmaSicilBilgileri.AddRange(
-                new FirmaSicilBilgisi { Id = 1, FirmaId = Dgr, MukellefiyetTurleri = "0015 - KATMA DEĞER VERGİSİ" },
-                new FirmaSicilBilgisi { Id = 2, FirmaId = Cubic, MukellefiyetTurleri = "0015 - KATMA DEĞER VERGİSİ" });
+                new FirmaSicilBilgisi { Id = 1, FirmaId = Ornek, MukellefiyetTurleri = "0015 - KATMA DEĞER VERGİSİ" },
+                new FirmaSicilBilgisi { Id = 2, FirmaId = Deneme, MukellefiyetTurleri = "0015 - KATMA DEĞER VERGİSİ" });
             db.SaveChanges();
             VergiTakvimiSeed.SeedAsync(db, new DateTime(2026, 9, 28)).GetAwaiter().GetResult();
             return db;
@@ -61,11 +61,11 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Uretim_bos_ve_ayni_metni_baglar_farkliyi_baglamaz_ve_raporlar()
         {
             using var db = Context();
-            var dolu = Is(Dgr, "Bordro", "Luca'dan bordroyu al.\nHollanda'ya gönder.", "Bordro > Raporlar");
-            var ayni = Is(Cubic, "BORDRO", "lucadan bordroyu al hollandaya gönder", "bordro raporlar");
-            var bos = Is(Aitex, "bordro");
-            var farkli = Is(Aitex, "Bordro ", "Logo'dan al");   // aynı firmada ikinci kayıt da olabilir
-            var tarifsiz = Is(Dgr, "Stok sayımı");
+            var dolu = Is(Ornek, "Bordro", "Luca'dan bordroyu al.\nHollanda'ya gönder.", "Bordro > Raporlar");
+            var ayni = Is(Deneme, "BORDRO", "lucadan bordroyu al hollandaya gönder", "bordro raporlar");
+            var bos = Is(Kurgu, "bordro");
+            var farkli = Is(Kurgu, "Bordro ", "Logo'dan al");   // aynı firmada ikinci kayıt da olabilir
+            var tarifsiz = Is(Ornek, "Stok sayımı");
             db.FirmaIsleri.AddRange(dolu, ayni, bos, farkli, tarifsiz);
             await db.SaveChangesAsync();
 
@@ -85,7 +85,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var fark = Assert.Single(rapor.Baglanmayanlar);
             Assert.Equal(1, fark.KayitSayisi);
             Assert.Equal(1, fark.FarkliMetinSayisi);
-            Assert.Equal(new[] { "AITEX" }, fark.Firmalar);
+            Assert.Equal(new[] { "KURGU" }, fark.Firmalar);
 
             // Firma metinleri SİLİNMEDİ.
             Assert.Equal("Logo'dan al", (await db.FirmaIsleri.FindAsync(farkli.Id))!.NasilYapilir);
@@ -96,7 +96,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Liste_farkli_tarif_ve_tarif_yok_isaretlerini_tasir()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(Is(Dgr, "Bordro", "A adımı"), Is(Cubic, "Bordro", "B adımı"), Is(Dgr, "Stok sayımı"));
+            db.FirmaIsleri.AddRange(Is(Ornek, "Bordro", "A adımı"), Is(Deneme, "Bordro", "B adımı"), Is(Ornek, "Stok sayımı"));
             await db.SaveChangesAsync();
             await Servis(db).UretAsync(null);
 
@@ -106,7 +106,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             Assert.NotNull(bordro.TarifId);
             Assert.Equal(1, bordro.FarkliSayisi);
             Assert.Equal(2, bordro.FirmaSayisi);
-            Assert.Equal(new[] { Dgr, Cubic }, bordro.FirmaIdleri.OrderBy(i => i));   // Prompt 15: firma seçimiyle süzme
+            Assert.Equal(new[] { Ornek, Deneme }, bordro.FirmaIdleri.OrderBy(i => i));   // Prompt 15: firma seçimiyle süzme
             Assert.Null(liste.Single(l => l.Anahtar == IsTarifiKurucu.OzelAnahtar("Stok sayımı", IsTekrari.Aylik)).TarifId);
         }
 
@@ -114,8 +114,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Bu_tarifi_kullan_baglar_metni_silmez_ve_bu_firmada_farkli_gorunur()
         {
             using var db = Context();
-            var a = Is(Dgr, "Bordro", "A adımı");
-            var b = Is(Cubic, "Bordro", "B adımı");
+            var a = Is(Ornek, "Bordro", "A adımı");
+            var b = Is(Deneme, "Bordro", "B adımı");
             db.FirmaIsleri.AddRange(a, b);
             await db.SaveChangesAsync();
             var s = Servis(db);
@@ -123,24 +123,24 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var tarifId = (await db.FirmaIsleri.FindAsync(a.Id))!.IsTarifiId!.Value;
 
             var once = await s.DetayAsync("o-bordro-2");
-            Assert.Equal(TarifBaglantisi.Farkli, once.Firmalar.Single(f => f.FirmaId == Cubic).Baglanti);
+            Assert.Equal(TarifBaglantisi.Farkli, once.Firmalar.Single(f => f.FirmaId == Deneme).Baglanti);
 
             await s.BaglaAsync(tarifId, b.Id);
 
             var sonra = await s.DetayAsync("o-bordro-2");
-            var cubic = sonra.Firmalar.Single(f => f.FirmaId == Cubic);
-            Assert.Equal(TarifBaglantisi.Bagli, cubic.Baglanti);
-            Assert.True(cubic.FirmayaOzel);                       // "Bu firmada farklı"
-            Assert.Equal("B adımı", cubic.NasilYapilir);
-            Assert.False(sonra.Firmalar.Single(f => f.FirmaId == Dgr).FirmayaOzel);
+            var deneme = sonra.Firmalar.Single(f => f.FirmaId == Deneme);
+            Assert.Equal(TarifBaglantisi.Bagli, deneme.Baglanti);
+            Assert.True(deneme.FirmayaOzel);                       // "Bu firmada farklı"
+            Assert.Equal("B adımı", deneme.NasilYapilir);
+            Assert.False(sonra.Firmalar.Single(f => f.FirmaId == Ornek).FirmayaOzel);
         }
 
         [Fact]
         public async Task Baska_isin_tarifine_baglanamaz()
         {
             using var db = Context();
-            var bordro = Is(Dgr, "Bordro", "A");
-            var rapor = Is(Cubic, "Rapor gönder", "B");
+            var bordro = Is(Ornek, "Bordro", "A");
+            var rapor = Is(Deneme, "Rapor gönder", "B");
             db.FirmaIsleri.AddRange(bordro, rapor);
             await db.SaveChangesAsync();
             var s = Servis(db);
@@ -156,7 +156,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
             using var db = Context();
             db.FirmaIsleri.Add(new FirmaIsi
             {
-                FirmaId = Dgr, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik,
+                FirmaId = Ornek, Baslik = "KDV", YasalMukellefiyetKodu = "0015", Tekrar = IsTekrari.Aylik,
                 NasilYapilir = "e-Beyanname'den gönder", OlusturmaZamani = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
@@ -166,17 +166,17 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var detay = await s.DetayAsync(IsTarifiKurucu.YasalAnahtar("0015", IsTekrari.Aylik));
 
             Assert.NotNull(detay.Tarif);
-            Assert.Equal(TarifBaglantisi.Bagli, detay.Firmalar.Single(f => f.FirmaId == Dgr).Baglanti);
-            Assert.Equal(TarifBaglantisi.Ortak, detay.Firmalar.Single(f => f.FirmaId == Cubic).Baglanti);
-            Assert.DoesNotContain(detay.Firmalar, f => f.FirmaId == Aitex);   // AITEX'te KDV yok
+            Assert.Equal(TarifBaglantisi.Bagli, detay.Firmalar.Single(f => f.FirmaId == Ornek).Baglanti);
+            Assert.Equal(TarifBaglantisi.Ortak, detay.Firmalar.Single(f => f.FirmaId == Deneme).Baglanti);
+            Assert.DoesNotContain(detay.Firmalar, f => f.FirmaId == Kurgu);   // KURGU'da KDV yok
         }
 
         [Fact]
         public async Task Ayni_baslikli_aylik_ve_yillik_is_ayri_tariftir()
         {
             using var db = Context();
-            var aylik = Is(Dgr, "Defter tasdiki", "Aylık adımlar");
-            var yillik = Is(Cubic, "Defter tasdiki", "Yıllık adımlar");
+            var aylik = Is(Ornek, "Defter tasdiki", "Aylık adımlar");
+            var yillik = Is(Deneme, "Defter tasdiki", "Yıllık adımlar");
             yillik.Tekrar = IsTekrari.Yillik;
             db.FirmaIsleri.AddRange(aylik, yillik);
             await db.SaveChangesAsync();
@@ -192,14 +192,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Bos_metinli_baglanmamis_kayit_baglanabilir_sayilir_ve_toplu_baglanir()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(Is(Dgr, "Bordro", "Uzun tarif metni"), Is(Cubic, "Bordro", "B adımı"));
+            db.FirmaIsleri.AddRange(Is(Ornek, "Bordro", "Uzun tarif metni"), Is(Deneme, "Bordro", "B adımı"));
             await db.SaveChangesAsync();
             var s = Servis(db);
             await s.UretAsync(null);
 
             // Seed sonrası eklenen boş metinli işler kendiliğinden BAĞLANMAZ.
-            var yeni1 = Is(Aitex, "BORDRO");
-            var yeni2 = Is(Cubic, "bordro");
+            var yeni1 = Is(Kurgu, "BORDRO");
+            var yeni2 = Is(Deneme, "bordro");
             db.FirmaIsleri.AddRange(yeni1, yeni2);
             await db.SaveChangesAsync();
 
@@ -220,8 +220,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Prosedur_paneli_tarifi_ve_firmaya_ozel_metni_okur()
         {
             using var db = Context();
-            var a = Is(Dgr, "Bordro", "Tarif adımı 1\nTarif adımı 2", "Bordro > Rapor");
-            var b = Is(Cubic, "Bordro", "Cubic'e özel");
+            var a = Is(Ornek, "Bordro", "Tarif adımı 1\nTarif adımı 2", "Bordro > Rapor");
+            var b = Is(Deneme, "Bordro", "Deneme'ye özel");
             db.FirmaIsleri.AddRange(a, b);
             await db.SaveChangesAsync();
             var s = Servis(db);
@@ -231,13 +231,13 @@ namespace CatalogService.UnitTests.Yapilacaklar
                 new Api.Features.Anasayfa.Services.FirmaOlayYazici(db, new SabitKullanici(16),
                     NullLogger<Api.Features.Anasayfa.Services.FirmaOlayYazici>.Instance));
 
-            var p = await isler.ProsedurAsync(Cubic, IsKaynagi.Ozel, b.Id, false);
+            var p = await isler.ProsedurAsync(Deneme, IsKaynagi.Ozel, b.Id, false);
 
             Assert.NotNull(p.TarifId);
             Assert.Equal(new[] { "Tarif adımı 1", "Tarif adımı 2" }, p.TarifAdimlar);
             Assert.Equal("Bordro > Rapor", p.TarifMenuYolu);
             Assert.True(p.FirmayaOzel);
-            Assert.Equal(new[] { "Cubic'e özel" }, p.Adimlar);    // firmanın metni silinmedi
+            Assert.Equal(new[] { "Deneme'ye özel" }, p.Adimlar);    // firmanın metni silinmedi
             Assert.Equal("o-bordro-2", p.TarifAnahtari);
         }
         // ---- Prompt 15: "+ Tarif yaz" — formdan sıfırdan tarif ----
@@ -252,8 +252,8 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Hicbir_firmada_metin_yokken_formdan_tarif_yazilir_ve_bos_kayitlar_baglanir()
         {
             using var db = Context();
-            var a = Is(Dgr, "Stok sayımı");
-            var b = Is(Cubic, "STOK SAYIMI");
+            var a = Is(Ornek, "Stok sayımı");
+            var b = Is(Deneme, "STOK SAYIMI");
             db.FirmaIsleri.AddRange(a, b);
             await db.SaveChangesAsync();
             var s = Servis(db);
@@ -277,14 +277,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Formdan_tarifte_de_farkli_metin_baglanmaz()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(Is(Dgr, "Bordro"), Is(Cubic, "Bordro", "Logo'dan al"));
+            db.FirmaIsleri.AddRange(Is(Ornek, "Bordro"), Is(Deneme, "Bordro", "Logo'dan al"));
             await db.SaveChangesAsync();
 
             var rapor = await Servis(db).UretAsync("o-bordro-2", default, new IsTarifiKaydetDto { NasilYapilir = "Luca'dan al" });
 
             Assert.Equal(1, rapor.BaglananKayit);
             Assert.Equal(1, Assert.Single(rapor.Baglanmayanlar).KayitSayisi);
-            Assert.Equal("Logo'dan al", (await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Cubic)).NasilYapilir);
+            Assert.Equal("Logo'dan al", (await db.FirmaIsleri.SingleAsync(i => i.FirmaId == Deneme)).NasilYapilir);
         }
 
         [Fact]
@@ -295,27 +295,27 @@ namespace CatalogService.UnitTests.Yapilacaklar
             var s = ServisIslerle(db);
             var anahtar = IsTarifiKurucu.YasalAnahtar("0015", IsTekrari.Aylik);
 
-            await s.UretAsync(anahtar, default, new IsTarifiKaydetDto { NasilYapilir = "e-Beyanname'den gönder" }, firmaId: Cubic);
+            await s.UretAsync(anahtar, default, new IsTarifiKaydetDto { NasilYapilir = "e-Beyanname'den gönder" }, firmaId: Deneme);
 
             var satir = await db.FirmaIsleri.SingleAsync();                 // tek satır açıldı — seçili firmada
-            Assert.Equal(Cubic, satir.FirmaId);
+            Assert.Equal(Deneme, satir.FirmaId);
             Assert.Equal("0015", satir.YasalMukellefiyetKodu);
             Assert.NotNull(satir.IsTarifiId);
 
             var detay = await s.DetayAsync(anahtar);
-            Assert.Equal(TarifBaglantisi.Bagli, detay.Firmalar.Single(f => f.FirmaId == Cubic).Baglanti);
-            Assert.Equal(TarifBaglantisi.Ortak, detay.Firmalar.Single(f => f.FirmaId == Dgr).Baglanti);   // ortak tarif
+            Assert.Equal(TarifBaglantisi.Bagli, detay.Firmalar.Single(f => f.FirmaId == Deneme).Baglanti);
+            Assert.Equal(TarifBaglantisi.Ortak, detay.Firmalar.Single(f => f.FirmaId == Ornek).Baglanti);   // ortak tarif
         }
 
         [Fact]
         public async Task Seed_tek_seferliktir_tarif_varken_dokunmaz()
         {
             using var db = Context();
-            db.FirmaIsleri.Add(Is(Dgr, "Bordro", "A"));
+            db.FirmaIsleri.Add(Is(Ornek, "Bordro", "A"));
             await db.SaveChangesAsync();
 
             await IsTarifiSeed.SeedVeLoglaAsync(db, NullLogger.Instance);
-            db.FirmaIsleri.Add(Is(Cubic, "Rapor", "B"));
+            db.FirmaIsleri.Add(Is(Deneme, "Rapor", "B"));
             await db.SaveChangesAsync();
             await IsTarifiSeed.SeedVeLoglaAsync(db, NullLogger.Instance);
 
@@ -326,7 +326,7 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public async Task Tarif_olustur_tek_grup_icin_ve_tarifi_varsa_reddeder()
         {
             using var db = Context();
-            db.FirmaIsleri.AddRange(Is(Dgr, "Bordro", "A"), Is(Cubic, "Rapor", "B"));
+            db.FirmaIsleri.AddRange(Is(Ornek, "Bordro", "A"), Is(Deneme, "Rapor", "B"));
             await db.SaveChangesAsync();
             var s = Servis(db);
 

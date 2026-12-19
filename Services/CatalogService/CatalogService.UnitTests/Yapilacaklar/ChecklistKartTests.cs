@@ -11,9 +11,9 @@ namespace CatalogService.UnitTests.Yapilacaklar
     ///
     /// Senaryo:
     /// <list type="bullet">
-    /// <item>A (cengiz): KDV Ağustos yapıldı, Eylül açık (son 28.10); 3. çeyrek geçici vergi açık (son 17.11);
+    /// <item>A (ornek.kullanici): KDV Ağustos yapıldı, Eylül açık (son 28.10); 3. çeyrek geçici vergi açık (son 17.11);
     /// "Bankalar" her ay ayın 1'i, Eylül'den beri — Eylül ve Ekim gecikti. Yasal KDV'nin prosedür satırı da var.</item>
-    /// <item>B (aybüke): KDV Ağustos ve Eylül yapıldı, Ekim açık (son 28.11).</item>
+    /// <item>B (deneme.kullanici): KDV Ağustos ve Eylül yapıldı, Ekim açık (son 28.11).</item>
     /// <item>C (sorumlusu yok): tek seferlik iş 05.11.2026.</item>
     /// </list>
     /// </summary>
@@ -22,15 +22,15 @@ namespace CatalogService.UnitTests.Yapilacaklar
         private static readonly DateTime Bugun = new(2026, 10, 11);
 
         private const int A = 1, B = 2, C = 3;
-        private const int Cengiz = 16, Aybuke = 17;
+        private const int OrnekKullanici = 16, DenemeKullanici = 17;
 
         private const int KdvAgu = 101, KdvEyl = 102, KdvEki = 103, GeciciQ3 = 201;
         private const int Bankalar = 10, Prosedur = 11, TekSefer = 12;
 
         private static List<YapilacaklarKurucu.FirmaGirdisi> Firmalar() => new()
         {
-            new(A, "ALFA", Cengiz, "cengiz", new[] { "0015", "0033" }),
-            new(B, "BETA", Aybuke, "aybüke", new[] { "0015" }),
+            new(A, "ALFA", OrnekKullanici, "ornek.kullanici", new[] { "0015", "0033" }),
+            new(B, "BETA", DenemeKullanici, "deneme.kullanici", new[] { "0015" }),
             new(C, "CEZA", null, null, Array.Empty<string>())
         };
 
@@ -354,14 +354,14 @@ namespace CatalogService.UnitTests.Yapilacaklar
         [Fact]
         public void Sorumlu_filtresi_saymadan_once_secenekler_sorumludan_once()
         {
-            var dto = Kur(new FirmaPanosuFiltresi { Sorumlular = { Aybuke } });
+            var dto = Kur(new FirmaPanosuFiltresi { Sorumlular = { DenemeKullanici } });
 
             Assert.Equal(new[] { B }, dto.Donemler.SelectMany(d => d.Kartlar).Select(k => k.FirmaId).Distinct());
             Assert.Equal(1, Sayac(dto, PanoKovasi.Sonra));
             Assert.Equal(1, Sayac(dto, PanoKovasi.Tamam));
 
             // Seçenekler sorumlu filtresinden etkilenmez; "Sorumlu yok" sonda.
-            Assert.Equal(new[] { "aybüke", "cengiz", "Sorumlu yok" }, dto.Sorumlular.Select(s => s.Ad));
+            Assert.Equal(new[] { "deneme.kullanici", "ornek.kullanici", "Sorumlu yok" }, dto.Sorumlular.Select(s => s.Ad));
             Assert.Equal(new[] { 2, 5, 1 }, dto.Sorumlular.Select(s => s.Sayi));
             Assert.Equal(ChecklistKartKurucu.SorumluYok, dto.Sorumlular[^1].Id);
         }
@@ -378,10 +378,10 @@ namespace CatalogService.UnitTests.Yapilacaklar
         public void Isin_kendi_sorumlusu_firmanin_sorumlusunu_ezer()
         {
             var ozel = Ozel();
-            ozel.Single(i => i.Id == Bankalar).SorumluKullaniciId = Aybuke;
-            ozel.Single(i => i.Id == Bankalar).SorumluKullaniciAdi = "aybüke";
+            ozel.Single(i => i.Id == Bankalar).SorumluKullaniciId = DenemeKullanici;
+            ozel.Single(i => i.Id == Bankalar).SorumluKullaniciAdi = "deneme.kullanici";
 
-            var dto = Kur(new FirmaPanosuFiltresi { Sorumlular = { Aybuke } }, ozel: ozel);
+            var dto = Kur(new FirmaPanosuFiltresi { Sorumlular = { DenemeKullanici } }, ozel: ozel);
 
             Assert.Contains(Maddeler(Kart(dto, A, "2026-09")), m => m.Satir.KaynakId == Bankalar);
             Assert.DoesNotContain(Maddeler(Kart(dto, A, "2026-09")), m => m.Satir.KaynakId == KdvEyl);
