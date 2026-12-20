@@ -39,18 +39,19 @@
 *@
 
 <style>
-    .ft-kart { border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; padding: 16px; margin-bottom: 16px; }
-    .ft-not { border: 1px solid #bee3f8; background: #ebf8ff; color: #2c5282; border-radius: 6px;
+    .ft-kart { border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit); padding: 16px; margin-bottom: 16px; }
+    @@media (max-width: 768px) { .ft-kart { overflow-x: auto; } .ft-filtre .rz-dropdown { max-width: 100%; } }
+    .ft-not { border: 1px solid var(--dm-bilgi-cizgi); background: var(--dm-mat-acik); color: var(--dm-mat); border-radius: 6px;
               padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
     .ft-filtre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-    .ft-filtre label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .ft-filtre-not { font-size: 11px; color: #a0aec0; }
+    .ft-filtre label { font-size: 11px; color: var(--dm-mat-yazi); text-transform: uppercase; letter-spacing: .3px; }
+    .ft-filtre-not { font-size: 11px; color: var(--dm-mat-yazi); }
 </style>
 
 <FirmaBasligi Sekme="BankaOtomasyonSekmesi.Tanimlar" />
 
-<h4 style="margin:0 0 4px">Tanımlar</h4>
-<div style="font-size:12px; color:#718096; margin-bottom:14px">
+<h4 class="mat-ustu" style="margin:0 0 4px">Tanımlar</h4>
+<div class="mat-ustu" style="font-size:12px; margin-bottom:14px">
     Günlük çalışma için <a href="/banka-otomasyon/aktar">Aktar</a> ekranını kullanın.
 </div>
 

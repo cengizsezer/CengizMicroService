@@ -21,28 +21,28 @@
 
 <style>
     .vk-arac { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
-    .vk-arama { border: 1px solid #cbd5e0; border-radius: 4px; padding: 5px 8px; font-size: 13px; min-width: 260px; }
+    .vk-arama { border: 1px solid var(--dm-cizgi); border-radius: 4px; padding: 5px 8px; font-size: 13px; min-width: 260px; }
 
-    .vk-tablo { border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; overflow: hidden; }
-    .vk-satir { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
-    .vk-head { background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px; color: #718096;
+    .vk-tablo { border: 1px solid var(--dm-cizgi); border-radius: 8px; background: var(--dm-kagit); overflow: hidden; }
+    .vk-satir { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .vk-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .vk-satir:not(.vk-head):hover { background: #f8fbff; }
+    .vk-satir:not(.vk-head):hover { background: var(--dm-mat-acik); }
 
     .vk-sira { flex: 0 0 62px; display: flex; gap: 2px; }
     .vk-kod { flex: 0 0 96px; font-family: ui-monospace, Consolas, monospace; }
     .vk-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .vk-kanun { flex: 0 0 130px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #a0aec0; }
-    .vk-sinir { flex: 0 0 150px; font-size: 12px; color: #4a5568; }
+    .vk-kanun { flex: 0 0 130px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--dm-soluk); }
+    .vk-sinir { flex: 0 0 150px; font-size: 12px; color: var(--dm-soluk); }
     .vk-aksiyon { flex: 0 0 118px; text-align: right; }
 
-    .vk-pasif .vk-kod, .vk-pasif .vk-ad { color: #a0aec0; text-decoration: line-through; }
+    .vk-pasif .vk-kod, .vk-pasif .vk-ad { color: var(--dm-soluk); text-decoration: line-through; }
     .vk-rozet { font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
-    .vk-rozet-sistem { background: #edf2f7; color: #4a5568; }
-    .vk-rozet-ozel { background: #e6fffa; color: #234e52; }
-    .vk-rozet-devir { background: #ebf8ff; color: #2a4365; }
-    .vk-rozet-asgari { background: #f0fff4; color: #22543d; }
-    .vk-bos { padding: 26px; text-align: center; color: #a0aec0; }
+    .vk-rozet-sistem { background: var(--dm-kagit-golge); color: var(--dm-soluk); }
+    .vk-rozet-ozel { background: var(--dm-iyi-acik); color: var(--dm-mat); }
+    .vk-rozet-devir { background: var(--dm-mat-acik); color: var(--dm-mat); }
+    .vk-rozet-asgari { background: var(--dm-iyi-acik); color: var(--dm-iyi); }
+    .vk-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
 </style>
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">

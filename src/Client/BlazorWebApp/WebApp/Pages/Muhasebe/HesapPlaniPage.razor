@@ -16,39 +16,40 @@
 
 <style>
     .hp-arac { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
-    .hp-cip { display: flex; gap: 6px; }
+    .hp-cip { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    .hp-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; }
+    .hp-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
     .hp-baslik, .hp-satir { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
-    .hp-baslik { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: var(--text-secondary, #718096); text-transform: uppercase; letter-spacing: .3px; }
-    .hp-satir { border-bottom: 1px solid #f5f5f5; }
-    .hp-satir:hover { background: #f8fbff; }
+    .hp-baslik { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--text-secondary, var(--dm-soluk)); text-transform: uppercase; letter-spacing: .3px; }
+    .hp-satir { border-bottom: 1px solid var(--dm-cizgi-ince); }
+    @@media (max-width: 768px) { .hp-tablo { overflow-x: auto; } .hp-baslik, .hp-satir { min-width: 520px; } }
+    .hp-satir:hover { background: var(--dm-mat-acik); }
     .hp-satir:hover .hp-aksiyon { visibility: visible; }
 
-    .hp-chevron { flex: 0 0 22px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; color: #718096; }
-    .hp-chevron:hover { background: #edf2f7; }
+    .hp-chevron { flex: 0 0 22px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; color: var(--dm-soluk); }
+    .hp-chevron:hover { background: var(--dm-kagit-golge); }
     .hp-chevron.bos { cursor: default; visibility: hidden; }
 
     .hp-kod { flex: 0 0 170px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     .hp-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hp-aksiyon { flex: 0 0 118px; text-align: right; visibility: hidden; }
 
-    .hp-pasif .hp-kod, .hp-pasif .hp-ad { color: #a0aec0; text-decoration: line-through; }
+    .hp-pasif .hp-kod, .hp-pasif .hp-ad { color: var(--dm-soluk); text-decoration: line-through; }
     .hp-rozet { font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
-    .hp-rozet-ozel { background: #e6fffa; color: #234e52; }
-    .hp-rozet-pasif { background: #fff5f5; color: #742a2a; }
-    .hp-kilit { font-size: 13px; color: #cbd5e0; vertical-align: middle; margin-left: 4px; }
-    .hp-eslesme { background: #fffbe6; }
-    .hp-bos { padding: 24px; text-align: center; color: #718096; line-height: 1.6; }
-    .hp-bos b { color: #4a5568; }
-    .hp-hata b { color: #9b2c2c; }
+    .hp-rozet-ozel { background: var(--dm-iyi-acik); color: var(--dm-mat); }
+    .hp-rozet-pasif { background: var(--dm-hata-acik); color: var(--dm-hata); }
+    .hp-kilit { font-size: 13px; color: var(--dm-soluk); vertical-align: middle; margin-left: 4px; }
+    .hp-eslesme { background: var(--dm-uyari-acik); }
+    .hp-bos { padding: 24px; text-align: center; color: var(--dm-soluk); line-height: 1.6; }
+    .hp-bos b { color: var(--dm-soluk); }
+    .hp-hata b { color: var(--dm-hata); }
 </style>
 
-<h4 class="rz-mb-3">Hesap Planı</h4>
+<h4 class="rz-mb-3 mat-sayfa mat-ustu">Hesap Planı</h4>
 
-<div class="hp-arac">
+<div class="hp-arac mat-ustu">
     <RadzenTextBox Value="@_arama" @oninput="AramaDegisti" placeholder="Kod veya hesap adı ara" type="search"
-                   Style="width:280px" />
+                   Style="width:280px; max-width:100%" />
 
     <div class="hp-cip">
         @foreach (var f in Filtreler)

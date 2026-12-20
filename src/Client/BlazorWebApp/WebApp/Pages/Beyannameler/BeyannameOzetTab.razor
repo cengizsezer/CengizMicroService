@@ -24,31 +24,31 @@
 *@
 
 <style>
-    .by-matris { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
-    .by-matris th, .by-matris td { border: 1px solid #e2e8f0; padding: 6px 8px; }
-    .by-matris thead th { background: #f7fafc; font-weight: 600; text-align: center; vertical-align: bottom; }
+    .by-matris { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--dm-kagit); }
+    .by-matris th, .by-matris td { border: 1px solid var(--dm-cizgi); padding: 6px 8px; }
+    .by-matris thead th { background: var(--dm-kagit-golge); font-weight: 600; text-align: center; vertical-align: bottom; }
     .by-matris thead th.by-firma { text-align: left; min-width: 220px; }
-    .by-matris .by-kod { display: block; font-weight: 400; font-size: 11px; color: #718096; }
+    .by-matris .by-kod { display: block; font-weight: 400; font-size: 11px; color: var(--dm-soluk); }
     .by-matris td.by-firma { text-align: left; white-space: nowrap; }
-    .by-matris td.by-vkn { text-align: left; color: #718096; font-variant-numeric: tabular-nums; }
+    .by-matris td.by-vkn { text-align: left; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
     .by-matris td.by-hucre { text-align: center; cursor: pointer; }
-    .by-matris td.by-hucre:hover { outline: 2px solid #90cdf4; outline-offset: -2px; }
-    .by-matris tfoot td { background: #f7fafc; font-weight: 600; text-align: center; }
-    .by-matris td.by-toplam { text-align: center; font-weight: 600; background: #fafcff; }
+    .by-matris td.by-hucre:hover { outline: 2px solid var(--dm-bilgi-cizgi); outline-offset: -2px; }
+    .by-matris tfoot td { background: var(--dm-kagit-golge); font-weight: 600; text-align: center; }
+    .by-matris td.by-toplam { text-align: center; font-weight: 600; background: var(--dm-mat-acik); }
 
     /* Durum ayrımı hem RENK hem İŞARET taşır: yalnız renkle ayrılan bir tablo
        renk körü kullanıcıda okunmaz olur. */
-    .by-d-yok        { color: #cbd5e0; }
-    .by-d-hazir      { background: #fffaf0; color: #b7791f; }
-    .by-d-onay       { background: #ebf8ff; color: #2b6cb0; }
-    .by-d-odendi     { background: #f0fff4; color: #276749; }
+    .by-d-yok        { color: var(--dm-soluk); }
+    .by-d-hazir      { background: var(--dm-uyari-acik); color: var(--dm-uyari); }
+    .by-d-onay       { background: var(--dm-mat-acik); color: var(--dm-mat); }
+    .by-d-odendi     { background: var(--dm-iyi-acik); color: var(--dm-iyi); }
 
     .by-hucre-ic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .by-tutar { font-size: 11px; color: #718096; font-variant-numeric: tabular-nums; }
-    .by-matris tr.by-pasif td.by-firma { color: #718096; }
+    .by-tutar { font-size: 11px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
+    .by-matris tr.by-pasif td.by-firma { color: var(--dm-soluk); }
     .by-matris tr.by-eslesmeyen td.by-firma { font-style: italic; }
-    .by-etiket { font-size: 10.5px; border-radius: 8px; padding: 1px 6px; margin-left: 6px; background: #edf2f7; color: #4a5568; }
-    .by-etiket.by-uyari { background: #fffaf0; color: #b7791f; }
+    .by-etiket { font-size: 10.5px; border-radius: 8px; padding: 1px 6px; margin-left: 6px; background: var(--dm-kagit-golge); color: var(--dm-soluk); }
+    .by-etiket.by-uyari { background: var(--dm-uyari-acik); color: var(--dm-uyari); }
 </style>
 
 <RadzenStack Gap="1rem">
@@ -117,7 +117,7 @@
     }
     else
     {
-        <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem" Wrap="FlexWrap.Wrap">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem" Wrap="FlexWrap.Wrap" class="mat-ustu">
             <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
                 <b>@ozet.ToplamBeyanname</b> beyanname · toplam <b>@Para(ozet.ToplamTutar)</b>
             </RadzenText>
@@ -161,7 +161,7 @@
                     @foreach (var satir in ozet.Satirlar)
                     {
                         <tr class="@(satir.FirmaPasif ? "by-pasif" : satir.Eslesmeyen ? "by-eslesmeyen" : "")">
-                            <td style="text-align:center;color:#718096">@satir.Sira</td>
+                            <td style="text-align:center;color:var(--dm-soluk)">@satir.Sira</td>
                             <td class="by-firma">
                                 @satir.FirmaAdi
                                 @if (satir.FirmaPasif)

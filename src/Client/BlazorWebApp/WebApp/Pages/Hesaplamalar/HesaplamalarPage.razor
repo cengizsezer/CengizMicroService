@@ -23,22 +23,16 @@
 *@
 
 <style>
-    .hs-sekmeler { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-    .hs-sekme { display: inline-flex; align-items: center; gap: 6px;
-                border: 1px solid #e2e8f0; border-radius: 999px; padding: 5px 16px;
-                font-size: 13px; color: #4a5568; background: #fff; text-decoration: none; }
-    .hs-sekme:hover { background: #edf5ff; }
-    .hs-sekme.aktif { background: #2b6cb0; border-color: #2b6cb0; color: #fff; font-weight: 600; }
-    .hs-bos { padding: 26px; text-align: center; color: #a0aec0;
-              border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
+    .hs-bos { padding: 26px; text-align: center; color: var(--dm-soluk);
+              border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit); }
 </style>
 
 <PageTitle>@(Aktif?.Baslik ?? "Hesaplamalar")</PageTitle>
 
-<div class="hs-sekmeler">
+<div class="klasor-sekmeler">
     @foreach (var sekme in HesaplamaSekmesi.Hepsi)
     {
-        <a class="hs-sekme @(sekme == Aktif ? "aktif" : "")" href="@sekme.Yol">
+        <a class="klasor-sekme @(sekme == Aktif ? "aktif" : "")" href="@sekme.Yol">
             <RadzenIcon Icon="@sekme.Ikon" Style="font-size:16px" />
             @sekme.Baslik
         </a>

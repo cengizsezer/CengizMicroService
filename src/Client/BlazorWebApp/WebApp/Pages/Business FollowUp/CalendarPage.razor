@@ -221,9 +221,9 @@
         if ((args.View.Text == "Planner" || args.View.Text == "Timeline") && args.Start.Month == 12 && startMonth != Month.January)
             args.Attributes["style"] = "border-bottom: thick double var(--rz-base-600);";
 
-        if (args.Appointments.Count() > 4) args.Attributes["style"] = "background: #ffabab;";
-        else if (args.Appointments.Count() > 2) args.Attributes["style"] = "background: #ffc988;";
-        else if (args.Appointments.Count() > 0) args.Attributes["style"] = "background: #c3ffc3;";
+        if (args.Appointments.Count() > 4) args.Attributes["style"] = "background: var(--dm-hata-acik);";
+        else if (args.Appointments.Count() > 2) args.Attributes["style"] = "background: var(--dm-uyari-acik);";
+        else if (args.Appointments.Count() > 0) args.Attributes["style"] = "background: var(--dm-iyi-acik);";
     }
 
     async Task OnSlotSelect(SchedulerSlotSelectEventArgs args)

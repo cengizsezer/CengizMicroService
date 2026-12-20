@@ -33,63 +33,70 @@
 <style>
     .eo-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
     .eo-sayaclar { display: flex; flex-wrap: wrap; gap: 8px; }
-    .eo-sayac { border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 12px; background: #fafbfc; min-width: 92px; }
+    .eo-sayac { border: 1px solid var(--dm-cizgi); border-radius: 6px; padding: 5px 12px; background: var(--dm-kagit); min-width: 92px; }
     .eo-sayac .deger { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .eo-sayac .ad { font-size: 10px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .eo-sayac.iyi .deger { color: #276749; }
-    .eo-sayac.dikkat .deger { color: #975a16; }
-    .eo-sayac.kotu .deger { color: #9b2c2c; }
+    .eo-sayac .ad { font-size: 10px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .eo-sayac.iyi .deger { color: var(--dm-iyi); }
+    .eo-sayac.dikkat .deger { color: var(--dm-uyari); }
+    .eo-sayac.kotu .deger { color: var(--dm-hata); }
 
-    .eo-ipucu { font-size: 11px; color: #a0aec0; margin-bottom: 8px; }
-    .eo-ipucu kbd { background: #edf2f7; border-radius: 3px; padding: 0 4px; font-family: ui-monospace, Consolas, monospace; }
-    .eo-belirsizlik { font-size: 11px; color: #744210; background: #fffff0; border: 1px solid #faf089;
+    .eo-ipucu { font-size: 11px; color: var(--dm-mat-yazi); margin-bottom: 8px; }
+    .eo-ipucu kbd { color: var(--dm-murekkep); background: var(--dm-kagit-golge); border-radius: 3px; padding: 0 4px; font-family: ui-monospace, Consolas, monospace; }
+    .eo-belirsizlik { font-size: 11px; color: var(--dm-uyari); background: var(--dm-uyari-acik); border: 1px solid var(--dm-uyari-cizgi);
                       border-radius: 4px; padding: 2px 6px; margin-top: 4px; display: inline-block; }
-    .eo-belirsizlik code { font-family: ui-monospace, Consolas, monospace; }
-    .eo-aday kbd, .eo-oneri kbd { background: #edf2f7; color: #718096; border-radius: 3px; padding: 0 3px; margin-right: 4px;
+    .eo-belirsizlik code { color: inherit; font-family: ui-monospace, Consolas, monospace; }
+    .eo-aday kbd, .eo-oneri kbd { background: var(--dm-kagit-golge); color: var(--dm-soluk); border-radius: 3px; padding: 0 3px; margin-right: 4px;
                                   font-size: 9px; font-family: ui-monospace, Consolas, monospace; }
 
-    .eo-liste { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: visible; }
-    .eo-satir { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .eo-satir:hover { background: #f8fbff; }
-    .eo-satir.aktif { background: #f0f7ff; }
+    .eo-liste { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: visible; }
+    .eo-satir { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .eo-satir:hover { background: var(--dm-mat-acik); }
+    .eo-satir.aktif { background: var(--dm-mat-acik); }
 
-    .eo-tarih { flex: 0 0 88px; color: #4a5568; font-variant-numeric: tabular-nums; }
+    .eo-tarih { flex: 0 0 88px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
     .eo-tutar { flex: 0 0 120px; text-align: right; font-variant-numeric: tabular-nums; }
-    .eo-tutar.giren { color: #276749; }
-    .eo-tutar.cikan { color: #9b2c2c; }
+    .eo-tutar.giren { color: var(--dm-iyi); }
+    .eo-tutar.cikan { color: var(--dm-hata); }
     .eo-orta { flex: 1 1 auto; min-width: 0; }
     .eo-aciklama { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .eo-ham { font-size: 11px; color: #a0aec0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .eo-ham { font-size: 11px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .eo-kod { flex: 0 0 330px; position: relative; }
     .eo-aksiyon { flex: 0 0 120px; text-align: right; }
 
-    .eo-inp { width: 150px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 5px 8px; font-size: 13px;
+    .eo-inp { width: 150px; border: 1px solid var(--dm-cizgi); border-radius: 4px; padding: 5px 8px; font-size: 13px;
               font-family: ui-monospace, Consolas, monospace; }
-    .eo-inp:focus { outline: 2px solid #90cdf4; border-color: #90cdf4; }
-    .eo-hesapadi { font-size: 12px; color: #2c5282; margin-left: 8px; }
+    .eo-inp:focus { outline: 2px solid var(--dm-bilgi-cizgi); border-color: var(--dm-bilgi-cizgi); }
+    .eo-hesapadi { font-size: 12px; color: var(--dm-mat); margin-left: 8px; }
 
-    .eo-etiket { font-size: 10px; padding: 1px 7px; border-radius: 10px; background: #edf2f7; color: #4a5568; margin-left: 6px; }
-    .eo-etiket.cozulemedi { background: #fff5f5; color: #9b2c2c; }
+    .eo-etiket { font-size: 10px; padding: 1px 7px; border-radius: 10px; background: var(--dm-kagit-golge); color: var(--dm-soluk); margin-left: 6px; }
+    .eo-etiket.cozulemedi { background: var(--dm-hata-acik); color: var(--dm-hata); }
     /* Kategori etiketi: mekanizma etiketinden ayrılsın diye soğuk tonda ve kenarlıklı. */
-    .eo-etiket.kategori { background: #fff; color: #2c5282; border: 1px solid #bee3f8; }
-    .eo-skor { font-size: 10px; color: #718096; margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .eo-etiket.kategori { background: var(--dm-kagit); color: var(--dm-mat); border: 1px solid var(--dm-bilgi-cizgi); }
+    .eo-skor { font-size: 10px; color: var(--dm-soluk); margin-left: 4px; font-variant-numeric: tabular-nums; }
 
-    .eo-yonlendir { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11px; color: #4a5568; }
+    .eo-yonlendir { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11px; color: var(--dm-soluk); }
     .eo-yonlendir input { margin: 0; }
 
     .eo-adaylar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
-    .eo-aday { font-size: 11px; border: 1px solid #cbd5e0; border-radius: 10px; padding: 2px 9px; background: #fff; cursor: pointer; }
-    .eo-aday:hover { background: #ebf8ff; border-color: #90cdf4; }
+    .eo-aday { font-size: 11px; border: 1px solid var(--dm-cizgi); border-radius: 10px; padding: 2px 9px; background: var(--dm-kagit); cursor: pointer; }
+    .eo-aday:hover { background: var(--dm-mat-acik); border-color: var(--dm-bilgi-cizgi); }
 
     .eo-oneriler { position: absolute; z-index: 20; top: 34px; left: 0; width: 320px; max-height: 220px; overflow-y: auto;
-                   background: #fff; border: 1px solid #cbd5e0; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.10); }
+                   background: var(--dm-kagit); border: 1px solid var(--dm-cizgi); border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.10); }
     .eo-oneri { padding: 4px 9px; font-size: 12px; cursor: pointer; display: flex; gap: 8px; }
-    .eo-oneri:hover { background: #ebf8ff; }
+    .eo-oneri:hover { background: var(--dm-mat-acik); }
     .eo-oneri .k { font-family: ui-monospace, Consolas, monospace; flex: 0 0 90px; }
-    .eo-oneri .a { color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .eo-oneri .a { color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .eo-bos { padding: 30px; text-align: center; color: #a0aec0; }
-    .eo-cozulmus { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    /* Dar ekranda taşan koyu yazı mata düşmesin: liste kendi içinde kayar. */
+    @@media (max-width: 768px) {
+        .eo-ust { flex-wrap: wrap; }
+        .eo-liste { overflow-x: auto; }
+        .eo-satir, .eo-cozulmus { min-width: 760px; }
+    }
+
+    .eo-bos { padding: 30px; text-align: center; color: var(--dm-soluk); }
+    .eo-cozulmus { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
 </style>
 
 @* Firma adı burada da sürekli görünür: onaylar doğrudan o firmanın kayıtlarına yazılır. *@
@@ -102,14 +109,14 @@
 else
 {
     <div class="eo-ust">
-        <div>
+        <div class="mat-ustu">
             <h4 style="margin:0">@_yukleme.DosyaAdi</h4>
             @*
                 Firma adı başlıkta: onaylanan her satır bu firmanın muhasebesine yazılıyor
                 ve ekranda başka bir firma göstergesi kalmadı.
             *@
-            <div style="font-size:12px; color:#718096">
-                <b style="color:#2b6cb0">@_yukleme.FirmaAdi</b> · @_yukleme.BankaAdi ·
+            <div style="font-size:12px; color:var(--dm-mat-yazi)">
+                <b style="color:var(--dm-kagit)">@_yukleme.FirmaAdi</b> · @_yukleme.BankaAdi ·
                 <a href="/banka-otomasyon/aktar">Aktar'a dön</a>
             </div>
         </div>
@@ -123,7 +130,7 @@ else
         </div>
     </div>
 
-    <div style="display:flex; gap:6px; margin-bottom:10px">
+    <div class="mat-ustu" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px">
         <RadzenButton Text="@($"Onay bekleyenler ({Bekleyenler.Count})")" Size="ButtonSize.Small"
                       ButtonStyle="@(_cozulmusSekme ? ButtonStyle.Light : ButtonStyle.Primary)"
                       Click="@(async () => { _cozulmusSekme = false; await IlkSatiraOdaklanAsync(); })" />
@@ -327,7 +334,7 @@ else
                             <span class="eo-etiket kategori">@satir.IslemKategorisiAdi</span>
                         }
                     </span>
-                    <span style="flex:0 0 120px; color:#718096; font-size:12px">@BankaEkstreEtiket.Durum(satir.Durum)</span>
+                    <span style="flex:0 0 120px; color:var(--dm-soluk); font-size:12px">@BankaEkstreEtiket.Durum(satir.Durum)</span>
                 </div>
             }
         </div>

@@ -12,7 +12,7 @@
 @inject NotificationService Notif
 @inject DialogService Dialog
 
-<RadzenCard class="rz-p-3">
+<RadzenCard class="rz-p-3 mat-sayfa">
 
     <div class="rz-display-flex rz-align-items-center rz-mb-3" style="justify-content:space-between; gap:1rem; flex-wrap:wrap;">
         <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">Banka Takibi</RadzenText>
@@ -42,10 +42,10 @@
 
     @* Açıklama / lejant *@
     <div class="rz-display-flex rz-align-items-center rz-mb-3" style="gap:1.25rem; flex-wrap:wrap; font-size:0.8rem;">
-        <span><span class="bt-legend" style="background:#DCFCE7; border-color:#16A34A;"></span> İşlendi</span>
-        <span><span class="bt-legend" style="background:#FEE2E2; border-color:#DC2626;"></span> Atlandı</span>
-        <span><span class="bt-legend" style="background:#FEF9C3; border-color:#CA8A04;"></span> Bekliyor</span>
-        <span><span class="bt-legend" style="background:#F1F5F9; border-color:#CBD5E1;"></span> Hafta sonu / kapalı</span>
+        <span><span class="bt-legend" style="background:var(--dm-iyi-acik); border-color:var(--dm-iyi);"></span> İşlendi</span>
+        <span><span class="bt-legend" style="background:var(--dm-hata-acik); border-color:var(--dm-hata);"></span> Atlandı</span>
+        <span><span class="bt-legend" style="background:var(--dm-uyari-acik); border-color:var(--dm-uyari);"></span> Bekliyor</span>
+        <span><span class="bt-legend" style="background:var(--dm-kagit-golge); border-color:var(--dm-cizgi);"></span> Hafta sonu / kapalı</span>
         <span class="rz-text-muted">Bir günün üstüne tıklayarak işlendi/işlenmedi olarak işaretleyebilirsiniz.</span>
     </div>
 
@@ -118,8 +118,8 @@
 
                             var altGruplar = new[]
                             {
-                                new { Baslik = "Banka hesapları", Renk = "#3b82f6", Liste = bankalar },
-                                new { Baslik = "Kredi kartları", Renk = "#EC4899", Liste = kartlar }
+                                new { Baslik = "Banka hesapları", Renk = "var(--dm-mat)", Liste = bankalar },
+                                new { Baslik = "Kredi kartları", Renk = "var(--dm-kraft)", Liste = kartlar }
                             };
 
                             foreach (var ag in altGruplar)
@@ -137,7 +137,7 @@
                                     <tr>
                                         <td class="bt-sticky bt-rowlabel" title="@h.Ad">
                                             <RadzenBadge BadgeStyle="BadgeStyle.Info"
-                                                         Style="@(h.Tip == HesapTip.Banka ? "" : "background-color:#EC4899;")"
+                                                         Style="@(h.Tip == HesapTip.Banka ? "" : "background-color:var(--dm-kraft); color:var(--dm-kraft-yazi);")"
                                                          Text="@(h.Tip == HesapTip.Banka ? "B" : "KK")" class="rz-mr-1" />
                                             @h.Ad
                                             <span class="bt-not-ikon" title="Notlar (ay)"
@@ -180,9 +180,9 @@
                                             </td>
                                         }
                                         <td style="text-align:center; white-space:nowrap;">
-                                            <span style="color:#16A34A; font-weight:600;">@IslenenSayi(h)</span>
+                                            <span style="color:var(--dm-iyi); font-weight:600;">@IslenenSayi(h)</span>
                                             <span class="rz-text-muted"> / </span>
-                                            <span style="color:#DC2626; font-weight:600;">@AtlananSayi(h)</span>
+                                            <span style="color:var(--dm-hata); font-weight:600;">@AtlananSayi(h)</span>
                                         </td>
                                     </tr>
                                 }
@@ -199,42 +199,42 @@
 <style>
     .bt-legend { display:inline-block; width:14px; height:14px; border-radius:3px; border:1px solid; vertical-align:middle; margin-right:0.25rem; }
     .bt-grid { border-collapse:separate; border-spacing:0; font-size:0.8rem; }
-    .bt-grid th, .bt-grid td { border-bottom:1px solid var(--rz-base-200, #e2e8f0); border-right:1px solid var(--rz-base-200, #e2e8f0); }
-    .bt-head { background:var(--rz-base-100, #f1f5f9); padding:0.4rem 0.6rem; font-weight:600; white-space:nowrap; position:sticky; top:0; z-index:2; }
-    .bt-dayhead { background:var(--rz-base-100, #f1f5f9); padding:0.25rem 0; min-width:30px; text-align:center; position:sticky; top:0; z-index:2; }
-    .bt-dayname { font-size:0.65rem; color:var(--rz-text-secondary-color, #64748b); }
-    .bt-weekend-head { background:#e9eef5; }
-    .bt-today-head { box-shadow: inset 0 -3px 0 var(--rz-primary, #3b82f6); }
-    .bt-rowlabel { padding:0.35rem 0.6rem; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:#fff; }
+    .bt-grid th, .bt-grid td { border-bottom:1px solid var(--rz-base-200, var(--dm-cizgi)); border-right:1px solid var(--rz-base-200, var(--dm-cizgi)); }
+    .bt-head { background:var(--rz-base-100, var(--dm-kagit-golge)); padding:0.4rem 0.6rem; font-weight:600; white-space:nowrap; position:sticky; top:0; z-index:2; }
+    .bt-dayhead { background:var(--rz-base-100, var(--dm-kagit-golge)); padding:0.25rem 0; min-width:30px; text-align:center; position:sticky; top:0; z-index:2; }
+    .bt-dayname { font-size:0.65rem; color:var(--rz-text-secondary-color, var(--dm-soluk)); }
+    .bt-weekend-head { background:var(--dm-kagit-golge); }
+    .bt-today-head { box-shadow: inset 0 -3px 0 var(--rz-primary, var(--dm-mat)); }
+    .bt-rowlabel { padding:0.35rem 0.6rem; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:var(--dm-kagit); }
     .bt-sticky { position:sticky; left:0; z-index:1; }
     /* Firma grup başlık bandı */
     .bt-firma-band { cursor:pointer; }
-    .bt-firma-band td { background:var(--rz-base-200, #e2e8f0); padding:0.5rem 0.75rem; border-top:2px solid var(--rz-base-300, #cbd5e1); }
-    .bt-firma-band:hover td { background:var(--rz-base-300, #cbd5e1); }
+    .bt-firma-band td { background:var(--rz-base-200, var(--dm-kagit-golge)); padding:0.5rem 0.75rem; border-top:2px solid var(--rz-base-300, var(--dm-cizgi)); }
+    .bt-firma-band:hover td { background:var(--rz-base-300, var(--dm-kagit-golge)); }
     .bt-firma-band-inner { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
     .bt-firma-ad { display:flex; align-items:center; gap:0.4rem; }
-    .bt-firma-ozet { font-size:0.8rem; color:var(--rz-text-secondary-color, #64748b); white-space:nowrap; }
+    .bt-firma-ozet { font-size:0.8rem; color:var(--rz-text-secondary-color, var(--dm-soluk)); white-space:nowrap; }
     /* Tip alt başlığı */
-    .bt-tip-band td { background:#f8fafc; padding:0.3rem 0.75rem; font-size:0.78rem; font-weight:600; color:var(--rz-text-secondary-color, #64748b); }
+    .bt-tip-band td { background:var(--dm-kagit-golge); padding:0.3rem 0.75rem; font-size:0.78rem; font-weight:600; color:var(--rz-text-secondary-color, var(--dm-soluk)); }
     .bt-tip-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:0.4rem; vertical-align:middle; }
     /* Firmalar arası ayraç */
     .bt-spacer td { background:transparent; border:none; height:14px; }
     .bt-cell { position:relative; width:30px; min-width:30px; height:30px; text-align:center; cursor:pointer; user-select:none; transition: background 0.2s ease; }
-    .bt-not-dot { position:absolute; top:2px; right:2px; width:6px; height:6px; border-radius:50%; background:#1D4ED8; pointer-events:none; }
-    .bt-not-ikon { display:inline-flex; align-items:center; gap:0.1rem; margin-left:0.35rem; cursor:pointer; color:var(--rz-primary, #3b82f6); vertical-align:middle; }
-    .bt-not-ikon:hover { color:var(--rz-primary-dark, #2563eb); }
-    .bt-not-sayac { font-size:0.65rem; font-weight:700; background:var(--rz-primary, #3b82f6); color:#fff; border-radius:8px; padding:0 0.3rem; line-height:1.2; }
-    .bt-cell:hover { outline:2px solid var(--rz-primary, #3b82f6); outline-offset:-2px; }
+    .bt-not-dot { position:absolute; top:2px; right:2px; width:6px; height:6px; border-radius:50%; background:var(--dm-mat-koyu); pointer-events:none; }
+    .bt-not-ikon { display:inline-flex; align-items:center; gap:0.1rem; margin-left:0.35rem; cursor:pointer; color:var(--rz-primary, var(--dm-mat)); vertical-align:middle; }
+    .bt-not-ikon:hover { color:var(--rz-primary-dark, var(--dm-mat)); }
+    .bt-not-sayac { font-size:0.65rem; font-weight:700; background:var(--rz-primary, var(--dm-mat-koyu)); color:var(--dm-kagit); border-radius:8px; padding:0 0.3rem; line-height:1.2; }
+    .bt-cell:hover { outline:2px solid var(--rz-primary, var(--dm-mat)); outline-offset:-2px; }
     .bt-future { cursor:default; }
     .bt-future:hover { outline:none; }
-    .bt-d-islendi { background:#DCFCE7; color:#16A34A; font-weight:700; }
-    .bt-d-atlandi { background:#FEE2E2; color:#DC2626; font-weight:600; }
-    .bt-d-bekliyor { background:#FEF9C3; color:#CA8A04; }
-    .bt-d-haftasonu { background:#F1F5F9; color:#94a3b8; }
-    .bt-d-kapali { background:#F8FAFC; color:#94a3b8; }
-    .bt-d-gelecek { background:#fff; color:#cbd5e1; }
-    .bt-today { box-shadow: inset 0 0 0 2px var(--rz-primary, #3b82f6); }
-    .bt-spin { color:#64748b; }
+    .bt-d-islendi { background:var(--dm-iyi-acik); color:var(--dm-iyi); font-weight:700; }
+    .bt-d-atlandi { background:var(--dm-hata-acik); color:var(--dm-hata); font-weight:600; }
+    .bt-d-bekliyor { background:var(--dm-uyari-acik); color:var(--dm-uyari); }
+    .bt-d-haftasonu { background:var(--dm-kagit-golge); color:var(--dm-soluk); }
+    .bt-d-kapali { background:var(--dm-kagit-golge); color:var(--dm-soluk); }
+    .bt-d-gelecek { background:var(--dm-kagit); color:var(--dm-soluk); }
+    .bt-today { box-shadow: inset 0 0 0 2px var(--rz-primary, var(--dm-mat)); }
+    .bt-spin { color:var(--dm-soluk); }
 </style>
 
 @code {

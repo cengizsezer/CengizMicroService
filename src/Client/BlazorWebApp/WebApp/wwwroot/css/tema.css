@@ -47,6 +47,7 @@
     /* İkincil düğme (Vazgeç, İptal): dolgusuz, çerçeveli, koyu yazı. Ana düğmeyle aynı görünmez. */
     --dm-ikincil-cerceve: #8F8879;
     --dm-ikincil-ustunde: rgba(30,29,26,.07);
+    --dm-ikincil-yazi: var(--dm-murekkep);
 }
 
 /*
@@ -55,6 +56,25 @@
    :root'ta hesaplar ve pencere/açılır listeleri kabuğun dışında çizer; ikisi de .app-shell'e yazılan değeri görmezdi.
 */
 :root:has(.app-shell) {
+    /* Açık bordro sayfasıyla PAYLAŞILAN bileşenler (BordroHesaplamasi, HonorariumComparisonDialog) bunları
+       var(--kabuk-x, #eski) diye okur: yalnız ana kabukta tanımlı, açık sayfada eski renk geçerli kalır. */
+    --kabuk-bilgi-cizgi: var(--dm-bilgi-cizgi);
+    --kabuk-cizgi: var(--dm-cizgi);
+    --kabuk-cizgi-ince: var(--dm-cizgi-ince);
+    --kabuk-hata: var(--dm-hata);
+    --kabuk-hata-acik: var(--dm-hata-acik);
+    --kabuk-hata-cizgi: var(--dm-hata-cizgi);
+    --kabuk-iyi: var(--dm-iyi);
+    --kabuk-kagit: var(--dm-kagit);
+    --kabuk-kagit-golge: var(--dm-kagit-golge);
+    --kabuk-mat: var(--dm-mat);
+    --kabuk-mat-acik: var(--dm-mat-acik);
+    --kabuk-mat-koyu: var(--dm-mat-koyu);
+    --kabuk-murekkep: var(--dm-murekkep);
+    --kabuk-soluk: var(--dm-soluk);
+    --kabuk-uyari: var(--dm-uyari);
+    --kabuk-uyari-acik: var(--dm-uyari-acik);
+    --kabuk-uyari-cizgi: var(--dm-uyari-cizgi);
     --dm-baglanti: var(--dm-mat);   /* app.css'teki genel bağlantı rengi; diğer kabuklarda tanımsız = eski mavi */
 
     --rz-base-background-color: var(--dm-kagit);
@@ -122,6 +142,16 @@
     --rz-danger-darker: #751611;
     --rz-on-danger-lighter: #921D17;
 
+    /* Sekmeler: aktif kâğıt + koyu yazı, pasif kraft (biçimi aşağıda). */
+    --rz-tabs-tab-background-color: var(--dm-kraft);
+    --rz-tabs-tab-color: var(--dm-kraft-yazi);
+    --rz-tabs-tab-selected-background-color: var(--dm-kagit);
+    --rz-tabs-tab-selected-color: var(--dm-murekkep);
+    --rz-tabs-tab-hover-background-color: #D6BA8D;
+    --rz-tabs-tab-hover-color: var(--dm-kraft-yazi);
+    --rz-tabs-tab-focus-background-color: #D6BA8D;
+    --rz-tabs-tab-focus-color: var(--dm-kraft-yazi);
+
     --rz-grid-filter-color: var(--dm-soluk);
     --rz-chart-axis-label-color: var(--dm-soluk);
     --rz-layout-background-color: var(--dm-mat);
@@ -172,6 +202,56 @@
     --rz-success-lighter: var(--dm-iyi-acik);
 }
 
+/* Saydam çizilen çerçeveli Radzen kartı matın üstünde kâğıt olur. */
+.app-kagit:has(.mat-sayfa) .rz-card.rz-variant-outlined { background-color: var(--dm-kagit); }
+.app-kagit:has(.mat-sayfa) .rz-progressbar-circular-value { stroke: var(--dm-kraft); }
+
+/* Dar ekranda karttan taşan koyu yazı mata düşmesin: kart kendi içinde kayar. */
+@media (max-width: 768px) { .app-kagit:has(.mat-sayfa) :is(.rz-card, .ys-kart) { overflow-x: auto; } }
+
+/* Kartsız, doğrudan matın üstünde duran parça (sayfa başlığı, araç satırı): yazı açık, ana düğme kraft, ikincil açık çerçeveli. */
+.mat-ustu {
+    --dm-ikincil-cerceve: var(--dm-mat-yazi);
+    --dm-ikincil-ustunde: rgba(255,255,255,.12);
+    --dm-ikincil-yazi: var(--dm-kagit);
+    --rz-text-color: var(--dm-kagit);
+    color: var(--dm-kagit);
+}
+.mat-ustu [class*="rz-text-"] { color: inherit; }
+.mat-ustu a:not(.rz-button, .bo-sekme) { color: var(--dm-kagit); text-decoration: underline; }
+.mat-ustu .rz-label { color: inherit; }
+.mat-ustu > .rzi, .mat-ustu .rz-stack > .rzi { color: var(--dm-kraft) !important; }
+.mat-ustu.mat-ustu .ck-dugme { color: var(--dm-kagit); }
+.mat-ustu.mat-ustu .ck-dugme:disabled { opacity: 1; color: var(--dm-mat-yazi); border-style: dashed; }
+.mat-ustu.mat-ustu .ck-dugme-ana, .mat-ustu.mat-ustu .ck-dugme-ana:hover:not(:disabled) { background: var(--dm-kraft); border-color: var(--dm-kraft); color: var(--dm-kraft-yazi); }
+.mat-ustu .rz-color-secondary { color: var(--dm-mat-yazi) !important; }
+.mat-ustu .rz-button.rz-primary:not(.rz-variant-outlined, .rz-variant-text) { background-color: var(--dm-kraft); color: var(--dm-kraft-yazi); }
+
+/* Radzen sekmeleri: klasör sekmesi biçimi. Matın üstünde panelin kendi zemini yoktur, kartlar içindedir. */
+:where(:root:has(.app-shell)) .rz-tabview.rz-tabview-top > .rz-tabview-nav { flex-wrap: wrap; gap: 4px; border-bottom: 3px solid var(--dm-kraft); }
+:where(:root:has(.app-shell)) .rz-tabview.rz-tabview-top > .rz-tabview-nav > li { border-radius: 8px 8px 0 0; border-bottom: 0 !important; }
+:where(:root:has(.app-shell)) .rz-tabview.rz-tabview-top > .rz-tabview-nav > .rz-tabview-selected { box-shadow: inset 0 0 0 1px var(--dm-kraft); }
+.mat-sayfa .rz-tabview.rz-tabview-top > .rz-tabview-nav { border-bottom-color: var(--dm-kagit); }
+.mat-sayfa .rz-tabview.rz-tabview-top > .rz-tabview-nav > .rz-tabview-selected { box-shadow: none; }
+.mat-sayfa .rz-tabview > .rz-tabview-panels > .rz-tabview-panel { padding: 1rem 0 0; }
+
+/* Sayfa içi sekme şeridi (bağlantı ya da düğme): Radzen sekmesiyle aynı klasör biçimi. */
+.klasor-sekmeler { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; border-bottom: 3px solid var(--dm-kraft); }
+.klasor-sekme { max-width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 0; border-radius: 8px 8px 0 0;
+    background: var(--dm-kraft); color: var(--dm-kraft-yazi); font-size: 13px; text-decoration: none; cursor: pointer; }
+.klasor-sekme:not(.aktif):hover { box-shadow: inset 0 0 0 1px var(--dm-kagit); color: var(--dm-kraft-yazi); }
+.klasor-sekme.aktif { background: var(--dm-kagit); color: var(--dm-murekkep); font-weight: 600; box-shadow: inset 0 0 0 1px var(--dm-kraft); }
+.app-kagit:has(.mat-sayfa) .klasor-sekmeler { border-bottom-color: var(--dm-kagit); }
+.app-kagit:has(.mat-sayfa) .klasor-sekme.aktif { box-shadow: none; }
+
+:where(:root:has(.app-shell)) code { color: var(--dm-vurgu-koyu); }
+
+/* Shade.Light uyarıları: koyu zeminde içteki renkli yazı ve düğmeler okunmuyordu; açık zemin + koyu ton. */
+:root:has(.app-shell) .rz-alert.rz-shade-light.rz-warning { --rz-alert-background-color: var(--dm-uyari-acik); --rz-alert-color: var(--dm-uyari); --rz-alert-title-color: var(--dm-uyari); --rz-alert-icon-color: var(--dm-uyari); }
+:root:has(.app-shell) .rz-alert.rz-shade-light.rz-info { --rz-alert-background-color: var(--dm-bilgi-acik); --rz-alert-color: var(--dm-bilgi); --rz-alert-title-color: var(--dm-bilgi); --rz-alert-icon-color: var(--dm-bilgi); }
+:root:has(.app-shell) .rz-alert.rz-shade-light.rz-success { --rz-alert-background-color: var(--dm-iyi-acik); --rz-alert-color: var(--dm-iyi); --rz-alert-title-color: var(--dm-iyi); --rz-alert-icon-color: var(--dm-iyi); }
+:root:has(.app-shell) .rz-alert.rz-shade-light.rz-danger { --rz-alert-background-color: var(--dm-hata-acik); --rz-alert-color: var(--dm-hata); --rz-alert-title-color: var(--dm-hata); --rz-alert-icon-color: var(--dm-hata); }
+
 /* Üst bantta kraft düğme: koyu mat üstünde seçilsin. */
 .app-header .firma-btn.rz-button,
 .app-header .firma-btn.rz-button:not(:disabled):hover,
@@ -187,14 +267,18 @@
    Yeni pencerede Vazgeç/İptal'e ButtonStyle.Light ver; stil verilmezse Radzen onu ana düğme gibi boyar.
 */
 :where(:root:has(.app-shell)) .rz-button.rz-light:not(.rz-variant-text),
+:where(:root:has(.app-shell)) .rz-button.rz-secondary:not(.rz-variant-text),
 :where(:root:has(.app-shell)) .rz-dialog-confirm-buttons .rz-button:not(.rz-primary) {
     background-color: transparent;
-    color: var(--dm-murekkep);
+    color: var(--dm-ikincil-yazi);
     box-shadow: inset 0 0 0 1px var(--dm-ikincil-cerceve);
 }
 :where(:root:has(.app-shell)) .rz-button.rz-light:not(.rz-variant-text, :disabled, .rz-state-disabled):is(:hover, :focus),
+:where(:root:has(.app-shell)) .rz-button.rz-secondary:not(.rz-variant-text, :disabled, .rz-state-disabled):is(:hover, :focus),
 :where(:root:has(.app-shell)) .rz-dialog-confirm-buttons .rz-button:not(.rz-primary, :disabled):is(:hover, :focus) {
     background-color: var(--dm-ikincil-ustunde);
-    box-shadow: inset 0 0 0 1px var(--dm-murekkep);
+    box-shadow: inset 0 0 0 1px var(--dm-ikincil-yazi);
 }
+/* Çerçeveli açık düğme: Radzen yazıyı zemin rengiyle boyuyordu, kâğıtta kayboluyordu. */
+:root:has(.app-shell) .rz-button.rz-light.rz-variant-outlined { color: var(--dm-ikincil-yazi); }
 :where(:root:has(.app-shell)) .rz-button.rz-light.rz-variant-text { color: var(--dm-soluk); }

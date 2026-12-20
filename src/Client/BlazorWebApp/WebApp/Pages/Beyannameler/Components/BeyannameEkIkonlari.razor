@@ -17,7 +17,7 @@
         var var = Ekler?.Any(e => e.Tur == tur) == true;
         <RadzenIcon Icon="picture_as_pdf"
                     title="@($"{Ad(tur)}: {(var ? "belge var" : "belge yok")}")"
-                    Style="@($"font-size:15px; color:{(var ? "#c53030" : "#e2e8f0")}")" />
+                    Style="@($"font-size:15px; color:{(var ? "var(--dm-hata)" : "var(--dm-ikincil-cerceve)")}")" />
     }
 </span>
 

@@ -21,34 +21,34 @@
 <style>
     .ud-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .ud-kaydir { overflow-x: auto; }
-    .ud-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; min-width: 900px; }
-    .ud-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .ud-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .ud-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; min-width: 900px; }
+    .ud-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .ud-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .ud-satir:not(.ud-head):hover { background: #f8fbff; }
+    .ud-satir:not(.ud-head):hover { background: var(--dm-mat-acik); }
     .ud-parser { flex: 0 0 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ud-desen { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
                 font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-    .ud-aciklama { flex: 0 0 300px; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ud-aciklama { flex: 0 0 300px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ud-sira { flex: 0 0 50px; text-align: right; }
     .ud-durum { flex: 0 0 55px; }
     .ud-aksiyon { flex: 0 0 80px; text-align: right; }
-    .ud-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .ud-pasif .ud-desen, .ud-pasif .ud-aciklama { color: #a0aec0; text-decoration: line-through; }
-    .ud-rozet { display: inline-block; padding: 0 5px; border-radius: 3px; background: #fffaf0; color: #975a16;
+    .ud-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .ud-pasif .ud-desen, .ud-pasif .ud-aciklama { color: var(--dm-soluk); text-decoration: line-through; }
+    .ud-rozet { display: inline-block; padding: 0 5px; border-radius: 3px; background: var(--dm-uyari-acik); color: var(--dm-uyari);
                 font-size: 10px; text-transform: uppercase; letter-spacing: .3px; vertical-align: middle; }
     .ud-alan { display: flex; flex-direction: column; gap: 3px; }
-    .ud-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .ud-ipucu { font-size: 11px; color: #a0aec0; }
+    .ud-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .ud-ipucu { font-size: 11px; color: var(--dm-soluk); }
     .ud-onay { display: flex; gap: 6px; align-items: center; }
-    .ud-onay label { font-size: 12px; color: #4a5568; text-transform: none; letter-spacing: 0; }
-    .ud-deneme { margin-top: 14px; padding: 12px; border: 1px dashed #cbd5e0; border-radius: 6px; background: #fbfdff; }
+    .ud-onay label { font-size: 12px; color: var(--dm-soluk); text-transform: none; letter-spacing: 0; }
+    .ud-deneme { margin-top: 14px; padding: 12px; border: 1px dashed var(--dm-cizgi); border-radius: 6px; background: var(--dm-mat-acik); }
     .ud-sonuc { margin-top: 10px; font-size: 12px; }
     .ud-sonuc div { margin-bottom: 3px; }
-    .ud-sonuc .yakalama { font-family: ui-monospace, Consolas, monospace; background: #edf2f7; padding: 1px 5px; border-radius: 3px; }
-    .ud-hata { color: #c53030; }
-    .ud-iyi { color: #276749; }
-    .ud-not { color: #975a16; }
+    .ud-sonuc .yakalama { font-family: ui-monospace, Consolas, monospace; background: var(--dm-kagit-golge); padding: 1px 5px; border-radius: 3px; }
+    .ud-hata { color: var(--dm-hata); }
+    .ud-iyi { color: var(--dm-iyi); }
+    .ud-not { color: var(--dm-uyari); }
 </style>
 
 <div class="ud-arac">
@@ -57,7 +57,7 @@
                   Click="@(() => FormAc(null))" />
 </div>
 
-<div style="font-size:12px; color:#718096; margin-bottom:10px">
+<div style="font-size:12px; color:var(--dm-soluk); margin-bottom:10px">
     Ham açıklamadan karşı tarafın unvanını çıkarır. Sıra küçükten büyüğe denenir,
     <b>ilk yakalayan kazanır</b>; en çok satır yakalayan desen önce gelmeli. Desenler
     büyük/küçük harf <b>duyarlı</b> çalışır — <code>[A-ZÇĞİÖŞÜ]</code> gibi sınıflar buna dayanıyor.
@@ -109,7 +109,7 @@
 
 @if (_form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">@(_duzenlenenId is null ? "Yeni desen" : "Deseni düzenle")</h6>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px">
@@ -152,7 +152,7 @@
         </div>
 
         <div class="ud-deneme">
-            <div style="font-size:12px; color:#4a5568; margin-bottom:6px">
+            <div style="font-size:12px; color:var(--dm-soluk); margin-bottom:6px">
                 <b>Deneme</b> — bir ekstre açıklaması yapıştırın, desenin ne yakaladığını görün.
                 Kaydetmeye gerek yok.
             </div>

@@ -18,21 +18,21 @@
 
 <style>
     .vk-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .vk-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; }
-    .vk-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .vk-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .vk-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
+    .vk-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .vk-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .vk-satir:not(.vk-head):hover { background: #f8fbff; }
+    .vk-satir:not(.vk-head):hover { background: var(--dm-mat-acik); }
     .vk-kod { flex: 0 0 90px; font-family: ui-monospace, Consolas, monospace; }
     .vk-kelime { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vk-hesap { flex: 0 0 120px; font-family: ui-monospace, Consolas, monospace; }
-    .vk-ad { flex: 0 0 240px; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vk-ad { flex: 0 0 240px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vk-aksiyon { flex: 0 0 80px; text-align: right; }
-    .vk-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .vk-pasif .vk-kod, .vk-pasif .vk-kelime, .vk-pasif .vk-hesap { color: #a0aec0; text-decoration: line-through; }
+    .vk-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .vk-pasif .vk-kod, .vk-pasif .vk-kelime, .vk-pasif .vk-hesap { color: var(--dm-soluk); text-decoration: line-through; }
     .vk-alan { display: flex; flex-direction: column; gap: 3px; }
-    .vk-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .vk-ipucu { font-size: 11px; color: #a0aec0; }
+    .vk-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .vk-ipucu { font-size: 11px; color: var(--dm-soluk); }
 </style>
 
 <div class="vk-arac">
@@ -41,7 +41,7 @@
                   Click="@(() => FormAc(null))" />
 </div>
 
-<div style="font-size:12px; color:#718096; margin-bottom:10px">
+<div style="font-size:12px; color:var(--dm-soluk); margin-bottom:10px">
     Vergi tahsilatı satırlarında karşı hesabı belirler. Ayrıca metinde plaka geçiyorsa
     (<code>Plaka:34MRP081</code>) o plakayı adında taşıyan hesaplar da aday olur; plaka tek
     başına karar vermez, adayları daraltır.
@@ -80,7 +80,7 @@
 
 @if (_form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">@(_duzenlenenId is null ? "Yeni eşleme" : "Eşlemeyi düzenle")</h6>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px">
@@ -127,7 +127,7 @@
                 <label>Durum</label>
                 <div style="display:flex; gap:6px; align-items:center">
                     <RadzenCheckBox TValue="bool" @bind-Value="_form.Aktif" Name="vkAktif" />
-                    <label for="vkAktif" style="font-size:12px; color:#4a5568; text-transform:none">Aktif</label>
+                    <label for="vkAktif" style="font-size:12px; color:var(--dm-soluk); text-transform:none">Aktif</label>
                 </div>
             </div>
         </div>

@@ -11,7 +11,7 @@ body {
 
 .payroll-page {
     height: 100vh;
-    background: #f3f3f3;
+    background: var(--kabuk-kagit-golge, #f3f3f3);
     padding: 8px 0;
     display: flex;
     overflow: hidden;
@@ -24,7 +24,7 @@ body {
     margin: 0;
     padding: 0 10px 6px 10px;
     font-family: Arial, sans-serif;
-    color: #222;
+    color: var(--kabuk-murekkep, #222);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -49,7 +49,7 @@ body {
 .page-title {
     font-size: 22px;
     font-weight: 700;
-    color: #1f2937;
+    color: var(--kabuk-murekkep, #1f2937);
     margin: 0;
     line-height: 1.1;
 }
@@ -77,7 +77,7 @@ body {
 
     .filter-item label {
         font-size: 13px;
-        color: #333;
+        color: var(--kabuk-murekkep, #333);
         font-weight: 600;
         white-space: nowrap;
     }
@@ -117,7 +117,7 @@ body {
 }
 
 .action-link a {
-    color: #4a90e2;
+    color: var(--kabuk-mat, #4a90e2);
     text-decoration: none;
     font-size: 14px;
     min-height: 36px;
@@ -130,7 +130,7 @@ body {
    ve klavye odağında belirgin çerçeve (material temasında odak çerçevesi kapalı). */
 ::deep .karsilastirma-btn.rz-button {
     height: var(--rz-input-height);
-    background-color: #ffffff;
+    background-color: var(--kabuk-kagit, #ffffff);
 }
 
 ::deep .karsilastirma-btn.rz-button:focus-visible {
@@ -142,8 +142,8 @@ body {
 ::deep .payroll-switch.rz-switch.rz-state-active .rz-switch-slider,
 ::deep .payroll-switch.rz-switch.rz-state-active .rz-switch-circle,
 ::deep .payroll-switch.rz-switch.rz-state-active .rz-switch-handle {
-    background: #2ea3db !important;
-    border-color: #2ea3db !important;
+    background: var(--kabuk-mat-koyu, #2ea3db) !important;
+    border-color: var(--kabuk-mat, #2ea3db) !important;
 }
 
 /* TABLE WRAPPER */
@@ -153,8 +153,8 @@ body {
     min-height: auto;
     overflow-x: auto;
     overflow-y: hidden;
-    border: 1px solid #d8d8d8;
-    background: #f3f3f3;
+    border: 1px solid var(--kabuk-cizgi, #d8d8d8);
+    background: var(--kabuk-kagit-golge, #f3f3f3);
     margin-bottom: 6px;
 }
 
@@ -163,7 +163,7 @@ body {
     width: 100%;
     min-width: max-content;
     border-collapse: collapse;
-    background: #f3f3f3;
+    background: var(--kabuk-kagit-golge, #f3f3f3);
     table-layout: auto;
     font-size: 13px;
     margin-bottom: 0;
@@ -172,14 +172,14 @@ body {
 
     /* HEADER */
     .payroll-table th {
-        background: #eef5fa; /* açık mavi */
-        color: #1f3b57;
+        background: var(--kabuk-mat-acik, #eef5fa); /* açık mavi */
+        color: var(--kabuk-mat, #1f3b57);
         font-weight: 700;
         font-size: 11px;
         padding: 5px 4px;
         text-align: center;
         vertical-align: middle;
-        border: 1px solid #c9ddea;
+        border: 1px solid var(--kabuk-cizgi, #c9ddea);
         white-space: normal;
         line-height: 1.15;
     }
@@ -190,8 +190,8 @@ body {
         padding: 4px 3px;
         font-size: 11px;
         text-align: center;
-        border: 1px solid #e0e0e0;
-        background: #f3f3f3;
+        border: 1px solid var(--kabuk-cizgi, #e0e0e0);
+        background: var(--kabuk-kagit-golge, #f3f3f3);
         white-space: nowrap;
         line-height: 1.2;
         height: 30px;
@@ -201,7 +201,7 @@ body {
         .payroll-table td:first-child,
         .payroll-table th:first-child {
             text-align: left;
-            background: #eef5fa;
+            background: var(--kabuk-mat-acik, #eef5fa);
             width: 84px;
             min-width: 84px;
             max-width: 84px;
@@ -218,7 +218,7 @@ body {
         }
 
     .payroll-table tbody tr:nth-child(even) td:not(:first-child) {
-        background: #f7fafc;
+        background: var(--kabuk-kagit-golge, #f7fafc);
     }
 
 /* INPUT HÜCRESİ */
@@ -252,40 +252,40 @@ body {
 
 /* TOTAL - toplam satırı*/
 .total-row td {
-    background: #c7d9e6; /* koyu mavi-gri */
+    background: var(--kabuk-kagit-golge, #c7d9e6); /* koyu mavi-gri */
     font-weight: 700;
-    color: #1f3b57;
+    color: var(--kabuk-mat, #1f3b57);
 }
     .total-row td:first-child {
-        background: #c7d9e6 !important;
+        background: var(--kabuk-kagit-golge, #c7d9e6) !important;
     }
 
 /*.total-row td {
-    background: linear-gradient(to bottom, #d6e7f3, #c4d9e8);
+    background: linear-gradient(to bottom, var(--kabuk-mat-acik, #d6e7f3), var(--kabuk-kagit-golge, #c4d9e8));
 }*/
 
 .status-text {
     margin-top: 8px;
-    color: #444;
+    color: var(--kabuk-murekkep, #444);
     font-size: 13px;
 }
 
 .warning-box {
     margin-top: 8px;
-    color: #7a4b00;
-    background: #fff6e0;
+    color: var(--kabuk-uyari, #7a4b00);
+    background: var(--kabuk-uyari-acik, #fff6e0);
     padding: 10px 12px;
-    border: 1px solid #f3d69a;
+    border: 1px solid var(--kabuk-uyari-cizgi, #f3d69a);
     border-radius: 6px;
     font-size: 13px;
 }
 
 .error-box {
     margin-top: 8px;
-    color: #b00020;
-    background: #ffe9ec;
+    color: var(--kabuk-hata, #b00020);
+    background: var(--kabuk-hata-acik, #ffe9ec);
     padding: 10px 12px;
-    border: 1px solid #ffc7cf;
+    border: 1px solid var(--kabuk-hata-cizgi, #ffc7cf);
     border-radius: 6px;
     font-size: 13px;
 }
@@ -311,7 +311,7 @@ body {
     min-width: 0;
     font-size: 11px;
     font-weight: 400;
-    color: #6b7280; /* muted gri */
+    color: var(--kabuk-soluk, #6b7280); /* muted gri */
     line-height: 1.4;
     margin: 0;
 }

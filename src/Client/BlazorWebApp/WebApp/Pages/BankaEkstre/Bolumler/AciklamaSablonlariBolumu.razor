@@ -20,11 +20,11 @@
 <style>
     .as-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .as-kaydir { overflow-x: auto; }
-    .as-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; min-width: 900px; }
-    .as-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .as-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .as-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; min-width: 900px; }
+    .as-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .as-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .as-satir:not(.as-head):hover { background: #f8fbff; }
+    .as-satir:not(.as-head):hover { background: var(--dm-mat-acik); }
     .as-parser { flex: 0 0 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .as-tip { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .as-sablon { flex: 0 0 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -32,21 +32,21 @@
     .as-sira { flex: 0 0 50px; text-align: right; }
     .as-durum { flex: 0 0 55px; }
     .as-aksiyon { flex: 0 0 80px; text-align: right; }
-    .as-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .as-pasif .as-tip, .as-pasif .as-sablon { color: #a0aec0; text-decoration: line-through; }
-    .as-rozet { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #edf2f7;
-                color: #4a5568; font-size: 10px; text-transform: uppercase; letter-spacing: .3px; vertical-align: middle; }
-    .as-genel { background: #fffaf0; color: #975a16; margin-left: 0; }
-    .as-arasi { background: #ebf8ff; color: #2b6cb0; }
+    .as-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .as-pasif .as-tip, .as-pasif .as-sablon { color: var(--dm-soluk); text-decoration: line-through; }
+    .as-rozet { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: var(--dm-kagit-golge);
+                color: var(--dm-soluk); font-size: 10px; text-transform: uppercase; letter-spacing: .3px; vertical-align: middle; }
+    .as-genel { background: var(--dm-uyari-acik); color: var(--dm-uyari); margin-left: 0; }
+    .as-arasi { background: var(--dm-mat-acik); color: var(--dm-mat); }
     .as-alan { display: flex; flex-direction: column; gap: 3px; }
-    .as-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .as-ipucu { font-size: 11px; color: #a0aec0; }
+    .as-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .as-ipucu { font-size: 11px; color: var(--dm-soluk); }
     .as-onay { display: flex; gap: 6px; align-items: center; }
-    .as-onay label { font-size: 12px; color: #4a5568; text-transform: none; letter-spacing: 0; }
+    .as-onay label { font-size: 12px; color: var(--dm-soluk); text-transform: none; letter-spacing: 0; }
     .as-yt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .as-yt button { border: 1px solid #cbd5e0; border-radius: 12px; background: #fff; cursor: pointer;
-                    padding: 2px 9px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; color: #2d3748; }
-    .as-yt button:hover { background: #ebf8ff; border-color: #90cdf4; }
+    .as-yt button { border: 1px solid var(--dm-cizgi); border-radius: 12px; background: var(--dm-kagit); cursor: pointer;
+                    padding: 2px 9px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; color: var(--dm-murekkep); }
+    .as-yt button:hover { background: var(--dm-mat-acik); border-color: var(--dm-bilgi-cizgi); }
 </style>
 
 <div class="as-arac">
@@ -55,7 +55,7 @@
                   Click="@(() => FormAc(null))" />
 </div>
 
-<div style="font-size:12px; color:#718096; margin-bottom:10px">
+<div style="font-size:12px; color:var(--dm-soluk); margin-bottom:10px">
     ORKA'ya yazılacak açıklamayı üretir. Önce ham açıklama, sonra işlem tipi taranır; sıra
     küçükten büyüğe denenir ve <b>ilk tutan kazanır</b>. Şablon tutmayan satır işlem tipiyle
     (varsa unvanla) yazılır. Üretilen metin 50 karakterde kesilir — ORKA sınırı.
@@ -114,7 +114,7 @@
 
 @if (_form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">@(_duzenlenenId is null ? "Yeni şablon" : "Şablonu düzenle")</h6>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px">

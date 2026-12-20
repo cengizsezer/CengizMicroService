@@ -258,13 +258,25 @@
     /* Dar ekranda karttan taşan koyu yazı mata düşmesin: kart kendi içinde kayar. */
     @@media (max-width:768px) {
         .ck-kok .ck-kart, .ck-kok .ck-donem-govde, .ck-kok .ck-bolum-govde { overflow-x:auto; }
-        .ck-kok .ck-filtre-cubugu > * { max-width:100%; }
+        .ck-kok .ck-filtre-cubugu > * { max-width:100%; flex-wrap:wrap; }
+        .ck-kok .ck-filtre-cubugu .dp-firma-secici { flex-wrap:wrap; min-width:0; }
+        .ck-kok .ck-filtre-cubugu .rz-dropdown { min-width:0 !important; width:100%; }   /* satır içi min-width:220px'i yener */
+        .ck-kok .ck-bolum-basi { flex-wrap:wrap; gap:6px 8px; padding:10px 12px; }
+        .ck-kok .ck-bolum-govde { padding:0 8px 10px; }
     }
     @@media (max-width:860px) {
         .ck-kok .ck-sayaclar { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .ck-kok .ck-satir { grid-template-columns:22px minmax(0,1fr) 110px; }
         .ck-kok .ck-satir .ck-tarih, .ck-kok .ck-satir .ck-durum-rozeti { display:none; }
         .ck-kok .ck-form-satir { grid-template-columns:1fr; }
+    }
+    /* Telefon: firma adı işin altına iner, sütun başlığı gizlenir; satır yana kaymaz. */
+    @@media (max-width:600px) {
+        .ck-kok .ck-satir { grid-template-columns:22px minmax(0,1fr); gap:2px 10px; }
+        .ck-kok .ck-satir .ck-is, .ck-kok .ck-satir .ck-firma { white-space:normal; }
+        .ck-kok .ck-satir .ck-firma, .ck-kok .ck-satir .ck-firma-ac { grid-column:2; }
+        .ck-kok .ck-satir-baslik { display:none; }
+        .ck-kok .ck-sayaclar { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
     }
     @@media (prefers-reduced-motion:reduce) {
         .ck-kok .ck-kart, .ck-kok .ck-ac-kapa { transition:none; }

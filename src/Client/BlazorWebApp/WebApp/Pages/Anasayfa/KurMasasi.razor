@@ -10,27 +10,27 @@
 *@
 
 <style>
-    .km-kutu { border:1px solid #e2e8f0; border-radius:6px; background:#fff; padding:12px 14px; }
-    .km-baslik { font-size:16px; font-weight:600; color:#1a202c; margin:0; }
-    .km-alt { font-size:12px; color:#718096; margin-top:2px; }
-    .km-not { font-size:12px; color:#b7791f; margin-top:4px; }
+    .km-kutu { border:1px solid var(--dm-cizgi); border-radius:8px; background:var(--dm-kagit); padding:14px 16px; box-shadow:var(--dm-golge); }
+    .km-baslik { font-size:16px; font-weight:600; color:var(--dm-murekkep); margin:0; }
+    .km-alt { font-size:12px; color:var(--dm-soluk); margin-top:2px; }
+    .km-not { font-size:12px; color:var(--dm-uyari); margin-top:4px; }
     .km-tablo { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-    .km-tablo th { text-align:left; font-weight:600; color:#4a5568; background:#f7fafc;
-                   border-bottom:1px solid #e2e8f0; padding:6px 8px; white-space:nowrap; }
-    .km-tablo td { border-bottom:1px solid #edf2f7; padding:5px 8px; white-space:nowrap; }
+    .km-tablo th { text-align:left; font-weight:600; color:var(--dm-soluk); background:var(--dm-kagit-golge);
+                   border-bottom:1px solid var(--dm-cizgi); padding:6px 8px; white-space:nowrap; }
+    .km-tablo td { border-bottom:1px solid var(--dm-cizgi-ince); padding:5px 8px; white-space:nowrap; }
     .km-tablo tr:last-child td { border-bottom:none; }
     .km-tablo th.km-sayi, .km-tablo td.km-sayi { text-align:right; }
     /* Monospace yalnız sayı HÜCRELERİNDE; başlıklar (th.km-sayi) yalnız sağa hizalanır. */
     .km-tablo td.km-sayi { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
                            font-variant-numeric:tabular-nums; }
     .km-kod { font-weight:600; }
-    .km-yok { color:#a0aec0; }
+    .km-yok { color:var(--dm-soluk); }
     .km-rozet { display:inline-block; margin-left:6px; padding:0 6px; border-radius:999px; font-size:11px;
-                background:#fefcbf; color:#975a16; }
-    .km-bekleniyor { color:#a0aec0; font-style:italic; }
-    .km-ek { font-size:11px; color:#718096; margin-left:6px; }
-    .km-hata { display:flex; align-items:center; gap:10px; color:#c53030; font-size:13px; margin-top:10px; }
-    .km-dipnot { font-size:12px; color:#718096; }
+                background:var(--dm-uyari-acik); color:var(--dm-uyari); }
+    .km-bekleniyor { color:var(--dm-soluk); font-style:italic; }
+    .km-ek { font-size:11px; color:var(--dm-soluk); margin-left:6px; }
+    .km-hata { display:flex; align-items:center; gap:10px; color:var(--dm-hata); font-size:13px; margin-top:10px; }
+    .km-dipnot { font-size:12px; color:var(--dm-mat-yazi); }   /* kartsız, matın üstünde */
     .km-kaydir { overflow-x:auto; }
 </style>
 

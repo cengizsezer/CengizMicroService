@@ -4,7 +4,7 @@
 
 .fgk-sayfa {
     font-family: Arial, sans-serif;
-    color: #222;
+    color: var(--dm-murekkep);
 }
 
 /* ---- Üst şerit: yıl + geçerli oran + oran tablosu düğmesi ---- */
@@ -25,7 +25,7 @@
 
     .fgk-alan label {
         font-size: 12px;
-        color: #4a5568;
+        color: var(--dm-mat-yazi);
     }
 
 .fgk-oran-rozet {
@@ -33,28 +33,28 @@
     align-items: baseline;
     gap: 8px;
     padding: 6px 14px;
-    border: 1px solid #cfe0f5;
+    border: 1px solid var(--dm-bilgi-cizgi);
     border-radius: 6px;
-    background: #f2f7ff;
+    background: var(--dm-mat-acik);
 }
 
 .fgk-oran-etiket {
     font-size: 12px;
-    color: #4a5568;
+    color: var(--dm-soluk);
 }
 
 .fgk-oran-deger {
     font-size: 16px;
     font-weight: 700;
-    color: #2b6cb0;
+    color: var(--dm-mat);
 }
 
 /* ---- Oran tablosu paneli ---- */
 
 .fgk-oran-panel {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--dm-cizgi);
     border-radius: 6px;
-    background: #fff;
+    background: var(--dm-kagit);
     padding: 12px 14px;
     margin-bottom: 14px;
 }
@@ -68,7 +68,7 @@
 .fgk-panel-not {
     font-weight: 400;
     font-size: 12px;
-    color: #718096;
+    color: var(--dm-soluk);
     margin-left: 8px;
 }
 
@@ -81,19 +81,26 @@
     .fgk-oran-tablo th {
         text-align: left;
         font-weight: 600;
-        color: #4a5568;
-        border-bottom: 1px solid #e2e8f0;
+        color: var(--dm-soluk);
+        border-bottom: 1px solid var(--dm-cizgi);
         padding: 6px 8px;
     }
 
     .fgk-oran-tablo td {
-        border-bottom: 1px solid #f0f4f8;
+        border-bottom: 1px solid var(--dm-cizgi-ince);
         padding: 6px 8px;
         vertical-align: middle;
     }
 
+@media (max-width: 768px) {
+    .fgk-oran-tablo {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
 .fgk-yeni-satir td {
-    background: #fafcff;
+    background: var(--dm-mat-acik);
 }
 
 .fgk-islem {
@@ -113,10 +120,11 @@
 
 .fgk-form {
     flex: 1 1 620px;
-    min-width: 520px;
-    border: 1px solid #e2e8f0;
+    min-width: min(520px, 100%);
+    overflow-x: auto;
+    border: 1px solid var(--dm-cizgi);
     border-radius: 6px;
-    background: #fff;
+    background: var(--dm-kagit);
     padding: 10px 12px;
 }
 
@@ -125,7 +133,7 @@
     align-items: center;
     gap: 10px;
     padding: 7px 4px;
-    border-bottom: 1px solid #f0f4f8;
+    border-bottom: 1px solid var(--dm-cizgi-ince);
 }
 
     .fgk-satir:last-of-type {
@@ -138,8 +146,8 @@
     line-height: 24px;
     text-align: center;
     border-radius: 50%;
-    background: #edf2f7;
-    color: #4a5568;
+    background: var(--dm-kagit-golge);
+    color: var(--dm-soluk);
     font-size: 12px;
     font-weight: 600;
 }
@@ -155,14 +163,14 @@
     margin-left: 8px;
     padding: 1px 7px;
     border-radius: 10px;
-    background: #edf2f7;
-    color: #718096;
+    background: var(--dm-kagit-golge);
+    color: var(--dm-soluk);
     font-size: 11px;
     white-space: nowrap;
 }
 
 .fgk-zorunlu {
-    color: #c53030;
+    color: var(--dm-hata);
     margin-left: 2px;
 }
 
@@ -174,18 +182,18 @@
 
 /* Hesaplanan satırlar salt okunur ve görsel olarak ayrışıyor. */
 .fgk-satir.hesaplanan {
-    background: #f7fafc;
+    background: var(--dm-kagit-golge);
 }
 
     .fgk-satir.hesaplanan .fgk-deger {
         font-weight: 600;
-        color: #2d3748;
+        color: var(--dm-murekkep);
         padding-right: 10px;
     }
 
 .fgk-satir.sonuc {
-    background: #f2f7ff;
-    border: 1px solid #cfe0f5;
+    background: var(--dm-mat-acik);
+    border: 1px solid var(--dm-bilgi-cizgi);
     border-radius: 6px;
     margin-top: 6px;
 }
@@ -197,12 +205,12 @@
     .fgk-satir.sonuc .fgk-deger {
         font-size: 17px;
         font-weight: 700;
-        color: #2b6cb0;
+        color: var(--dm-mat);
     }
 
 .fgk-dipnot {
     font-size: 11px;
-    color: #a0aec0;
+    color: var(--dm-soluk);
     padding: 8px 4px 2px 4px;
 }
 
@@ -215,25 +223,25 @@
 }
 
 .fgk-hata {
-    border: 1px solid #fbb6b6;
-    background: #fff5f5;
-    color: #9b2c2c;
+    border: 1px solid var(--dm-hata-cizgi);
+    background: var(--dm-hata-acik);
+    color: var(--dm-hata);
 }
 
 .fgk-bilgi {
-    border: 1px solid #cfe0f5;
-    background: #f2f7ff;
-    color: #2c5282;
+    border: 1px solid var(--dm-bilgi-cizgi);
+    background: var(--dm-mat-acik);
+    color: var(--dm-mat);
 }
 
 /* ---- Açıklama sütunu ---- */
 
 .fgk-notlar {
     flex: 1 1 320px;
-    min-width: 280px;
-    border: 1px solid #e2e8f0;
+    min-width: min(280px, 100%);
+    border: 1px solid var(--dm-cizgi);
     border-radius: 6px;
-    background: #fffdf6;
+    background: var(--dm-uyari-acik);
     padding: 12px 14px;
 }
 
@@ -241,7 +249,7 @@
     font-weight: 600;
     font-size: 13px;
     margin-bottom: 8px;
-    color: #744210;
+    color: var(--dm-uyari);
 }
 
 .fgk-notlar ul {
@@ -252,6 +260,6 @@
 .fgk-notlar li {
     font-size: 12.5px;
     line-height: 1.5;
-    color: #4a5568;
+    color: var(--dm-soluk);
     margin-bottom: 8px;
 }

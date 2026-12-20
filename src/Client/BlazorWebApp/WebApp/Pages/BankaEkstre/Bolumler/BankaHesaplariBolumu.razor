@@ -37,35 +37,35 @@
 
 <style>
     .bh-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .bh-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; }
-    .bh-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .bh-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .bh-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
+    .bh-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .bh-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .bh-satir:not(.bh-head):hover { background: #f8fbff; }
-    .bh-firma { flex: 0 0 150px; font-weight: 600; color: #2b6cb0; overflow: hidden;
+    .bh-satir:not(.bh-head):hover { background: var(--dm-mat-acik); }
+    .bh-firma { flex: 0 0 150px; font-weight: 600; color: var(--dm-mat); overflow: hidden;
                 text-overflow: ellipsis; white-space: nowrap; }
     .bh-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bh-kod { flex: 0 0 130px; font-family: ui-monospace, Consolas, monospace; }
-    .bh-iban { flex: 0 0 190px; font-family: ui-monospace, Consolas, monospace; color: #4a5568; }
-    .bh-anahtar { flex: 0 0 170px; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bh-anahtar.yok, .bh-parser.yok { color: #cbd5e0; }
-    .bh-tip { flex: 0 0 90px; color: #4a5568; }
-    .bh-parser { flex: 0 0 170px; color: #718096; font-size: 12px; }
+    .bh-iban { flex: 0 0 190px; font-family: ui-monospace, Consolas, monospace; color: var(--dm-soluk); }
+    .bh-anahtar { flex: 0 0 170px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bh-anahtar.yok, .bh-parser.yok { color: var(--dm-soluk); }
+    .bh-tip { flex: 0 0 90px; color: var(--dm-soluk); }
+    .bh-parser { flex: 0 0 170px; color: var(--dm-soluk); font-size: 12px; }
     .bh-aksiyon { flex: 0 0 80px; text-align: right; }
-    .bh-pasif .bh-ad, .bh-pasif .bh-kod { color: #a0aec0; text-decoration: line-through; }
-    .bh-bos { padding: 26px; text-align: center; color: #a0aec0; }
+    .bh-pasif .bh-ad, .bh-pasif .bh-kod { color: var(--dm-soluk); text-decoration: line-through; }
+    .bh-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
 
     .bh-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .bh-alan { display: flex; flex-direction: column; gap: 3px; }
-    .bh-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .bh-ipucu { font-size: 11px; color: #a0aec0; }
-    .bh-uyari { font-size: 11px; color: #975a16; }
+    .bh-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .bh-ipucu { font-size: 11px; color: var(--dm-soluk); }
+    .bh-uyari { font-size: 11px; color: var(--dm-uyari); }
 
-    .bh-ice-aktar { margin-top: 14px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fbfdff; }
+    .bh-ice-aktar { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-mat-acik); }
     .bh-ice-aktar-baslik { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .bh-sorun { font-size: 12px; color: #4a5568; padding: 2px 0; }
-    .bh-sorun-hata { color: #c53030; }
-    .bh-sorun-no { display: inline-block; min-width: 62px; color: #718096; font-variant-numeric: tabular-nums; }
+    .bh-sorun { font-size: 12px; color: var(--dm-soluk); padding: 2px 0; }
+    .bh-sorun-hata { color: var(--dm-hata); }
+    .bh-sorun-no { display: inline-block; min-width: 62px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
 </style>
 
 <div class="bh-arac">
@@ -74,7 +74,7 @@
         <FirmaFiltresi FirmaId="@FirmaId" FirmaIdChanged="@FirmaFiltresiDegistiAsync" Style="width:200px" />
         <RadzenCheckBox TValue="bool" Value="@_pasifDahil" Name="pasifDahil"
                         Change="@(async (bool secili) => { _pasifDahil = secili; await YukleAsync(); })" />
-        <label for="pasifDahil" style="font-size:12px; color:#718096">Pasifleri de göster</label>
+        <label for="pasifDahil" style="font-size:12px; color:var(--dm-soluk)">Pasifleri de göster</label>
         @* Yanlış yazımlar zaten girilmiş olabildiği için düzeltme yolu listenin başında. *@
         @*
             Birleştirme bir YAZMA işlemi ve tek firmanın hesaplarını yeniden adlandırır;
@@ -120,7 +120,7 @@ else
                     @hesap.BankaAdi
                     @if (!string.IsNullOrWhiteSpace(hesap.HesapAdi))
                     {
-                        <span style="color:#a0aec0"> · @hesap.HesapAdi</span>
+                        <span style="color:var(--dm-soluk)"> · @hesap.HesapAdi</span>
                     }
                 </span>
                 <span class="bh-tip">@BankaEkstreEtiket.HesapTipi(hesap.HesapTipi) · @hesap.ParaBirimi</span>
@@ -219,10 +219,10 @@ else
 *@
 @if (_birlestirmeAcik)
 {
-    <div style="margin-top:16px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:16px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h5 style="margin-top:0">Banka adlarını birleştir</h5>
 
-        <div style="font-size:12px; color:#718096; margin-bottom:10px">
+        <div style="font-size:12px; color:var(--dm-soluk); margin-bottom:10px">
             Aynı bankanın farklı yazımlarını seçip tek ada indirin. Örnek: "Vakıf Bank Eur",
             "Vakıfbank Vadeli" → <b>Vakıfbank</b>. Eşleştirme kuralları değişmez; yalnız
             hesapların banka adı güncellenir.
@@ -238,7 +238,7 @@ else
                             <input type="checkbox" checked="@_birlestirmeSecimi.Contains(ad.Ad)"
                                    @onchange="@(e => BirlestirmeSecimiDegisti(ad.Ad, e.Value))" />
                             <span>@ad.Ad</span>
-                            <span style="color:#a0aec0; font-size:11px">@ad.HesapSayisi hesap</span>
+                            <span style="color:var(--dm-soluk); font-size:11px">@ad.HesapSayisi hesap</span>
                         </label>
                     }
                 </div>
@@ -270,7 +270,7 @@ else
 
 @if (_form is not null)
 {
-    <div style="margin-top:16px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:16px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h5 style="margin-top:0">@(_duzenlenenId is null ? "Yeni banka hesabı" : "Hesabı düzenle")</h5>
 
         <div class="bh-form">
@@ -397,11 +397,11 @@ else
                 <div style="display:flex; gap:14px; align-items:center">
                     <span style="display:flex; gap:5px; align-items:center">
                         <RadzenCheckBox @bind-Value="_form.IbanKatmaniAktif" Name="ibanKatmani" />
-                        <label for="ibanKatmani" style="font-size:12px; color:#4a5568; text-transform:none; letter-spacing:0">IBAN</label>
+                        <label for="ibanKatmani" style="font-size:12px; color:var(--dm-soluk); text-transform:none; letter-spacing:0">IBAN</label>
                     </span>
                     <span style="display:flex; gap:5px; align-items:center">
                         <RadzenCheckBox @bind-Value="_form.VknKatmaniAktif" Name="vknKatmani" />
-                        <label for="vknKatmani" style="font-size:12px; color:#4a5568; text-transform:none; letter-spacing:0">VKN</label>
+                        <label for="vknKatmani" style="font-size:12px; color:var(--dm-soluk); text-transform:none; letter-spacing:0">VKN</label>
                     </span>
                 </div>
                 <span class="bh-ipucu">
@@ -415,7 +415,7 @@ else
                 <label>Durum</label>
                 <div style="display:flex; gap:6px; align-items:center">
                     <RadzenCheckBox @bind-Value="_form.Aktif" Name="aktif" />
-                    <label for="aktif" style="font-size:12px; color:#4a5568; text-transform:none; letter-spacing:0">Aktif</label>
+                    <label for="aktif" style="font-size:12px; color:var(--dm-soluk); text-transform:none; letter-spacing:0">Aktif</label>
                 </div>
             </div>
         </div>

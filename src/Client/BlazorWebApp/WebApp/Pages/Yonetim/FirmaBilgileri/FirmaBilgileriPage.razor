@@ -25,9 +25,9 @@
 
 <PageTitle>@(firma is null ? "Firma Bilgileri" : $"{firma.Unvan} — Bilgiler")</PageTitle>
 
-<RadzenStack Gap="1rem">
+<RadzenStack Gap="1rem" class="mat-sayfa">
 
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
+    <RadzenStack class="mat-ustu" Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
                  JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="0.5rem">
         <RadzenStack Gap="0">
             <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">
@@ -109,6 +109,6 @@
 }
 
 <style>
-    .an-odak-vurgu { outline:2px solid #f6e05e; outline-offset:3px; border-radius:6px;
-                     background:#fffff0; transition:background .3s; }
+    .an-odak-vurgu { outline:2px solid var(--dm-uyari-cizgi); outline-offset:3px; border-radius:6px;
+                     background:var(--dm-uyari-acik); transition:background .3s; }
 </style>

@@ -27,8 +27,8 @@
 
 <YsStiller />
 
-<div class="ys-kok ik-kok">
-    <div class="ys-ust">
+<div class="mat-sayfa ys-kok ik-kok">
+    <div class="ys-ust mat-ustu">
         <div>
             <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">İş Kategorileri</RadzenText>
             <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">
@@ -255,10 +255,11 @@
 
 <style>
     .ik-kok .ik-form { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:.4rem; }
+    .ik-kok .ys-kart + .ys-kart { margin-top:.9rem; }
     .ik-kok .ik-sira { white-space:nowrap; }
-    .ik-kok .ik-ok { border:1px solid #e2e8f0; background:#fff; color:#4a5568; border-radius:4px; font-size:10px;
+    .ik-kok .ik-ok { border:1px solid var(--dm-cizgi); background:var(--dm-kagit); color:var(--dm-soluk); border-radius:4px; font-size:10px;
                      width:22px; height:20px; line-height:1; padding:0; cursor:pointer; }
-    .ik-kok .ik-ok:hover:not(:disabled) { background:#edf2f7; }
+    .ik-kok .ik-ok:hover:not(:disabled) { background:var(--dm-kagit-golge); }
     .ik-kok .ik-ok:disabled { opacity:.35; cursor:default; }
 </style>
 

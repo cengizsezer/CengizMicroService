@@ -40,25 +40,26 @@
     .as-kart:hover { box-shadow:0 2px 12px rgba(0,0,0,.10); }
     .as-buyuk { font-size:22px; font-weight:700; line-height:1.1; }
     .as-bolum-basi { display:flex; align-items:center; gap:8px; margin-top:.25rem;
-                     font-size:12px; color:#718096; text-transform:uppercase; letter-spacing:.03em; }
-    .as-bolum-cizgi { flex:1; height:1px; background:#e2e8f0; }
-    .as-alt { font-size:12px; color:#718096; }
+                     font-size:12px; color:var(--dm-mat-yazi); text-transform:uppercase; letter-spacing:.03em; }   /* matın üstünde */
+    .as-bolum-cizgi { flex:1; height:1px; background:var(--dm-mat-yazi); opacity:.4; }
+    .as-alt { font-size:12px; color:var(--dm-soluk); }
     .as-satir { display:flex; justify-content:space-between; align-items:center;
-                padding:5px 0; border-bottom:1px solid #edf2f7; cursor:pointer; }
+                padding:5px 0; border-bottom:1px solid var(--dm-cizgi-ince); cursor:pointer; }
     .as-satir:last-child { border-bottom:none; }
-    .as-satir:hover { background:#f7fafc; }
-    .as-gecikmis { color:#c53030; font-weight:600; }
-    .as-yakin { color:#b7791f; }
+    .as-satir:hover { background:var(--dm-kagit-golge); }
+    .as-gecikmis { color:var(--dm-hata); font-weight:600; }
+    .as-yakin { color:var(--dm-uyari); }
     .as-rozet { display:inline-block; min-width:26px; text-align:center;
-                background:#ebf8ff; color:#2b6cb0; border-radius:999px; padding:1px 8px; font-size:12px; }
-    .as-firma { display:inline-flex; align-items:center; gap:6px; border:1px solid #e2e8f0;
-                border-radius:999px; padding:4px 12px; font-size:13px; background:#fff;
-                cursor:pointer; text-decoration:none; color:#2d3748; }
-    .as-firma:hover { background:#edf5ff; }
-    .as-bos { color:#a0aec0; font-size:13px; }
+                background:var(--dm-mat-acik); color:var(--dm-mat); border-radius:999px; padding:1px 8px; font-size:12px; }
+    .as-firma { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--dm-cizgi);
+                border-radius:999px; padding:4px 12px; font-size:13px; background:var(--dm-kagit);
+                cursor:pointer; text-decoration:none; color:var(--dm-murekkep); }
+    .as-firma:hover { background:var(--dm-mat-acik); }
+    .as-bos { color:var(--dm-soluk); font-size:13px; }
 </style>
 
-<RadzenStack Gap="1rem">
+@* mat-sayfa: büyük kâğıt yok, her kart doğrudan matın üstünde (tema.css). *@
+<RadzenStack Gap="1rem" class="mat-sayfa">
 
     @* Bütün firmaların gecikmiş işleri — firma künyesinin üstünde; gecikmiş yoksa hiç çizilmez. *@
     <YapilacaklarSeridi @ref="yapilacaklarSeridi" />
@@ -78,7 +79,7 @@
     <RadzenStack Gap="1rem">
 
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
-                 JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+                 JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" Gap="0.5rem" class="mat-ustu">
         <RadzenStack Gap="0">
             <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">Anasayfa</RadzenText>
             <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">

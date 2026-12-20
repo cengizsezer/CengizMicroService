@@ -29,9 +29,9 @@
 
 <PageTitle>Beyanname Takip</PageTitle>
 
-<RadzenStack Gap="1rem" class="rz-p-4">
+<RadzenStack Gap="1rem">
 
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" class="mat-ustu">
         <RadzenText Text="Beyanname Takip" TextStyle="TextStyle.H4" class="rz-mb-3" />
 
         <RadzenButton Text="Yeni Beyanname Ekle"
@@ -40,7 +40,7 @@
     </RadzenStack>
 
     <RadzenCard Variant="Variant.Outlined">
-        <RadzenRow Gap="1rem" AlignItems="AlignItems.End">
+        <RadzenRow Gap="1rem" AlignItems="AlignItems.End" class="bt-suzgec">
             <RadzenColumn Size="12" SizeMD="3">
                 <RadzenFormField Text="Yıl" Style="width:100%">
                     <RadzenDropDown @bind-Value="selectedYear"
@@ -86,7 +86,7 @@
                 </RadzenFormField>
             </RadzenColumn>
 
-            <RadzenColumn Size="12" SizeMD="1">
+            <RadzenColumn Size="12" SizeMD="1" class="bt-getir">
                 <RadzenButton Text="Getir"
                               Icon="search"
                               Click="@LoadData"
@@ -116,7 +116,7 @@
                     RowRender="@RowRender">
 
         <Template Context="company">
-            <div class="rz-p-3" style="background:#fafafa; border-radius:8px;">
+            <div class="rz-p-3" style="background:var(--dm-kagit-golge); border-radius:8px;">
                 <RadzenDataGrid Data="@(company.Declarations ?? new List<DeclarationDto>())"
                                 TItem="DeclarationDto"
                                 AllowPaging="false"

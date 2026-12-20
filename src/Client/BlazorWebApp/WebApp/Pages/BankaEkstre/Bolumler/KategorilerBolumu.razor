@@ -25,38 +25,38 @@
 
 <style>
     .kt-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .kt-ozet { font-size: 12px; color: #718096; margin-bottom: 10px; }
-    .kt-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; }
+    .kt-ozet { font-size: 12px; color: var(--dm-soluk); margin-bottom: 10px; }
+    .kt-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
 
-    .kt-satir { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5;
+    .kt-satir { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince);
                 font-size: 13px; cursor: pointer; }
     .kt-satir:last-child { border-bottom: none; }
-    .kt-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .kt-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; cursor: default; }
-    .kt-satir:not(.kt-head):hover { background: #f8fbff; }
+    .kt-satir:not(.kt-head):hover { background: var(--dm-mat-acik); }
 
     .kt-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .kt-kod { flex: 0 0 190px; font-family: ui-monospace, Consolas, monospace; }
     .kt-sayi { flex: 0 0 110px; text-align: right; font-variant-numeric: tabular-nums; }
 
     /* Tek vurgu: kuralı olmayan kategori. Geri kalan her satır tamamen sade. */
-    .kt-eksik { background: #fff5f5; }
-    .kt-eksik .kt-ad, .kt-eksik .kt-kod, .kt-eksik .kt-sayi { color: #9b2c2c; }
+    .kt-eksik { background: var(--dm-hata-acik); }
+    .kt-eksik .kt-ad, .kt-eksik .kt-kod, .kt-eksik .kt-sayi { color: var(--dm-hata); }
 
-    .kt-pasif .kt-ad { color: #a0aec0; text-decoration: line-through; }
+    .kt-pasif .kt-ad { color: var(--dm-soluk); text-decoration: line-through; }
 
-    .kt-kurallar { padding: 4px 10px 10px 22px; background: #fcfdff; border-bottom: 1px solid #f5f5f5; }
+    .kt-kurallar { padding: 4px 10px 10px 22px; background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); }
     .kt-kural { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
-    .kt-mek { flex: 0 0 84px; font-size: 10px; color: #4a5568; background: #edf2f7; border-radius: 10px;
+    .kt-mek { flex: 0 0 84px; font-size: 10px; color: var(--dm-soluk); background: var(--dm-kagit-golge); border-radius: 10px;
               padding: 1px 7px; text-align: center; }
     .kt-kural-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .kt-kural-kod { flex: 0 0 120px; font-family: ui-monospace, Consolas, monospace; color: #2c5282; }
-    .kt-kural-pasif { color: #a0aec0; }
-    .kt-kural-bos { font-size: 12px; color: #a0aec0; padding: 4px 0; }
+    .kt-kural-kod { flex: 0 0 120px; font-family: ui-monospace, Consolas, monospace; color: var(--dm-mat); }
+    .kt-kural-pasif { color: var(--dm-soluk); }
+    .kt-kural-bos { font-size: 12px; color: var(--dm-soluk); padding: 4px 0; }
 
     .kt-alan { display: flex; flex-direction: column; gap: 3px; }
-    .kt-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .kt-ipucu { font-size: 11px; color: #a0aec0; }
+    .kt-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .kt-ipucu { font-size: 11px; color: var(--dm-soluk); }
 </style>
 
 <div class="kt-arac">
@@ -82,7 +82,7 @@
 
     @if (_ozet.Kategoriler.Count == 0)
     {
-        <div style="padding:22px; text-align:center; color:#a0aec0">Kategori tanımlı değil.</div>
+        <div style="padding:22px; text-align:center; color:var(--dm-soluk)">Kategori tanımlı değil.</div>
     }
 
     @foreach (var kategori in _ozet.Kategoriler)
@@ -131,7 +131,7 @@
 
 @if (_form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">@(_duzenlenenId is null ? "Yeni kategori" : "Kategoriyi düzenle")</h6>
 
         <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px">
@@ -155,7 +155,7 @@
 
         <div style="display:flex; gap:12px; align-items:center; margin-top:10px">
             <RadzenCheckBox TValue="bool" @bind-Value="_form.Aktif" Name="ktAktif" />
-            <label for="ktAktif" style="font-size:12px; color:#4a5568">Aktif</label>
+            <label for="ktAktif" style="font-size:12px; color:var(--dm-soluk)">Aktif</label>
         </div>
 
         <div style="display:flex; gap:6px; margin-top:12px">

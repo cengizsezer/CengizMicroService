@@ -20,3 +20,5 @@ Services/OCRService/OCRService.Api/Config/*.json
 # temizlenecek (Sovos), bu kurallar ona dokunmaz.
 catalog-dp-keys/
 **/DataProtection-Keys/
+
+Sovos/**/logs/

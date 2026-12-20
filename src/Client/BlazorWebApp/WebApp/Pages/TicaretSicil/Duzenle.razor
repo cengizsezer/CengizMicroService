@@ -11,9 +11,9 @@
 @inject DialogService Dialog
 @inject NotificationService Notif
 
-<RadzenStack Gap="1rem">
+<RadzenStack Gap="1rem" class="mat-sayfa">
 
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" class="mat-ustu">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
             <RadzenButton Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                           Click="@(() => Nav.NavigateTo("/ticaret-sicil"))" />
@@ -70,7 +70,7 @@
     }
     else
     {
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" class="mat-ustu">
             <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">Adımlar</RadzenText>
             <RadzenButton Text="Adım Ekle" Icon="add" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small"
                           Click="AddAdim" />
@@ -168,7 +168,7 @@
         height: 28px;
         border-radius: 50%;
         background: var(--rz-primary);
-        color: var(--rz-primary-contrast-text, #fff);
+        color: var(--rz-primary-contrast-text, var(--dm-kagit));
         display: flex;
         align-items: center;
         justify-content: center;
@@ -177,7 +177,7 @@
     }
 
     .ts-belge-ekle {
-        border-top: 1px dashed var(--rz-border-color, #e0e0e0);
+        border-top: 1px dashed var(--rz-border-color, var(--dm-cizgi));
         padding-top: .5rem;
     }
 

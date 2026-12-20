@@ -26,9 +26,9 @@ else if (islem is null)
 }
 else
 {
-    <RadzenStack Orientation="Orientation.Vertical" Gap="1rem">
+    <RadzenStack Orientation="Orientation.Vertical" Gap="1rem" class="mat-sayfa">
 
-        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Wrap="FlexWrap.Wrap" class="mat-ustu">
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
                 <RadzenButton Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                               Click="@(() => Navigation.NavigateTo("/ticaret-sicil"))" />
@@ -41,7 +41,7 @@ else
 
         @if (!string.IsNullOrWhiteSpace(islem.Aciklama))
         {
-            <RadzenText TextStyle="TextStyle.Body2" class="rz-color-secondary rz-m-0">@islem.Aciklama</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0" Style="color:var(--dm-mat-yazi)">@islem.Aciklama</RadzenText>
         }
 
         <div class="ts-detay-grid">
@@ -185,7 +185,7 @@ else
         justify-content: space-between;
         gap: .5rem;
         padding: .65rem .85rem;
-        border-bottom: 1px solid var(--rz-border-color, #e0e0e0);
+        border-bottom: 1px solid var(--rz-border-color, var(--dm-cizgi));
     }
 
     .ts-viewer-body {
@@ -204,7 +204,7 @@ else
         width: 100%;
         height: 100%;
         object-fit: contain;
-        background: var(--rz-base-200, #fafafa);
+        background: var(--rz-base-200, var(--dm-kagit-golge));
     }
 
     .ts-viewer-empty {
@@ -223,7 +223,7 @@ else
         height: 28px;
         border-radius: 50%;
         background: var(--rz-primary);
-        color: var(--rz-primary-contrast-text, #fff);
+        color: var(--rz-primary-contrast-text, var(--dm-kagit));
         display: flex;
         align-items: center;
         justify-content: center;

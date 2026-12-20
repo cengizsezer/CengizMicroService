@@ -222,12 +222,12 @@ else
 
                 <!-- 1) DURUM -->
                 <!-- 1) DURUM -->
-                <RadzenAlert Style="margin:0 0 12px 0; background:#eafaf1; border:1px solid #c9efd9; color:#0f5132; border-radius:12px;">
+                <RadzenAlert Style="margin:0 0 12px 0; background:var(--dm-iyi-acik); border:1px solid var(--dm-iyi-cizgi); color:var(--dm-iyi); border-radius:12px;">
                     <ChildContent>
                         <div class="rz-flex rz-justify-between rz-items-center rz-flex-wrap rz-gap-2">
                             <div>
                                 <div class="rz-font-semibold">Durum</div>
-                                <div class="rz-text-secondary rz-mt-1" style="color:#0f5132">@vm.DurumAltBaslik</div>
+                                <div class="rz-text-secondary rz-mt-1" style="color:var(--dm-iyi)">@vm.DurumAltBaslik</div>
                             </div>
                             <div class="rz-flex rz-gap-2">
                                 <RadzenButton Text="Logoya kaydet" Icon="save" Click="@SaveToLogo" />
@@ -238,12 +238,12 @@ else
                 </RadzenAlert>
 
                 <!-- 2) ONAYLAYAN KİŞİ -->
-                <RadzenAlert Style="margin:0 0 12px 0; background:#eafaf1; border:1px solid #c9efd9; color:#0f5132; border-radius:12px;">
+                <RadzenAlert Style="margin:0 0 12px 0; background:var(--dm-iyi-acik); border:1px solid var(--dm-iyi-cizgi); color:var(--dm-iyi); border-radius:12px;">
                     <ChildContent>
                         <div class="rz-flex rz-items-center rz-gap-2">
                             <RadzenIcon Icon="person" />
                             <div class="rz-font-semibold">Onaylayan Kişi</div>
-                            <span class="info-chip" style="background:#fff; border:1px solid #c9efd9; color:#0f5132; padding:4px 10px; border-radius:9999px;">
+                            <span class="info-chip" style="background:var(--dm-kagit); border:1px solid var(--dm-iyi-cizgi); color:var(--dm-iyi); padding:4px 10px; border-radius:9999px;">
                                 @vm.OnaylayanKisi
                             </span>
                         </div>

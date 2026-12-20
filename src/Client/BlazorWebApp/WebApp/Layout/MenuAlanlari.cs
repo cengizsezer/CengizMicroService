@@ -29,6 +29,10 @@ namespace WebApp.Layout
         /// <summary>Sekmeye tıklanınca açılan sayfa: ilk görünen. Hepsi gizliyse <c>null</c>, sekme de gösterilmez.</summary>
         public string? IlkGorunenYol(Func<string, bool> izinVar, Func<string, bool> rolVar)
             => Sayfalar.FirstOrDefault(s => s.Gorunur(izinVar, rolVar))?.Yol;
+
+        /// <summary>Kullanıcının göreceği tek sayfa varsa sol menü kendiliğinden daralır: seçilecek bir şey yok.</summary>
+        public bool TekSayfali(Func<string, bool> izinVar, Func<string, bool> rolVar)
+            => Sayfalar.Count(s => s.Gorunur(izinVar, rolVar)) == 1;
     }
 
     /// <summary>

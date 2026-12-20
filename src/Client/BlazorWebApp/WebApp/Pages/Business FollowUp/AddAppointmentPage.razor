@@ -212,7 +212,7 @@
     .fld-lbl {
         font-size: .78rem;
         font-weight: 500;
-        color: var(--rz-text-secondary-color, #6b7280);
+        color: var(--rz-text-secondary-color, var(--dm-soluk));
     }
 
     .fld-row {
@@ -226,7 +226,7 @@
         flex-direction: column;
         gap: .5rem;
         padding: .65rem .7rem;
-        border: 1px solid var(--rz-border-color, #e5e7eb);
+        border: 1px solid var(--rz-border-color, var(--dm-cizgi));
         border-radius: 8px;
     }
 
@@ -243,7 +243,7 @@
         justify-content: flex-end;
         padding-top: .6rem;
         margin-top: .6rem;
-        border-top: 1px solid var(--rz-border-color, #e5e7eb);
+        border-top: 1px solid var(--rz-border-color, var(--dm-cizgi));
     }
 
     /* Ekler listesi çok uzarsa kendi içinde de makul scroll alsın (opsiyonel) */
@@ -265,15 +265,15 @@
         gap: .35rem;
         text-align: center;
         padding: 1rem;
-        border: 2px dashed var(--rz-border-color, #cfcfcf);
+        border: 2px dashed var(--rz-border-color, var(--dm-cizgi));
         border-radius: 8px;
-        background: var(--rz-base-200, #fafafa);
+        background: var(--rz-base-200, var(--dm-kagit-golge));
         transition: border-color .15s, background .15s;
     }
 
         .ja-dropzone.ja-dragover {
             border-color: var(--rz-primary);
-            background: var(--rz-primary-lighter, #eef2ff);
+            background: var(--rz-primary-lighter, var(--dm-mat-acik));
         }
 
     .ja-input-file {
@@ -286,7 +286,7 @@
         align-items: flex-start;
         gap: .6rem;
         padding: .5rem;
-        border: 1px solid var(--rz-border-color, #e0e0e0);
+        border: 1px solid var(--rz-border-color, var(--dm-cizgi));
         border-radius: 6px;
     }
 
@@ -298,7 +298,7 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        background: var(--rz-base-100, #fff);
+        background: var(--rz-base-100, var(--dm-kagit));
         border-radius: 4px;
     }
 

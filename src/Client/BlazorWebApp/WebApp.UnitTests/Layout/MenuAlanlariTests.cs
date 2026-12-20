@@ -80,6 +80,10 @@ public class MenuAlanlariTests
     }
 
     [Fact]
+    public void Tek_sayfali_alanlar_Anasayfa_ve_Raporlar()
+        => Assert.Equal(new[] { "Anasayfa", "Raporlar" }, MenuAlanlari.Hepsi.Where(a => a.TekSayfali(_ => true, _ => true)).Select(a => a.Ad));
+
+    [Fact]
     public void Butun_sayfalari_gizli_alan_ve_grup_gizlenir()
     {
         var grup = new MenuSatiri("G", "x", Alt: new MenuSatiri[] { new("A", "x", "/a", Izin: "A.View"), new("B", "x", "/b", Rol: "Admin") });

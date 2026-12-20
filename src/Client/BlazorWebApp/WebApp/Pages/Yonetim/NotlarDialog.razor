@@ -34,7 +34,7 @@
                 {
                     <div class="not-sabit">
                         <div class="not-satir-ust">
-                            <span class="not-etiket" style="background:#FEF9C3; color:#CA8A04;">
+                            <span class="not-etiket" style="background:var(--dm-uyari-acik); color:var(--dm-uyari);">
                                 <RadzenIcon Icon="push_pin" Style="font-size:0.9rem; vertical-align:middle;" />
                                 Sabit · @KapsamEtiket(n)
                             </span>
@@ -73,7 +73,7 @@
         }
 
         @* ── Ekleme ── *@
-        <RadzenCard class="rz-p-3" Style="background:var(--rz-base-100, #f8fafc);">
+        <RadzenCard class="rz-p-3" Style="background:var(--rz-base-100, var(--dm-kagit-golge));">
             <RadzenStack Gap="0.6rem">
                 <RadzenTextArea @bind-Value="_yeniMetin" Rows="3" MaxLength="2000"
                                 Placeholder="Not / açıklama girin..." Style="width:100%" />
@@ -107,12 +107,12 @@
 </div>
 
 <style>
-    .not-sabit { background:#FEFCE8; border:1px solid #FDE68A; border-left:4px solid #CA8A04; border-radius:6px; padding:0.5rem 0.6rem; margin-bottom:0.5rem; }
-    .not-kart { border:1px solid var(--rz-base-200, #e2e8f0); border-radius:6px; padding:0.5rem 0.6rem; margin-bottom:0.5rem; }
+    .not-sabit { background:var(--dm-uyari-acik); border:1px solid var(--dm-uyari-cizgi); border-left:4px solid var(--dm-uyari); border-radius:6px; padding:0.5rem 0.6rem; margin-bottom:0.5rem; }
+    .not-kart { border:1px solid var(--rz-base-200, var(--dm-cizgi)); border-radius:6px; padding:0.5rem 0.6rem; margin-bottom:0.5rem; }
     .not-satir-ust { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.25rem; }
     .not-etiket { display:inline-block; font-size:0.72rem; font-weight:600; padding:0.1rem 0.45rem; border-radius:10px; white-space:nowrap; }
     .not-metin { white-space:pre-wrap; font-size:0.9rem; }
-    .not-meta { font-size:0.72rem; color:var(--rz-text-secondary-color, #94a3b8); margin-top:0.25rem; }
+    .not-meta { font-size:0.72rem; color:var(--rz-text-secondary-color, var(--dm-soluk)); margin-top:0.25rem; }
     .not-sil { flex:0 0 auto; }
 </style>
 
@@ -235,8 +235,8 @@
 
     private string BaglamCipStyle() =>
         BaglamTarih.HasValue
-            ? "background:#DBEAFE; color:#1D4ED8;"
-            : "background:#E2E8F0; color:#475569;";
+            ? "background:var(--dm-mat-acik); color:var(--dm-mat);"
+            : "background:var(--dm-kagit-golge); color:var(--dm-soluk);";
 
     private string KapsamEtiket(NotDto n) => n.Kapsam switch
     {
@@ -247,9 +247,9 @@
 
     private static string KapsamEtiketStyle(NotKapsam k) => k switch
     {
-        NotKapsam.Gun => "background:#DBEAFE; color:#1D4ED8;",
-        NotKapsam.Ay => "background:#E2E8F0; color:#475569;",
-        _ => "background:#F1F5F9; color:#64748b;"
+        NotKapsam.Gun => "background:var(--dm-mat-acik); color:var(--dm-mat);",
+        NotKapsam.Ay => "background:var(--dm-kagit-golge); color:var(--dm-soluk);",
+        _ => "background:var(--dm-kagit-golge); color:var(--dm-soluk);"
     };
 
     private static string MetaText(NotDto n)

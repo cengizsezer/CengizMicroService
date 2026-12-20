@@ -22,31 +22,31 @@
 <style>
     .sk-arac { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .sk-kaydir { overflow-x: auto; }
-    .sk-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; min-width: 1080px; }
-    .sk-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .sk-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .sk-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; min-width: 1080px; }
+    .sk-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .sk-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .sk-satir:not(.sk-head):hover { background: #f8fbff; }
+    .sk-satir:not(.sk-head):hover { background: var(--dm-mat-acik); }
     .sk-ifade { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sk-kapsam { flex: 0 0 90px; }
     .sk-parser { flex: 0 0 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sk-kod { flex: 0 0 110px; font-family: ui-monospace, Consolas, monospace; }
-    .sk-ad { flex: 0 0 190px; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sk-ad { flex: 0 0 190px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sk-yon { flex: 0 0 80px; }
     .sk-bayrak { flex: 0 0 70px; text-align: center; }
     .sk-sira { flex: 0 0 50px; text-align: right; }
     .sk-durum { flex: 0 0 55px; }
     .sk-aksiyon { flex: 0 0 80px; text-align: right; }
-    .sk-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .sk-pasif .sk-ifade, .sk-pasif .sk-kod, .sk-pasif .sk-ad { color: #a0aec0; text-decoration: line-through; }
-    .sk-rozet { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #edf2f7;
-                color: #4a5568; font-size: 10px; text-transform: uppercase; letter-spacing: .3px; vertical-align: middle; }
-    .sk-genel { background: #fffaf0; color: #975a16; }
+    .sk-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .sk-pasif .sk-ifade, .sk-pasif .sk-kod, .sk-pasif .sk-ad { color: var(--dm-soluk); text-decoration: line-through; }
+    .sk-rozet { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: var(--dm-kagit-golge);
+                color: var(--dm-soluk); font-size: 10px; text-transform: uppercase; letter-spacing: .3px; vertical-align: middle; }
+    .sk-genel { background: var(--dm-uyari-acik); color: var(--dm-uyari); }
     .sk-alan { display: flex; flex-direction: column; gap: 3px; }
-    .sk-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .sk-ipucu { font-size: 11px; color: #a0aec0; }
+    .sk-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .sk-ipucu { font-size: 11px; color: var(--dm-soluk); }
     .sk-onay { display: flex; gap: 6px; align-items: center; }
-    .sk-onay label { font-size: 12px; color: #4a5568; text-transform: none; letter-spacing: 0; }
+    .sk-onay label { font-size: 12px; color: var(--dm-soluk); text-transform: none; letter-spacing: 0; }
 </style>
 
 <div class="sk-arac">
@@ -55,7 +55,7 @@
                   Click="@(() => FormAc(null))" />
 </div>
 
-<div style="font-size:12px; color:#718096; margin-bottom:10px">
+<div style="font-size:12px; color:var(--dm-soluk); margin-bottom:10px">
     İşlem tipi veya açıklamadaki bir ifade doğrudan bir hesaba bağlanır. Sıra küçükten büyüğe
     denenir, <b>ilk tutan kazanır</b> — dar ifade ("Maaş Avansı") genel ifadeden ("Avans") önce
     gelmeli. Ayrıştırıcı boşsa kural tüm bankalarda, doluysa yalnız o bankada geçerlidir.
@@ -126,7 +126,7 @@
 
 @if (_form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">@(_duzenlenenId is null ? "Yeni kural" : "Kuralı düzenle")</h6>
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px">

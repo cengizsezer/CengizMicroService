@@ -24,35 +24,35 @@
 
 <style>
     .oe-arac { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .oe-tablo { border: 1px solid #eee; border-radius: 6px; background: #fff; overflow: hidden; }
-    .oe-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .oe-head { background: #fafafa; border-bottom: 1px solid #eee; font-size: 11px; color: #718096;
+    .oe-tablo { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
+    .oe-satir { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .oe-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .oe-satir:not(.oe-head):hover { background: #f8fbff; }
-    .oe-firma { flex: 0 0 150px; font-weight: 600; color: #2b6cb0; overflow: hidden;
+    .oe-satir:not(.oe-head):hover { background: var(--dm-mat-acik); }
+    .oe-firma { flex: 0 0 150px; font-weight: 600; color: var(--dm-mat); overflow: hidden;
                 text-overflow: ellipsis; white-space: nowrap; }
     .oe-anahtar { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
                   font-family: ui-monospace, Consolas, monospace; }
     .oe-kod { flex: 0 0 110px; font-family: ui-monospace, Consolas, monospace; }
-    .oe-ad { flex: 0 0 220px; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .oe-yon { flex: 0 0 70px; color: #4a5568; }
+    .oe-ad { flex: 0 0 220px; color: var(--dm-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .oe-yon { flex: 0 0 70px; color: var(--dm-soluk); }
     .oe-sayi { flex: 0 0 70px; text-align: right; font-variant-numeric: tabular-nums; }
-    .oe-tarih { flex: 0 0 95px; color: #718096; font-variant-numeric: tabular-nums; }
+    .oe-tarih { flex: 0 0 95px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
     .oe-aksiyon { flex: 0 0 80px; text-align: right; }
-    .oe-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .oe-ek { font-size: 11px; color: #2c5282; margin-left: 6px; }
-    .oe-tip { flex: 0 0 95px; font-size: 11px; color: #718096; }
+    .oe-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .oe-ek { font-size: 11px; color: var(--dm-mat); margin-left: 6px; }
+    .oe-tip { flex: 0 0 95px; font-size: 11px; color: var(--dm-soluk); }
     .oe-rozet { display: inline-block; padding: 1px 6px; border-radius: 9px; font-size: 10px;
-                background: #edf2f7; color: #4a5568; }
-    .oe-rozet.belirsizlik { background: #fefcbf; color: #744210; }
-    .oe-ice-aktar { margin-top: 14px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fbfdff; }
+                background: var(--dm-kagit-golge); color: var(--dm-soluk); }
+    .oe-rozet.belirsizlik { background: var(--dm-uyari-acik); color: var(--dm-uyari); }
+    .oe-ice-aktar { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-mat-acik); }
     .oe-ice-aktar-baslik { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .oe-ipucu { font-size: 11px; color: #a0aec0; }
+    .oe-ipucu { font-size: 11px; color: var(--dm-soluk); }
     .oe-alan { display: flex; flex-direction: column; gap: 4px; }
-    .oe-alan > label { font-size: 11px; color: #718096; }
-    .oe-sorun { font-size: 12px; color: #4a5568; padding: 2px 0; }
-    .oe-sorun-hata { color: #c53030; }
-    .oe-sorun-no { display: inline-block; min-width: 62px; color: #718096; font-variant-numeric: tabular-nums; }
+    .oe-alan > label { font-size: 11px; color: var(--dm-soluk); }
+    .oe-sorun { font-size: 12px; color: var(--dm-soluk); padding: 2px 0; }
+    .oe-sorun-hata { color: var(--dm-hata); }
+    .oe-sorun-no { display: inline-block; min-width: 62px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
 </style>
 
 <div class="oe-arac">
@@ -205,27 +205,27 @@
 
 @if (_duzenlenen is not null && _form is not null)
 {
-    <div style="margin-top:14px; padding:14px; border:1px solid #e2e8f0; border-radius:6px; background:#fff">
+    <div style="margin-top:14px; padding:14px; border:1px solid var(--dm-cizgi); border-radius:6px; background:var(--dm-kagit)">
         <h6 style="margin-top:0">
             Eşleşmeyi düzelt — <code>@_duzenlenen.AnahtarCekirdek</code>
         </h6>
-        <div style="font-size:11px; color:#a0aec0; margin-bottom:10px">
+        <div style="font-size:11px; color:var(--dm-soluk); margin-bottom:10px">
             Anahtar değiştirilemez; o karşı tarafın kimliğidir. Yalnız gittiği hesap, yön ve
             ayırt edici kelime düzenlenir.
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px">
             <div style="display:flex; flex-direction:column; gap:3px">
-                <label style="font-size:11px; color:#718096">ORKA hesap kodu</label>
+                <label style="font-size:11px; color:var(--dm-soluk)">ORKA hesap kodu</label>
                 <RadzenTextBox @bind-Value="_form.HesapKodu" Placeholder="120 D22" />
             </div>
             <div style="display:flex; flex-direction:column; gap:3px">
-                <label style="font-size:11px; color:#718096">Yön</label>
+                <label style="font-size:11px; color:var(--dm-soluk)">Yön</label>
                 <RadzenDropDown TValue="Yon" @bind-Value="_form.Yon" Data="@(new[] { Yon.Giren, Yon.Cikan })"
                                 Style="width:100%" />
             </div>
             <div style="display:flex; flex-direction:column; gap:3px">
-                <label style="font-size:11px; color:#718096">Ayırt edici kelime (isteğe bağlı)</label>
+                <label style="font-size:11px; color:var(--dm-soluk)">Ayırt edici kelime (isteğe bağlı)</label>
                 <RadzenTextBox @bind-Value="_form.AyirtEdiciEk" Placeholder="Aidat" />
             </div>
         </div>

@@ -21,32 +21,33 @@
 <PageTitle>Beyanname Türleri</PageTitle>
 
 <style>
-    .bt-tablo { border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; overflow: hidden; }
+    .bt-tablo { border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit); overflow: hidden; }
+    @@media (max-width: 768px) { .bt-tablo { overflow-x: auto; } .bt-satir { min-width: 640px; } }
     .bt-satir { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-                border-bottom: 1px solid #f5f5f5; font-size: 13px; }
-    .bt-head { background: #f7fafc; border-bottom: 1px solid #e2e8f0; font-size: 11px; color: #718096;
+                border-bottom: 1px solid var(--dm-cizgi-ince); font-size: 13px; }
+    .bt-head { background: var(--dm-kagit-golge); border-bottom: 1px solid var(--dm-cizgi); font-size: 11px; color: var(--dm-soluk);
                text-transform: uppercase; letter-spacing: .3px; }
-    .bt-satir:not(.bt-head):hover { background: #f8fbff; }
-    .bt-sira { flex: 0 0 60px; font-variant-numeric: tabular-nums; color: #718096; }
+    .bt-satir:not(.bt-head):hover { background: var(--dm-mat-acik); }
+    .bt-sira { flex: 0 0 60px; font-variant-numeric: tabular-nums; color: var(--dm-soluk); }
     .bt-kod { flex: 0 0 90px; font-family: ui-monospace, Consolas, monospace; }
     .bt-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bt-deger { flex: 0 0 240px; font-family: ui-monospace, Consolas, monospace; color: #4a5568;
+    .bt-deger { flex: 0 0 240px; font-family: ui-monospace, Consolas, monospace; color: var(--dm-soluk);
                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bt-durum { flex: 0 0 80px; }
     .bt-aksiyon { flex: 0 0 60px; text-align: right; }
-    .bt-bos { padding: 26px; text-align: center; color: #a0aec0; }
-    .bt-pasif .bt-kod, .bt-pasif .bt-ad, .bt-pasif .bt-deger { color: #a0aec0; text-decoration: line-through; }
-    .bt-rozet-pasif { font-size: 11px; color: #a0aec0; border: 1px solid #e2e8f0; border-radius: 10px;
+    .bt-bos { padding: 26px; text-align: center; color: var(--dm-soluk); }
+    .bt-pasif .bt-kod, .bt-pasif .bt-ad, .bt-pasif .bt-deger { color: var(--dm-soluk); text-decoration: line-through; }
+    .bt-rozet-pasif { font-size: 11px; color: var(--dm-soluk); border: 1px solid var(--dm-cizgi); border-radius: 10px;
                       padding: 1px 8px; }
     .bt-alan { display: flex; flex-direction: column; gap: 3px; }
-    .bt-alan label { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: .3px; }
-    .bt-ipucu { font-size: 11px; color: #a0aec0; }
+    .bt-alan label { font-size: 11px; color: var(--dm-soluk); text-transform: uppercase; letter-spacing: .3px; }
+    .bt-ipucu { font-size: 11px; color: var(--dm-soluk); }
 </style>
 
-<RadzenStack Gap="1rem" class="rz-p-4">
+<RadzenStack Gap="1rem">
 
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween"
-                 AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem">
+                 AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.5rem" class="mat-ustu">
         <RadzenText Text="Beyanname Türleri" TextStyle="TextStyle.H4" class="rz-m-0" />
 
         <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
@@ -59,7 +60,7 @@
         </RadzenStack>
     </RadzenStack>
 
-    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0 rz-color-secondary">
+    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0" Style="color:var(--dm-mat-yazi)">
         Takip sekmesinin açılır listesi ve Özet matrisinin kolonları bu tablodan geliyor.
         Yeni bir tür ekleyince her iki ekranda da görünür.
     </RadzenText>
@@ -126,7 +127,7 @@
         @if (kayitlar.Count > 0)
         {
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center"
-                         Wrap="FlexWrap.Wrap">
+                         Wrap="FlexWrap.Wrap" class="mat-ustu">
                 <RadzenButton Text="Varsayılanları yükle" Icon="download" ButtonStyle="ButtonStyle.Light"
                               Size="ButtonSize.Small" Disabled="@kaydediyor"
                               Click="@VarsayilanlariYukleAsync" />
@@ -180,7 +181,7 @@
                     <label>Durum</label>
                     <div style="display:flex; gap:6px; align-items:center">
                         <RadzenCheckBox TValue="bool" @bind-Value="form.Aktif" Name="btAktif" />
-                        <label for="btAktif" style="font-size:12px; color:#4a5568; text-transform:none">
+                        <label for="btAktif" style="font-size:12px; color:var(--dm-soluk); text-transform:none">
                             Aktif
                         </label>
                     </div>

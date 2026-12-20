@@ -18,14 +18,14 @@
 <style>
     .hf-row { display: flex; flex-wrap: wrap; gap: 12px; }
     .hf-col { display: flex; flex-direction: column; gap: 3px; }
-    .hf-col label { font-size: 11px; color: var(--text-secondary, #718096); }
+    .hf-col label { font-size: 11px; color: var(--text-secondary, var(--dm-soluk)); }
     .hf-kod { font-family: ui-monospace, Consolas, monospace; }
-    .hf-onizleme { border: 1px solid #eee; border-radius: 6px; padding: 10px 12px; background: #fafafa; }
+    .hf-onizleme { border: 1px solid var(--dm-cizgi-ince); border-radius: 6px; padding: 10px 12px; background: var(--dm-kagit-golge); }
     .hf-onizleme-kod { font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 600; letter-spacing: .5px; }
-    .hf-onizleme-satir { font-size: 12px; color: var(--text-secondary, #718096); margin-top: 3px; }
-    .hf-ust { font-size: 12px; color: var(--text-secondary, #718096); }
+    .hf-onizleme-satir { font-size: 12px; color: var(--text-secondary, var(--dm-soluk)); margin-top: 3px; }
+    .hf-ust { font-size: 12px; color: var(--text-secondary, var(--dm-soluk)); }
     .hf-ust code { font-family: ui-monospace, Consolas, monospace; }
-    .hf-hata { font-size: 12px; color: #c53030; }
+    .hf-hata { font-size: 12px; color: var(--dm-hata); }
     .hf-onay { display: flex; align-items: center; gap: 6px; }
 </style>
 
@@ -97,7 +97,7 @@ else
                     }
                     else
                     {
-                        <span style="font-size:11px;color:#a0aec0">Yalnızca kullanılmamış kodlar listelenir</span>
+                        <span style="font-size:11px;color:var(--dm-soluk)">Yalnızca kullanılmamış kodlar listelenir</span>
                     }
                 </div>
             }
@@ -113,7 +113,7 @@ else
                     }
                     else if (!SegmentKilitli)
                     {
-                        <span style="font-size:11px;color:#a0aec0">@_segmentUzunluk hane · kısa girilirse sola sıfır doldurulur</span>
+                        <span style="font-size:11px;color:var(--dm-soluk)">@_segmentUzunluk hane · kısa girilirse sola sıfır doldurulur</span>
                     }
                 </div>
             }

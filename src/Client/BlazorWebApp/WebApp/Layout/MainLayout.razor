@@ -16,7 +16,7 @@
 <RadzenDialog />
 
 <!-- 👇 özel sarmalayıcı: expanded/collapsed sınıfını buraya basıyoruz -->
-<div class="app-shell @(isCollapsed ? "collapsed" : "expanded")">
+<div class="app-shell @(isCollapsed ? "collapsed" : "expanded") @(mobilAcik ? "mobil-acik" : null)">
     <RadzenLayout>
         <RadzenHeader class="app-header">
             <RadzenStack Orientation="Orientation.Horizontal"
@@ -24,6 +24,10 @@
                          Gap="1rem"
                          Style="width:100%">
                 
+                <RadzenButton class="mobil-menu-dugme" Icon="menu" Size="ButtonSize.Small" title="Menü"
+                              aria-label="Menüyü aç" aria-expanded="@(mobilAcik ? "true" : "false")"
+                              Click="@(() => mobilAcik = true)" />
+
                   <div class="brand-wedge">
                  <div class="brand-inner">
                         <RadzenImage Path="img/logo-acik.svg" AlternateText="Logo"
@@ -38,15 +42,17 @@
                     </div>
                 </div>
 
-                <div style="margin-left:auto; display:flex; align-items:center; gap:.5rem">
+                <div class="ust-sag" style="margin-left:auto; display:flex; align-items:center; gap:.5rem">
                     <RadzenButton Size="ButtonSize.Small"
                                   ButtonStyle="ButtonStyle.Info"
                                   Icon="sync_alt"
                                   Text="Firma Değiştir"
                                   class="firma-btn"
+                                  title="Firma değiştir"
+                                  aria-label="Firma değiştir"
                                   Click="@OnChangeFirmClick" />
 
-                    <div class="rz-text-secondary" style="white-space:nowrap;">
+                    <div class="rz-text-secondary firma-adi" title="@CurrentFirmName" style="white-space:nowrap;">
                         <RadzenIcon Icon="domain" style="vertical-align:middle; margin-right:.25rem;" />
                         @if (string.IsNullOrWhiteSpace(CurrentFirmName))
                         {
@@ -82,6 +88,12 @@
                 }
             </nav>
         </RadzenHeader>
+
+        @* Yalnız telefonda, menü açıkken: sayfayı örter, dokununca menü kapanır. *@
+        @if (mobilAcik)
+        {
+            <div class="mobil-menu-ortu" @onclick="@(() => mobilAcik = false)"></div>
+        }
 
         <RadzenSidebar class="app-sidebar" Responsive="false" Style="width: max-content">
             <!-- daralınca icon-only; genişken ikon+metin -->
@@ -154,7 +166,15 @@
 </div>
 
 @code {
-    bool isCollapsed = false; // başlangıçta açık
+    /// <summary>Tek sayfalı alanda (Anasayfa) menü kendiliğinden dardır; kullanıcı açarsa açık kalır ve tarayıcıda hatırlanır.
+    /// Öteki alanlarda kullanıcının son seçimi geçerlidir, başlangıçta açık.</summary>
+    private const string TekSayfaAcikAnahtari = "menu.tekSayfadaAcik";
+    private bool daraltildi, tekSayfadaAcik;
+    private bool TekSayfali => seciliAlan.TekSayfali(IzinVar, RolVar);
+    /// <summary>Telefonda (≤768px, app.css) menü gizlidir; ☰ ile sayfanın üstüne açılır. Masaüstündeki daraltma seçimine karışmaz.</summary>
+    private bool mobilAcik;
+    private bool isCollapsed => !mobilAcik && DarMenu;
+    private bool DarMenu => TekSayfali ? !tekSayfadaAcik : daraltildi;
     string CurrentFirmName { get; set; } = string.Empty;
 
     [Inject] IAppSessionManager SessionManager { get; set; } = default!;
@@ -164,7 +184,13 @@
     [Inject] IIdentityService IdentityService { get; set; } = default!;
     [Inject] NavigationManager Navigation { get; set; } = default!;
 
-    void ToggleSidebar() => isCollapsed = !isCollapsed;
+    private async Task ToggleSidebar()
+    {
+        if (mobilAcik) { mobilAcik = false; return; }
+        if (!TekSayfali) { daraltildi = !daraltildi; return; }
+        tekSayfadaAcik = !tekSayfadaAcik;
+        await LocalStorage.SetItemAsync(TekSayfaAcikAnahtari, tekSayfadaAcik);
+    }
 
     [CascadingParameter] private Task<AuthenticationState>? KimlikDurumu { get; set; }
     [Inject] IJSRuntime JS { get; set; } = default!;
@@ -186,6 +212,7 @@
     /// <summary>Router her adres değişiminde (yalnız sorgu değişse de) Body'yi yeniler; ayrıca dinlemek gerekmez.</summary>
     protected override async Task OnParametersSetAsync()
     {
+        mobilAcik = false;   // sayfa seçildi
         var bulunan = MenuAlanlari.Bul("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
         if (bulunan is { } b) seciliAlan = b.Alan;
         seciliSatir = bulunan?.Satir;
@@ -206,6 +233,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        try { tekSayfadaAcik = await LocalStorage.GetItemAsync<bool>(TekSayfaAcikAnahtari); } catch { /* okunamazsa varsayılan: dar */ }
         await SessionManager.RestoreAsync();
         CurrentFirmName = AppState.SelectedFirmName;
 
