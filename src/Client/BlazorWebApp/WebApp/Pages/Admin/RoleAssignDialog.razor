@@ -20,7 +20,7 @@
                         @bind-Value="@selectedRoles" />
 
         <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
-            <RadzenButton Text="Vazgeç" Click="@(() => Dialog.Close(false))" />
+            <RadzenButton Text="Vazgeç" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialog.Close(false))" />
             <RadzenButton Text="Kaydet" ButtonStyle="ButtonStyle.Primary" Click="@Save" />
         </RadzenStack>
     </RadzenStack>

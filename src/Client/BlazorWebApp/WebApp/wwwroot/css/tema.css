@@ -1,0 +1,200 @@
+/*
+   DijitalMasraf ortak teması: "kesim matı" (yeşil mat, kraft, kâğıt).
+   Kaynak: docs/mockups/Donem Klasorleri mockup.html. Yükleme sırası: material-base → tema.css → app.css → modüller.
+
+   KURAL: modüller renk yazmaz, --dm-* kullanır. Yazılar zemine karşı en az 4.5:1 olmalı:
+     kâğıt üstünde : murekkep, soluk, vurgu-koyu, mat, iyi, uyari, hata, bilgi
+     mat üstünde   : kagit, mat-yazi            koyu mat üstünde: ayrıca kraft
+     kraft üstünde : kraft-yazi, murekkep
+   --dm-vurgu, --dm-kraft ve --dm-kraft-koyu kâğıt üstünde YAZI rengi değildir; dolgu, çizgi ve simge içindir.
+*/
+:root {
+    --dm-mat: #2B5546;
+    --dm-mat-koyu: #173A2F;
+    --dm-mat-yazi: #CFE0D8;
+    --dm-kraft: #C9A46A;
+    --dm-kraft-koyu: #8F6E3E;
+    --dm-kraft-yazi: #2E2414;
+    --dm-kagit: #FBF8F1;
+    --dm-kagit-golge: #F1EBDF;      /* kâğıt üstünde ikinci ton: tablo başlığı, satır vurgusu */
+    --dm-murekkep: #1E1D1A;
+    --dm-soluk: #5B5850;
+    --dm-cizgi: #DDD6C8;
+    --dm-vurgu: #D9622B;
+    --dm-vurgu-koyu: #A8400F;
+
+    /* Durum renkleri: kâğıtta yazı olarak da, üstünde kâğıt rengi yazıyla dolgu olarak da kullanılır. */
+    --dm-iyi: #1B6B40;
+    --dm-uyari: #855300;
+    --dm-hata: #B3261E;
+    --dm-bilgi: #1F5F8B;
+
+    /* Rozet ve uyarı zeminleri. Üstlerinde kendi koyu tonu (kraft-acik'te kraft-yazi, mat-acik'te mat-koyu), soluk ve mürekkep okunur. */
+    --dm-iyi-acik: #DEE6DA;
+    --dm-uyari-acik: #F1E2C7;
+    --dm-hata-acik: #F4E3DC;
+    --dm-bilgi-acik: #E1E6E5;
+    --dm-mat-acik: #DEE1D9;
+    --dm-kraft-acik: #E8D8BE;
+    --dm-iyi-cizgi: #A5BFA6;
+    --dm-uyari-cizgi: #DDBB82;
+    --dm-hata-cizgi: #E0ABA1;
+    --dm-bilgi-cizgi: #A8BECB;
+    --dm-cizgi-ince: #EAE4D8;
+
+    --dm-golge: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px -10px rgba(0,0,0,.5);
+
+    /* İkincil düğme (Vazgeç, İptal): dolgusuz, çerçeveli, koyu yazı. Ana düğmeyle aynı görünmez. */
+    --dm-ikincil-cerceve: #8F8879;
+    --dm-ikincil-ustunde: rgba(30,29,26,.07);
+}
+
+/*
+   Radzen değişkenleri YALNIZ ana kabuk (MainLayout) ekrandayken ezilir; giriş, kayıt ve açık bordro sayfası eski görünümde kalır.
+   Seçici .app-shell değil :root:has(.app-shell), çünkü Radzen türetilmiş değişkenleri (--rz-card-background-color gibi)
+   :root'ta hesaplar ve pencere/açılır listeleri kabuğun dışında çizer; ikisi de .app-shell'e yazılan değeri görmezdi.
+*/
+:root:has(.app-shell) {
+    --dm-baglanti: var(--dm-mat);   /* app.css'teki genel bağlantı rengi; diğer kabuklarda tanımsız = eski mavi */
+
+    --rz-base-background-color: var(--dm-kagit);
+    --rz-base: #E8E2D5;
+    --rz-base-50: #F7F3EA;
+    --rz-base-100: var(--dm-kagit-golge);
+    --rz-base-200: #E8E2D5;
+    --rz-base-300: var(--dm-cizgi);
+    --rz-base-400: #BDB5A4;
+    --rz-base-500: #8F8879;
+    --rz-base-600: #655F54;
+    --rz-base-700: var(--dm-soluk);
+    --rz-base-800: #33312C;
+    --rz-base-900: var(--dm-murekkep);
+    --rz-base-light: var(--dm-kagit-golge);
+    --rz-base-lighter: var(--dm-kagit);
+    --rz-base-dark: #655F54;
+    --rz-base-darker: var(--dm-murekkep);
+    --rz-on-base: var(--dm-murekkep);
+    --rz-on-base-light: var(--dm-murekkep);
+    --rz-on-base-lighter: var(--dm-murekkep);
+
+    --rz-primary: var(--dm-mat-koyu);
+    --rz-primary-light: var(--dm-mat);
+    --rz-primary-lighter: rgba(43,85,70,.14);
+    --rz-primary-dark: #10291F;
+    --rz-primary-darker: #0B1E17;
+    --rz-on-primary: var(--dm-kagit);
+    --rz-on-primary-light: var(--dm-kagit);
+    --rz-on-primary-lighter: var(--dm-mat-koyu);
+    --rz-on-primary-dark: var(--dm-kagit);
+    --rz-on-primary-darker: var(--dm-kagit);
+
+    --rz-secondary: var(--dm-vurgu-koyu);
+    --rz-secondary-light: #B84A17;
+    --rz-secondary-lighter: rgba(168,64,15,.1);
+    --rz-secondary-dark: #8A340C;
+    --rz-secondary-darker: #6E2909;
+    --rz-on-secondary-lighter: #8A340C;
+    --rz-link-color: var(--dm-mat);
+    --rz-link-hover-color: var(--dm-mat-koyu);
+
+    --rz-info: var(--dm-bilgi);
+    --rz-info-light: #2A6C9B;
+    --rz-info-lighter: rgba(31,95,139,.12);
+    --rz-info-dark: #194E73;
+    --rz-info-darker: #133D5A;
+    --rz-on-info-lighter: #194E73;
+    --rz-success: var(--dm-iyi);
+    --rz-success-light: #22774A;
+    --rz-success-lighter: rgba(27,107,64,.12);
+    --rz-success-dark: #155533;
+    --rz-success-darker: #0F4227;
+    --rz-on-success-lighter: #155533;
+    --rz-warning: var(--dm-uyari);
+    --rz-warning-light: #946000;
+    --rz-warning-lighter: rgba(201,140,30,.18);
+    --rz-warning-dark: #6E4500;
+    --rz-warning-darker: #573600;
+    --rz-on-warning-lighter: #6E4500;
+    --rz-danger: var(--dm-hata);
+    --rz-danger-light: #C2352C;
+    --rz-danger-lighter: rgba(179,38,30,.1);
+    --rz-danger-dark: #921D17;
+    --rz-danger-darker: #751611;
+    --rz-on-danger-lighter: #921D17;
+
+    --rz-grid-filter-color: var(--dm-soluk);
+    --rz-chart-axis-label-color: var(--dm-soluk);
+    --rz-layout-background-color: var(--dm-mat);
+    --rz-footer-background-color: var(--dm-mat-koyu);
+    --rz-footer-color: var(--dm-mat-yazi);
+}
+
+/* İçerik alanı: kesim matı (24 px ince, 96 px kalın ızgara). */
+.app-shell .rz-body {
+    background-color: var(--dm-mat);
+    background-image:
+        linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px),
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+/*
+   Bütün sayfa içeriği matın üstünde tek kâğıda oturur: sayfaların çoğu yazısını kartsız, doğrudan zemine yazıyor.
+   Kendi kartları olan sayfa içinde .mat-sayfa taşır; orada kâğıt kalkar, kartlar doğrudan matın üstünde durur.
+   position/transform/overflow VERME: Mevzuat Grafiği .rz-body'ye mutlak konumlanır, yapışkan başlıklar da ona göre yapışır.
+*/
+.app-shell .app-kagit {
+    min-height: 100%;
+    box-sizing: border-box;
+    background: var(--dm-kagit);
+    color: var(--dm-murekkep);
+    border-radius: 8px;
+    box-shadow: 0 14px 30px -12px rgba(0,0,0,.5);
+}
+
+/* Dar ekranda içerik kâğıttan taşabiliyor; taşan koyu yazı yeşile düşmesin diye zemin de kâğıt olur. */
+@media (max-width: 768px) {
+    .app-shell .rz-body { background: var(--dm-kagit); }
+    .app-shell .app-kagit { border-radius: 0; box-shadow: none; }
+}
+
+/*
+   Kartları olan sayfa: içinde herhangi bir .mat-sayfa öğesi varsa büyük kâğıt kalkar (Faz 2'de modül modül).
+   Kartsız kalan yazı --dm-kagit / --dm-mat-yazi olmalı. Dar ekranda da zemin mat kalır.
+*/
+.app-shell .app-kagit:has(.mat-sayfa) { background: none; box-shadow: none; border-radius: 0; }
+.app-shell .rz-body:has(.mat-sayfa) { background-color: var(--dm-mat); }
+/* Radzen'in uyarı zeminleri yarı saydam; matın üstünde yazı okunmaz, altına kâğıt konur. */
+.app-kagit:has(.mat-sayfa) .rz-alert {
+    --rz-danger-lighter: var(--dm-hata-acik);
+    --rz-warning-lighter: var(--dm-uyari-acik);
+    --rz-info-lighter: var(--dm-bilgi-acik);
+    --rz-success-lighter: var(--dm-iyi-acik);
+}
+
+/* Üst bantta kraft düğme: koyu mat üstünde seçilsin. */
+.app-header .firma-btn.rz-button,
+.app-header .firma-btn.rz-button:not(:disabled):hover,
+.app-header .firma-btn.rz-button:not(:disabled):focus {
+    background-color: var(--dm-kraft);
+    color: var(--dm-kraft-yazi);
+}
+
+/*
+   İkincil düğmeler: Radzen'de ButtonStyle.Light ve onay penceresinin (DialogService.Confirm) ikinci düğmesi.
+   :where, özgüllüğü Radzen'inkiyle eşit tutar; sayfanın kendi düğme sınıfı yine kazanır. Pencereler kabuğun dışında
+   çizildiği için .app-shell'e değil köke bakılır. Modüllerin kendi düğmeleri --dm-ikincil-* kullanır.
+   Yeni pencerede Vazgeç/İptal'e ButtonStyle.Light ver; stil verilmezse Radzen onu ana düğme gibi boyar.
+*/
+:where(:root:has(.app-shell)) .rz-button.rz-light:not(.rz-variant-text),
+:where(:root:has(.app-shell)) .rz-dialog-confirm-buttons .rz-button:not(.rz-primary) {
+    background-color: transparent;
+    color: var(--dm-murekkep);
+    box-shadow: inset 0 0 0 1px var(--dm-ikincil-cerceve);
+}
+:where(:root:has(.app-shell)) .rz-button.rz-light:not(.rz-variant-text, :disabled, .rz-state-disabled):is(:hover, :focus),
+:where(:root:has(.app-shell)) .rz-dialog-confirm-buttons .rz-button:not(.rz-primary, :disabled):is(:hover, :focus) {
+    background-color: var(--dm-ikincil-ustunde);
+    box-shadow: inset 0 0 0 1px var(--dm-murekkep);
+}
+:where(:root:has(.app-shell)) .rz-button.rz-light.rz-variant-text { color: var(--dm-soluk); }

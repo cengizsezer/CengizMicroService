@@ -65,7 +65,7 @@
             <RadzenLengthValidator Component="FinansAciklama" Max="1000" Text="Açıklama en fazla 1000 karakter olabilir" />
 
             <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
-                <RadzenButton Text="Vazgeç" Click="@(() => Dialog.Close(false))" Disabled="@_busy" />
+                <RadzenButton Text="Vazgeç" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialog.Close(false))" Disabled="@_busy" />
                 <RadzenButton Text="@(_busy ? "Kaydediliyor..." : "Kaydet")"
                               Icon="@(_busy ? "" : "save")"
                               IsBusy="@_busy"

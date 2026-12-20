@@ -165,7 +165,7 @@ h1:focus {
 }
 
 a, .btn-link {
-    color: #0071c1;
+    color: var(--dm-baglanti, #0071c1); /* ana kabukta yeşil (tema.css) */
 }
 
 .btn-primary {
@@ -293,7 +293,6 @@ code {
 :root {
     --brand-width: 260px;
     --header-height: 64px;
-    --cut: 28px; /* diyagonal derinlik */
 }
 
 /* Kapsayıcı */
@@ -303,32 +302,13 @@ code {
     height: var(--header-height);
 }
 
-    /* Beyaz plaka: clip burada */
+    /* Logo ve marka adı plakasız, doğrudan koyu mat üst bandın üstünde durur. */
     .brand-wedge .brand-inner {
         height: 100%;
         display: flex;
         align-items: center;
-        gap: 10px;
-        padding-left: 12px;
-        background: #fff;
-        /*border-radius: 12px 0 0 12px;*/ /* sadece sol köşeler */
-        border-radius: 0;
-        box-shadow: 0 2px 10px rgba(0,0,0,.06);
-        /* SENİN sevdiğin hesap */
-        clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% 100%, 0% 100%);
-    }
-
-    /* Mor dolgu üçgeni: clip'lenmez, diyagonale “sıfır kaçık” oturur */
-    .brand-wedge::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        height: 100%;
-        width: var(--cut); /* 28px ile aynı */
-        background: var(--rz-primary, #5b55e3); /* Radzen header rengi */
-        clip-path: polygon(0 0, 100% 0, 100% 100%); /* sağ üçgen */
-        pointer-events: none;
+        gap: 12px;
+        padding-left: 16px;
     }
 
 
@@ -356,21 +336,60 @@ code {
     margin-top: 2px;
 }
 
-/* Mor gradyan METİN */
 .app-header .brand-line {
-    background: linear-gradient(90deg, var(--rz-primary, #5b55e3) 0%, #6a63f1 55%, #5ac4f7 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent; /* Chrome/Safari */
-    color: transparent; /* diğerleri */
+    color: var(--dm-kagit);
 }
 
-/* Fallback: gradyan desteklemeyen tarayıcılar tek mor görsün */
-@supports not (-webkit-background-clip: text) {
-    .app-header .brand-line {
-        color: var(--rz-primary, #5b55e3) !important;
-    }
+/* --------------------------------------------------------------------------
+   ALAN SEKMELERİ (üst bandın ikinci satırı; alanlar Layout/MenuAlanlari.cs)
+   Aktif sekme altındaki mat zemine bağlanır, pasifler kraft. Dar ekranda satır
+   kırılmaz, yatay kaydırılır.
+   -------------------------------------------------------------------------- */
+.alan-sekmeler {
+    display: flex;
+    gap: 4px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
+
+.app-header .alan-sekme {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    margin-top: 4px;
+    padding: 0 16px;
+    border-radius: 8px 8px 0 0;
+    background: var(--dm-kraft);
+    color: var(--dm-kraft-yazi);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+    .app-header .alan-sekme:hover {
+        background: #D6B581;
+    }
+
+    .app-header .alan-sekme[aria-current] {
+        min-height: 40px;
+        margin-top: 0;
+        background: var(--dm-mat);
+        color: var(--dm-kagit);
+        font-weight: 700;
+        box-shadow: inset 0 3px 0 var(--dm-kraft);
+    }
+
+    /* Dışa taşan çerçeve kaydırma kabında kesilirdi. */
+    .app-header .alan-sekme:focus-visible {
+        outline: 2px solid var(--dm-kraft-yazi);
+        outline-offset: -4px;
+    }
+
+    .app-header .alan-sekme[aria-current]:focus-visible {
+        outline-color: var(--dm-kagit);
+    }
 
 /* Dialog: iç scroll yok, yuvarlak dış hat */
 .rz-dialog .rz-dialog-content {
@@ -987,8 +1006,7 @@ code {
     border-radius: 50%;
     /* Beyaz daire */
     background: #ffffff;
-    /* Header rengin neyse onu ver (örnek: Material purple) */
-    color: #3f51b5;
+    color: var(--dm-mat-koyu);
     /* Ortalamak için */
     display: inline-flex;
     align-items: center;
@@ -2468,25 +2486,25 @@ code {
    ========================================================================== */
 
 :root {
-    --app-menu-bg: #1f2733;              /* saf siyah değil, yumuşak koyu lacivert-gri */
-    --app-menu-bg-alt: #1a212b;          /* alt/üst araç çubuğu şeridi */
-    --app-menu-text: #e2e8f0;
-    --app-menu-text-muted: #a0aec0;
-    --app-menu-hover-bg: #2a3444;
-    --app-menu-selected-bg: #2b6cb0;
-    --app-menu-selected-text: #ffffff;
-    --app-menu-border: #2d3748;
-    --app-menu-focus: #63b3ed;
+    --app-menu-bg: var(--dm-mat-koyu);              /* koyu mat; palet css/tema.css */
+    --app-menu-bg-alt: #123026;          /* alt/üst araç çubuğu şeridi */
+    --app-menu-text: var(--dm-kagit);
+    --app-menu-text-muted: var(--dm-mat-yazi);
+    --app-menu-hover-bg: #21493C;
+    --app-menu-selected-bg: #356655;   /* aktif satır: mattan bir ton açık */
+    --app-menu-selected-text: var(--dm-kagit);
+    --app-menu-border: #2B5546;
+    --app-menu-focus: var(--dm-kraft);
     /* Alt menü: üst seviyeden bir tık daha koyu — ayrı bir kutu değil,
        içeri girmiş bir bölüm gibi dursun. */
-    --app-submenu-bg: #18202b;
-    --app-submenu-text: #9aa7b8;
-    --app-submenu-hover-bg: #232e3d;
-    --app-submenu-hover-text: #e2e8f0;
-    --app-submenu-selected-bg: #24313f;
-    --app-submenu-selected-text: #ffffff;
-    --app-submenu-rail: #2d3748;         /* alt satırların solundaki ince dikey çizgi */
-    --app-submenu-rail-active: #63b3ed;  /* seçili satırda vurgulu */
+    --app-submenu-bg: #123026;
+    --app-submenu-text: var(--dm-mat-yazi);
+    --app-submenu-hover-bg: #1C4235;
+    --app-submenu-hover-text: var(--dm-kagit);
+    --app-submenu-selected-bg: var(--app-menu-selected-bg);
+    --app-submenu-selected-text: var(--dm-kagit);
+    --app-submenu-rail: #2B5546;         /* alt satırların solundaki ince dikey çizgi */
+    --app-submenu-rail-active: var(--dm-kraft);  /* seçili satırda vurgulu */
 }
 
 .app-sidebar,
@@ -2525,7 +2543,7 @@ code {
     .app-sidebar .rz-navigation-item-link-active,
     .app-sidebar a.rz-navigation-item-link.active {
         background: var(--app-menu-selected-bg);
-        box-shadow: inset 3px 0 0 var(--app-menu-focus);
+        box-shadow: inset 4px 0 0 var(--app-menu-focus);
     }
 
         .app-sidebar .rz-navigation-item-wrapper-active .rz-navigation-item-text,
@@ -2536,6 +2554,46 @@ code {
             color: var(--app-menu-selected-text);
             font-weight: 600;
         }
+
+    /* menu-aktif: Radzen'in adres eşleşmesinin yakalamadığı seçili satır (firma seçildikten sonra
+       Bordro Mutabakatı, ekstre onayında Aktar). Kuralı MenuAlanlari.Bul verir. */
+    .app-sidebar .rz-panel-menu .rz-navigation-item.menu-aktif > .rz-navigation-item-wrapper {
+        background-color: var(--app-menu-selected-bg);
+        box-shadow: inset 4px 0 0 var(--app-menu-focus);
+    }
+
+        .app-sidebar .rz-panel-menu .rz-navigation-item.menu-aktif > .rz-navigation-item-wrapper .rz-navigation-item-text,
+        .app-sidebar .rz-panel-menu .rz-navigation-item.menu-aktif > .rz-navigation-item-wrapper .rz-navigation-item-icon {
+            color: var(--app-menu-selected-text);
+            font-weight: 600;
+        }
+
+    /* Genişlik satır yazılarına göre değişmesin: alan değişince sayfa yana kaymasın. */
+    @media (min-width: 769px) {
+        .app-shell.expanded .rz-sidebar.app-sidebar {
+            min-width: 280px;
+        }
+    }
+
+    /* Üst şeritte seçili alanın adı. */
+    .app-sidebar .alan-adi {
+        align-self: center;
+        padding-left: 12px;
+        color: var(--app-menu-text-muted);
+        font-size: 11px;
+        letter-spacing: .08em;
+    }
+
+    /* Alan değişince menü hafifçe kayarak gelir; azaltılmış harekette doğrudan görünür. */
+    @media (prefers-reduced-motion: no-preference) {
+        .app-sidebar .app-panelmenu {
+            animation: menu-kay .25s ease;
+        }
+    }
+
+    @keyframes menu-kay {
+        from { transform: translateX(-10px); opacity: 0; }
+    }
 
     /* Klavye ile gezinme görünür kalsın. */
     .app-sidebar .rz-navigation-item-link:focus-visible {
@@ -2629,12 +2687,12 @@ code {
         color: var(--app-submenu-hover-text);
     }
 
-/* Seçili alt satır: metin açık, sol çizgi vurgulu. Üst seviyedeki dolu mavi
-   zemin burada kullanılmıyor — alt menü yine kutuya dönmesin. */
+/* Seçili alt satır: metin açık, sol çizgi vurgulu. Zemin üst
+   seviyedeki aktif satırla aynı ton. */
 .app-sidebar .rz-panel-menu .rz-navigation-menu .rz-navigation-item-wrapper-active,
 .app-sidebar .rz-panel-menu .rz-navigation-menu .rz-navigation-item-active {
     background-color: var(--app-submenu-selected-bg);
-    box-shadow: inset 3px 0 0 var(--app-submenu-rail-active);
+    box-shadow: inset 4px 0 0 var(--app-submenu-rail-active);
 }
 
     .app-sidebar .rz-panel-menu .rz-navigation-menu .rz-navigation-item-wrapper-active .rz-navigation-item-text,

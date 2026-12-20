@@ -1,0 +1,91 @@
+using Microsoft.AspNetCore.Components;
+using WebApp.Layout;
+
+namespace WebApp.UnitTests.Layout;
+
+public class MenuAlanlariTests
+{
+    [Theory]
+    [InlineData("/anasayfa", "Anasayfa", "Anasayfa")]
+    [InlineData("/anasayfa?firmaId=3&kart=isler", "Anasayfa", "Anasayfa")]
+    [InlineData("/donem-klasorleri", "Firma Panosu", "Dönem Klasörleri")]
+    [InlineData("/kapanis-kontrol?sekme=firma&yil=2026&ay=11", "Firma Panosu", "Kapanış Kontrolü")]
+    [InlineData("/calendarpage", "Firma Panosu", "Takvim")]
+    [InlineData("/assignedtaskpage", "Firma Panosu", "Görevlerim")]
+    [InlineData("/beyannameler", "Beyanname", null)]
+    [InlineData("/beyannameler/ozet", "Beyanname", "Özet")]
+    [InlineData("/kdv-beyanname/7", "Beyanname", "KDV Beyannamesi")]
+    [InlineData("/hesaplamalar/ortulu-sermaye", "Beyanname", "Örtülü Sermaye")]
+    [InlineData("/taxpayments", "Beyanname", "Mükellef Vergi Ödemeleri")]
+    [InlineData("/hesaplamalar", "Personel / SGK", null)]
+    [InlineData("/hesaplamalar/bordro", "Personel / SGK", "Bordro Hesaplaması")]
+    [InlineData("/firmakontrol?sekme=bordro", "Personel / SGK", "Bordro Mutabakatı")]
+    [InlineData("/firmakontrol/5?sekme=bordro", "Personel / SGK", "Bordro Mutabakatı")]
+    [InlineData("/firmakontrol", "Raporlar", "Firma Kontrol")]
+    [InlineData("/firmakontrol/5?sekme=vergi&katalog=1", "Raporlar", "Firma Kontrol")]
+    [InlineData("/firma-kontrol/vergi-kalemleri?firmaId=5", "Raporlar", "Firma Kontrol")]
+    [InlineData("/banka-otomasyon/onay/12", "Finans", "Aktar")]
+    [InlineData("/faturakontrol", "Finans", "Onay Bekleyen Faturalar")]
+    [InlineData("/ticaret-sicil/duzenle/4", "Bilgi", "Ticaret Sicil İşlemleri")]
+    [InlineData("/yonetim/firmalar/1/bilgiler?odak=vkn", "Ayarlar", "Firmalarım")]
+    [InlineData("/personel", "Ayarlar", "Personel (eski)")]
+    [InlineData("/admin/users/", "Ayarlar", "Admin")]
+    public void Adres_dogru_alani_ve_satiri_secer(string adres, string alan, string? satir)
+    {
+        var s = MenuAlanlari.Bul(adres);
+        Assert.Equal(alan, s?.Alan.Ad);
+        Assert.Equal(satir, s?.Satir?.Ad);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/ocrtest")]
+    [InlineData("/hesap-plani")]
+    [InlineData("/firmakontrolx")]
+    public void Menude_olmayan_adres_alan_secmez(string adres) => Assert.Null(MenuAlanlari.Bul(adres));
+
+    [Fact]
+    public void Her_satirin_gercek_bir_sayfasi_var_ve_kendi_alanini_secer()
+    {
+        var rotalar = typeof(MenuAlanlari).Assembly.GetTypes()
+            .SelectMany(t => t.GetCustomAttributes(typeof(RouteAttribute), false).Cast<RouteAttribute>())
+            .Select(r => r.Template).ToList();
+
+        foreach (var alan in MenuAlanlari.Hepsi)
+            foreach (var satir in alan.Sayfalar)
+            {
+                var yol = satir.Yol!.Split('?')[0];
+                Assert.Contains(rotalar, r => string.Equals(r, yol, StringComparison.OrdinalIgnoreCase)
+                    || (r.EndsWith("/{Slug}") && r[..r.LastIndexOf('/')] == yol[..yol.LastIndexOf('/')] && yol.Count(c => c == '/') > 1));
+                Assert.Equal((alan, satir), MenuAlanlari.Bul(satir.Yol!));
+            }
+    }
+
+    [Fact]
+    public void Yetkisiz_kullanicida_gizli_satirlar()
+    {
+        var gizli = MenuAlanlari.Hepsi.SelectMany(a => a.Sayfalar).Where(s => !s.Gorunur(_ => false, _ => false)).Select(s => s.Ad);
+        Assert.Equal(new[] { "Takvim", "Görevlerim", "Takip", "Mükellef Vergi Ödemeleri", "Beyanname Arşivi",
+            "Onay Bekleyen Faturalar", "Ajanlar", "Admin", "Şirket Evrakları", "Personel (eski)" }, gizli);
+        Assert.All(MenuAlanlari.Hepsi, a => Assert.NotNull(a.IlkGorunenYol(_ => false, _ => false)));
+    }
+
+    [Fact]
+    public void Sekme_ilk_gorunen_sayfayi_acar()
+    {
+        var b = MenuAlanlari.Hepsi.Single(a => a.Ad == "Beyanname");
+        Assert.Equal("/beyannameler/ozet", b.IlkGorunenYol(_ => false, _ => false));
+        Assert.Equal("/beyannameler/takip", b.IlkGorunenYol(i => i == "BeyannameTakip.View", _ => false));
+        Assert.Equal("/yonetim/firmalar", MenuAlanlari.Hepsi.Single(a => a.Ad == "Ayarlar").IlkGorunenYol(_ => true, _ => true));
+    }
+
+    [Fact]
+    public void Butun_sayfalari_gizli_alan_ve_grup_gizlenir()
+    {
+        var grup = new MenuSatiri("G", "x", Alt: new MenuSatiri[] { new("A", "x", "/a", Izin: "A.View"), new("B", "x", "/b", Rol: "Admin") });
+        var alan = new MenuAlani("X", new[] { grup });
+        Assert.False(grup.Gorunur(_ => false, _ => false));
+        Assert.Null(alan.IlkGorunenYol(_ => false, _ => false));
+        Assert.Equal("/b", alan.IlkGorunenYol(_ => false, r => r == "Admin"));
+    }
+}

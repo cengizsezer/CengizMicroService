@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DijitalMasraf yeni kabuk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2B5546}
+a{color:#2B5546}a:hover{color:#173A2F}
+button{font-family:inherit;cursor:pointer}
+.kt{border-collapse:separate;border-spacing:0;overflow:clip;border-radius:6px}
+.kt tbody tr:last-child td,.kt tbody tr:last-child th{border-bottom:0}
+@keyframes slide{from{transform:translateX(-10px);opacity:0}}
+@keyframes drop{from{transform:translateY(-12px) rotate(-1deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;font-family:Inter,system-ui,sans-serif;color:#1E1D1A;background-color:#2B5546;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px">
+
+<header style="background:#173A2F;color:#FBF8F1;padding:12px 24px 0;box-shadow:0 6px 18px -8px rgba(0,0,0,.6)">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<div style="display:flex;align-items:center;gap:10px">
+<div aria-hidden="true" style="width:32px;height:24px;background:#C9A46A;border-radius:3px 3px 4px 4px;position:relative;box-shadow:0 2px 0 #8F6E3E"><div style="position:absolute;left:3px;top:-6px;width:13px;height:7px;background:#C9A46A;border-radius:3px 3px 0 0"></div></div>
+<div style="font-family:'Space Grotesk';font-weight:700;font-size:20px">DijitalMasraf</div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:13px">
+<button style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #4F7A6B;background:transparent;color:#FBF8F1;font-size:12px;font-weight:600">⇄ Firma değiştir</button>
+<span style="color:#CFE0D8">Örnek SMMM A.Ş.</span>
+<span aria-label="Cengiz Sezer" style="width:34px;height:34px;border-radius:50%;background:#FBF8F1;color:#173A2F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">CS</span>
+</div>
+</div>
+<nav aria-label="Alanlar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px">
+<sc-for list="{{areas}}" as="a" hint-placeholder-count="7">
+<sc-if value="{{a.on}}" hint-placeholder-val="{{false}}">
+<button onClick="{{a.pick}}" aria-current="true" style="min-height:40px;padding:0 16px;border:0;border-radius:8px 8px 0 0;background:#2B5546;color:#FBF8F1;font-size:13px;font-weight:700;box-shadow:inset 0 3px 0 #C9A46A">{{a.name}}</button>
+</sc-if>
+<sc-if value="{{a.off}}" hint-placeholder-val="{{true}}">
+<button onClick="{{a.pick}}" style="min-height:40px;padding:0 16px;border:0;border-radius:8px 8px 0 0;background:#C9A46A;color:#2E2414;font-size:13px;font-weight:500;margin-top:4px">{{a.name}}</button>
+</sc-if>
+</sc-for>
+</nav>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px 40px;align-items:flex-start">
+<aside aria-label="{{areaName}} menüsü" style="flex:1 1 220px;max-width:100%;background:rgba(10,30,24,.4);border-radius:10px;padding:12px;box-sizing:border-box">
+<div style="color:#CFE0D8;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px 10px">{{areaName}}</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="4">
+<sc-if value="{{p.on}}" hint-placeholder-val="{{false}}">
+<button onClick="{{p.pick}}" aria-current="page" style="min-height:44px;padding:0 12px;border:0;border-radius:6px;background:#FBF8F1;color:#1E1D1A;font-size:13px;font-weight:700;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:slide .25s ease">{{p.name}}</button>
+</sc-if>
+<sc-if value="{{p.off}}" hint-placeholder-val="{{true}}">
+<button onClick="{{p.pick}}" style="min-height:44px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#E4EEE9;font-size:13px;text-align:left;animation:slide .25s ease">{{p.name}}</button>
+</sc-if>
+</sc-for>
+</div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0">
+<div style="color:#CFE0D8;font-size:12px">{{areaName}} › {{pageName}}</div>
+<h1 style="margin:4px 0 16px;font-family:'Space Grotesk';font-size:30px;color:#FBF8F1">{{pageName}}</h1>
+
+<sc-if value="{{isKapanis}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px">
+<select aria-label="Ay" style="min-height:40px;border-radius:8px;border:0;padding:0 10px;font:inherit;font-size:13px;background:#FBF8F1"><option>Kasım</option></select>
+<select aria-label="Yıl" style="min-height:40px;border-radius:8px;border:0;padding:0 10px;font:inherit;font-size:13px;background:#FBF8F1"><option>2026</option></select>
+<span style="color:#CFE0D8;font-size:12px">Hücreye dokun: boş → ✓ tamam → ! sorunlu</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">
+<div style="background:#FBF8F1;border-radius:6px;padding:14px 16px;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)"><div style="font-family:'Space Grotesk';font-weight:700;font-size:30px;color:#2B5546">{{st.ok}}</div><div style="font-size:12px;color:#5B5850">Tamam</div></div>
+<div style="background:#FBF8F1;border-radius:6px;padding:14px 16px;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)"><div style="font-family:'Space Grotesk';font-weight:700;font-size:30px;color:#B4451A">{{st.bad}}</div><div style="font-size:12px;color:#5B5850">Sorunlu</div></div>
+<div style="background:#C9A46A;border-radius:6px;padding:14px 16px;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)"><div style="font-family:'Space Grotesk';font-weight:700;font-size:30px;color:#2E2414">{{st.none}}</div><div style="font-size:12px;color:#4A3B22">Bakılmadı</div></div>
+<div style="background:#173A2F;border-radius:6px;padding:14px 16px;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)"><div style="font-family:'Space Grotesk';font-weight:700;font-size:30px;color:#FBF8F1">{{st.done}} / {{st.firms}}</div><div style="font-size:12px;color:#CFE0D8">Biten firma</div></div>
+</div>
+<div style="overflow-x:auto;border-radius:6px;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)">
+<table class="kt" style="width:100%;min-width:980px;background:#FBF8F1;font-size:12px">
+<thead><tr>
+<th scope="col" style="width:13%;text-align:left;padding:10px 12px;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">Firma</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">102</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">103</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">180</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">181</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">KDV</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">360</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">380</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">381</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">7xx</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">AMR</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">PRS</th>
+<th scope="col" style="width:6.5%;padding:10px 0;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850">KUR</th>
+<th scope="col" style="width:9%;padding:10px 12px;border-bottom:1px solid #DDD6C8;font-weight:600;color:#5B5850;text-align:right">İlerleme</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr>
+<th scope="row" style="text-align:left;padding:8px 12px;border-bottom:1px dashed #DDD6C8;font-weight:600">{{r.name}}</th>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c0.tap}}" aria-label="{{r.c0.aria}}" style="{{r.c0.css}}">{{r.c0.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c1.tap}}" aria-label="{{r.c1.aria}}" style="{{r.c1.css}}">{{r.c1.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c2.tap}}" aria-label="{{r.c2.aria}}" style="{{r.c2.css}}">{{r.c2.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c3.tap}}" aria-label="{{r.c3.aria}}" style="{{r.c3.css}}">{{r.c3.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c4.tap}}" aria-label="{{r.c4.aria}}" style="{{r.c4.css}}">{{r.c4.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c5.tap}}" aria-label="{{r.c5.aria}}" style="{{r.c5.css}}">{{r.c5.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c6.tap}}" aria-label="{{r.c6.aria}}" style="{{r.c6.css}}">{{r.c6.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c7.tap}}" aria-label="{{r.c7.aria}}" style="{{r.c7.css}}">{{r.c7.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c8.tap}}" aria-label="{{r.c8.aria}}" style="{{r.c8.css}}">{{r.c8.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c9.tap}}" aria-label="{{r.c9.aria}}" style="{{r.c9.css}}">{{r.c9.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c10.tap}}" aria-label="{{r.c10.aria}}" style="{{r.c10.css}}">{{r.c10.icon}}</button></td>
+<td style="text-align:center;border-bottom:1px dashed #DDD6C8"><button onClick="{{r.c11.tap}}" aria-label="{{r.c11.aria}}" style="{{r.c11.css}}">{{r.c11.icon}}</button></td>
+<td style="padding:8px 12px;border-bottom:1px dashed #DDD6C8"><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><div style="width:44px;height:6px;border-radius:99px;background:#E4E1DA;overflow:hidden"><div style="height:100%;background:#2B5546;width:{{r.pct}};transition:width .3s ease"></div></div><span style="font-weight:600">{{r.pct}}</span></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{isOther}}" hint-placeholder-val="{{false}}">
+<section style="background:#FBF8F1;border-radius:6px;padding:28px;max-width:560px;box-shadow:0 14px 30px -12px rgba(0,0,0,.6);animation:drop .3s ease">
+<div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5B5850">{{areaName}}</div>
+<h2 style="margin:4px 0 8px;font-family:'Space Grotesk';font-size:22px">{{pageName}}</h2>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#3F3D39">Mevcut ekran bu kesim matı + kâğıt stiline taşınınca burada açılacak. Menü yapısını denemek için soldan ya da üstten başka bir sayfa seç.</p>
+<sc-if value="{{isDonem}}" hint-placeholder-val="{{false}}"><p style="margin:14px 0 0;font-size:14px"><a href="Portfoy.dc.html" style="font-weight:600">Dönem Klasörleri mockup'ını aç →</a></p></sc-if>
+<sc-if value="{{isAkis}}" hint-placeholder-val="{{false}}"><p style="margin:14px 0 0;font-size:14px"><a href="Main.dc.html" style="font-weight:600">Beyanname Akışı mockup'ını aç →</a></p></sc-if>
+</section>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.areas = [
+      { name: 'Firma Panosu', pages: ['İş Takip', 'Yapılacaklar', 'Kapanış Kontrolü', 'Beyanname Akışı'] },
+      { name: 'Beyanname', pages: ['Beyannameler', 'Dönem Klasörleri'] },
+      { name: 'Personel / SGK', pages: ['Bordro Mutabakatı', 'Bordro Hesaplama', 'Bordro İşlemleri', 'SGK Notları'] },
+      { name: 'Raporlar', pages: ['Raporlar', 'Firma Kontrol', 'Portföy'] },
+      { name: 'Finans', pages: ['Banka Otomasyon', 'Banka Takibi', 'Kur Masası'] },
+      { name: 'Bilgi', pages: ['Mevzuat Grafiği', 'Ticaret Sicil İşlemleri', 'Hesaplamalar'] },
+      { name: 'Ayarlar', pages: ['Şirket', 'Hesap Planı', 'Firma Atamaları'] }
+    ];
+    this.cols = ['102', '103', '180', '181', 'KDV', '360', '380', '381', '7xx', 'AMR', 'PRS', 'KUR'];
+    const names = ['ÖRNEK TEKSTİL', 'NUMUNE GİYİM', 'DENEME DÖKÜM', 'MODEL YAZILIM', 'ŞABLON', 'PROTOTİP', 'TEMSİLİ TELEKOM', 'KURGU LOJİSTİK'];
+    const seed = [[1,1,1,0,1,1,0,0,0,1,1,0],[1,1,2,0,1,0,0,0,0,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,1,0,1,1,0,0,0,0,0,0],[2,1,0,0,1,0,0,0,0,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0],[1,1,0,0,1,0,0,0,0,0,0,0]];
+    this.state = { area: 0, page: 'Kapanış Kontrolü', grid: names.map((n, i) => ({ name: n, v: seed[i] })) };
+  }
+  tap(ri, ci) {
+    const grid = this.state.grid.map((r, i) => i !== ri ? r : { ...r, v: r.v.map((x, j) => j !== ci ? x : (x + 1) % 3) });
+    this.setState({ grid });
+  }
+  renderVals() {
+    const { area, page, grid } = this.state;
+    const A = this.areas[area];
+    const base = 'width:32px;height:32px;border-radius:7px;font-size:14px;font-weight:700;transition:transform .15s ease,background .2s ease;';
+    const look = [
+      base + 'border:1.5px solid #CFCBC3;background:#fff;color:#CFCBC3',
+      base + 'border:0;background:#2B5546;color:#fff;transform:scale(1.05)',
+      base + 'border:0;background:#D9622B;color:#fff;transform:rotate(-4deg)'
+    ];
+    const icons = ['', '✓', '!'], words = ['bakılmadı', 'tamam', 'sorunlu'];
+    let ok = 0, bad = 0, none = 0, done = 0;
+    const rows = grid.map((r, ri) => {
+      const o = { name: r.name };
+      r.v.forEach((x, ci) => {
+        if (x === 1) ok++; else if (x === 2) bad++; else none++;
+        o['c' + ci] = { css: look[x], icon: icons[x], aria: r.name + ' ' + this.cols[ci] + ': ' + words[x], tap: () => this.tap(ri, ci) };
+      });
+      const k = r.v.filter((x) => x === 1).length;
+      if (k === r.v.length) done++;
+      o.pct = '%' + Math.round(k / r.v.length * 100);
+      return o;
+    });
+    return {
+      areas: this.areas.map((a, i) => ({ name: a.name, on: i === area, off: i !== area,
+        pick: () => this.setState({ area: i, page: a.pages[0] }) })),
+      pages: A.pages.map((p) => ({ name: p, on: p === page, off: p !== page, pick: () => this.setState({ page: p }) })),
+      areaName: A.name, pageName: page,
+      isKapanis: page === 'Kapanış Kontrolü', isOther: page !== 'Kapanış Kontrolü',
+      isDonem: page === 'Dönem Klasörleri', isAkis: page === 'Beyanname Akışı',
+      rows, st: { ok, bad, none, done, firms: grid.length }
+    };
+  }
+}
+</script>
+</body>
+</html>

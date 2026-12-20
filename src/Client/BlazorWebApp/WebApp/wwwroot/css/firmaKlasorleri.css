@@ -2,36 +2,35 @@
    Dönem Klasörleri (Pages/FirmaKlasorleri). KURAL: her seçici .fkl-kok ile başlar; html/body/:root/* yok.
    Düğme ve üst şerit CkStiller'dan (ck-) gelir.
 
-   TEMA: bütün renkler aşağıdaki blokta, kurallarda sabit renk yok. Şimdilik DijitalMasraf'ın açık temasıyla uyumlu;
-   yeşil kesim matı teması ayrı iş olarak yalnız bu bloğu ve .fkl-masa zeminini değiştirecek.
+   TEMA: bütün renkler aşağıdaki blokta ve ortak temadan gelir (tema.css, --dm-*); kurallarda sabit renk yok.
+   Masa, kabuğun yeşil matıdır: .fkl-masa'nın kendi zemini yok.
 */
 .fkl-kok {
-    --fkl-zemin: #f3f4f8;
-    --fkl-kagit: #ffffff;
-    --fkl-kagit2: #f8f9fc;
-    --fkl-cizgi: #e2e4ec;
-    --fkl-kesik: #c9cdd9;
-    --fkl-fg: #1d2130;
-    --fkl-soluk: #5f6579;
-    --fkl-vurgu: #4b45d6;
-    --fkl-vurgu-acik: #ecebfd;
-    --fkl-iyi: #1b7a46;
-    --fkl-eksik: #95600a;
-    --fkl-kotu: #c02f3a;
-    --fkl-kraft: #eadcc0;
-    --fkl-kraft-koyu: #cdb78d;
-    --fkl-kraft-fg: #4d3d1e;
-    --fkl-koyu: #1f2733;
-    --fkl-koyu2: #2d3748;
-    --fkl-koyu-fg: #ffffff;
-    --fkl-koyu-soluk: #b4bfd0;
-    --fkl-turuncu: #a8400f;
-    --fkl-turuncu-dolu: #c04a14;
-    --fkl-panel: #e6e9f1;
-    --fkl-yazi-cizgisi: #dfe2ea;
+    --fkl-kagit: var(--dm-kagit);
+    --fkl-kagit2: var(--dm-kagit-golge);
+    --fkl-cizgi: var(--dm-cizgi);
+    --fkl-kesik: #B9AF9B;
+    --fkl-fg: var(--dm-murekkep);
+    --fkl-soluk: var(--dm-soluk);
+    --fkl-vurgu: var(--dm-mat-koyu);
+    --fkl-vurgu-acik: var(--dm-mat-acik);
+    --fkl-iyi: var(--dm-iyi);
+    --fkl-eksik: var(--dm-uyari);
+    --fkl-kotu: var(--dm-hata);
+    --fkl-kraft: var(--dm-kraft);
+    --fkl-kraft-koyu: var(--dm-kraft-koyu);
+    --fkl-kraft-fg: var(--dm-kraft-yazi);
+    --fkl-koyu: var(--dm-mat-koyu);
+    --fkl-koyu2: var(--dm-kraft);
+    --fkl-koyu-fg: var(--dm-kagit);
+    --fkl-koyu-soluk: var(--dm-mat-yazi);
+    --fkl-turuncu: var(--dm-vurgu-koyu);
+    --fkl-turuncu-dolu: var(--dm-vurgu-koyu);
+    --fkl-panel: rgba(0,0,0,.18);          /* grup paneli: matın koyusu */
+    --fkl-yazi-cizgisi: var(--dm-cizgi);
     --fkl-ic-golge: rgba(77,61,30,.4);
-    --fkl-isilti: rgba(75,69,214,.16);
-    --fkl-golge: 0 1px 2px rgba(20,24,40,.06), 0 4px 14px rgba(20,24,40,.07);
+    --fkl-isilti: rgba(201,164,106,.45);
+    --fkl-golge: var(--dm-golge);
     --fkl-mono: Consolas, "Courier New", monospace;
     color: var(--fkl-fg);
 }
@@ -40,7 +39,11 @@
 .fkl-kok .fkl-ust { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
 .fkl-kok .fkl-ust h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .fkl-kok .fkl-soluk { color: var(--fkl-soluk); font-size: 12px; }
-.fkl-kok .fkl-secici { border: 1px solid var(--fkl-cizgi); background: var(--fkl-kagit); color: inherit; border-radius: 7px; padding: 6px 10px; font: inherit; }
+/* Kartsız, doğrudan matın üstünde duranlar */
+.fkl-kok .fkl-ust { --ck-fg: var(--dm-kagit); --dm-ikincil-cerceve: var(--dm-mat-yazi); --dm-ikincil-ustunde: rgba(255,255,255,.12); --ck-vurgu: var(--dm-kraft); --ck-vurgu-fg: var(--dm-kraft-yazi); color: var(--dm-kagit); }
+.fkl-kok .fkl-ust > .fkl-soluk, .fkl-kok .ck-ust .fkl-soluk { color: var(--dm-mat-yazi); }
+.fkl-kok :is(.fkl-ust, .fkl-sekmeler, .fkl-grup) :focus-visible { outline-color: var(--dm-kraft); }
+.fkl-kok .fkl-secici { border: 1px solid var(--fkl-cizgi); background: var(--fkl-kagit); color: var(--fkl-fg); border-radius: 7px; padding: 6px 10px; font: inherit; }
 .fkl-kok .fkl-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--fkl-cizgi); border-radius: 8px; background: var(--fkl-kagit); padding: 3px; gap: 2px; }
 .fkl-kok .fkl-seg button { border: 0; background: transparent; border-radius: 6px; padding: 5px 12px; color: var(--fkl-soluk); font-weight: 500; }
 .fkl-kok .fkl-seg button:hover:not(:disabled) { color: var(--fkl-fg); }
@@ -52,24 +55,23 @@
 
 /* ---- klasör sekmeleri + masa ---- */
 .fkl-kok .fkl-sekmeler { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 14px; margin-bottom: -14px; }
-.fkl-kok .fkl-sekme { border: 1px solid var(--fkl-cizgi); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--fkl-kagit2);
-                      color: var(--fkl-soluk); padding: 8px 18px; font-weight: 500; }
-.fkl-kok .fkl-sekme[aria-selected="true"] { background: var(--fkl-kraft); border-color: var(--fkl-kraft-koyu); color: var(--fkl-kraft-fg); font-weight: 700; }
+.fkl-kok .fkl-sekme { border: 0; border-radius: 8px 8px 0 0; background: var(--fkl-kraft); color: var(--fkl-kraft-fg); padding: 8px 18px; font-weight: 500; }
+.fkl-kok .fkl-sekme[aria-selected="true"] { background: var(--fkl-kagit); color: var(--fkl-fg); font-weight: 700; }
 .fkl-kok .fkl-sekme:disabled { cursor: default; }
 .fkl-kok .fkl-masa-dis { container: fkl-masa / inline-size; }
-.fkl-kok .fkl-masa { background: var(--fkl-zemin); border: 1px solid var(--fkl-cizgi); border-top: 3px solid var(--fkl-kraft-koyu); border-radius: 12px;
-                     padding: 30px 16px 16px; display: grid; gap: 16px; align-items: start; grid-template-columns: 240px minmax(0,1fr) 292px; }
+.fkl-kok .fkl-masa { border-top: 3px solid var(--fkl-kagit); color: var(--dm-kagit);
+                     padding: 30px 0 0; display: grid; gap: 16px; align-items: start; grid-template-columns: 240px minmax(0,1fr) 292px; }
 
 /* ---- sol: firma kartları, her grup kendi panelinde ---- */
 .fkl-kok .fkl-grup { background: var(--fkl-panel); border-radius: 10px; padding: 10px 8px 8px; }
 .fkl-kok .fkl-grup + .fkl-grup { margin-top: 14px; }
-.fkl-kok .fkl-grup h3 { margin: 0 4px 8px; font-size: 12px; font-weight: 700; color: var(--fkl-soluk); display: flex; justify-content: space-between; gap: 6px; }
+.fkl-kok .fkl-grup h3 { margin: 0 4px 8px; font-size: 12px; font-weight: 700; color: var(--dm-mat-yazi); display: flex; justify-content: space-between; gap: 6px; }
 .fkl-kok .fkl-kartlar { display: flex; flex-direction: column; gap: 6px; }
-.fkl-kok .fkl-kart { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; text-align: left;
+.fkl-kok .fkl-kart { color: var(--fkl-fg); display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; text-align: left;
                      background: var(--fkl-kagit); border: 1px solid var(--fkl-cizgi); border-radius: 6px; padding: 6px 10px; box-shadow: var(--fkl-golge); }
 .fkl-kok .fkl-kart:hover { border-color: var(--fkl-kraft-koyu); }
 .fkl-kok .fkl-kart[aria-pressed="true"] { background: var(--fkl-kraft); border-color: var(--fkl-kraft-koyu); color: var(--fkl-kraft-fg); }
-.fkl-kok .fkl-kart[aria-pressed="true"] .fkl-soluk { color: inherit; }
+.fkl-kok .fkl-kart[aria-pressed="true"] :is(.fkl-soluk, .fkl-rozet) { color: inherit; }
 .fkl-kok .fkl-kart .fkl-soluk { display: block; font-size: 11px; }
 .fkl-kok .fkl-kart-ad { display: block; font-weight: 700; overflow-wrap: anywhere; }
 .fkl-kok .fkl-rozet { flex: none; font-size: 11px; font-weight: 600; color: var(--fkl-turuncu); }
@@ -79,7 +81,7 @@
 /* ---- orta: açık dosya; solda iş fişi, sağda bitişik kraft klasör ---- */
 .fkl-kok .fkl-orta-dis { container: fkl-orta / inline-size; min-width: 0; }
 .fkl-kok .fkl-orta { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
-.fkl-kok .fkl-fis { position: relative; z-index: 1; min-width: 0; background: var(--fkl-kagit); border: 1px solid var(--fkl-cizgi); border-right: 0; border-radius: 8px 0 0 8px;
+.fkl-kok .fkl-fis { color: var(--fkl-fg); position: relative; z-index: 1; min-width: 0; background: var(--fkl-kagit); border: 1px solid var(--fkl-cizgi); border-right: 0; border-radius: 8px 0 0 8px;
                     box-shadow: var(--fkl-golge); padding: 18px 20px; }
 .fkl-kok .fkl-fis h3 { margin: 4px 0 2px; font-size: 22px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
 .fkl-kok .fkl-yol { font-family: var(--fkl-mono); font-size: 11px; color: var(--fkl-soluk); margin-top: 8px; overflow-wrap: anywhere; }
@@ -118,14 +120,14 @@
 .fkl-kok .fkl-sayac-rozet { background: var(--fkl-turuncu-dolu); color: var(--fkl-koyu-fg); border-radius: 99px; padding: 2px 9px; font-size: 11px; font-weight: 600; }
 .fkl-kok .fkl-sayac-dugmeler { display: flex; gap: 8px; margin-top: 14px; }
 .fkl-kok .fkl-sag { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.fkl-kok .fkl-sayac { background: var(--fkl-koyu); color: var(--fkl-koyu-fg); border-radius: 12px; padding: 16px; box-shadow: var(--fkl-golge); }
+.fkl-kok .fkl-sayac { --ck-vurgu: var(--dm-kraft); --ck-vurgu-fg: var(--dm-kraft-yazi); --dm-ikincil-ustunde: rgba(255,255,255,.12); background: var(--fkl-koyu); color: var(--fkl-koyu-fg); border-radius: 12px; padding: 16px; box-shadow: var(--fkl-golge); }
 .fkl-kok .fkl-sayac-etiket { color: var(--fkl-koyu-soluk); font-size: 12px; font-weight: 600; }
 .fkl-kok .fkl-sayac-no { font-size: 54px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .fkl-kok .fkl-sayac-no small { margin-left: .25em; font-size: 22px; font-weight: 500; color: var(--fkl-koyu-soluk); }
 .fkl-kok .fkl-sayac .ck-dugme { flex: 1 1 auto; justify-content: center; padding-left: 9px; padding-right: 9px; white-space: nowrap; }
 .fkl-kok .fkl-sayac .fkl-dugme-koyu { background: transparent; border-color: var(--fkl-koyu-soluk); color: var(--fkl-koyu-fg); }
 .fkl-kok .fkl-sayac :focus-visible { outline-color: var(--fkl-koyu-fg); }
-.fkl-kok .fkl-eksikler { background: var(--fkl-kagit); border: 1px solid var(--fkl-cizgi); border-radius: 12px; padding: 14px 16px; box-shadow: var(--fkl-golge); }
+.fkl-kok .fkl-eksikler { color: var(--fkl-fg); background: var(--fkl-kagit); border: 1px solid var(--fkl-cizgi); border-radius: 12px; padding: 14px 16px; box-shadow: var(--fkl-golge); }
 .fkl-kok .fkl-eksikler .fkl-liste li { grid-template-columns: minmax(0,1fr) auto; }
 
 /* ---- onay penceresi ---- */
@@ -145,11 +147,12 @@
     .fkl-kok .fkl-sag { grid-column: 2; }
 }
 @container fkl-masa (max-width: 600px) {
-    .fkl-kok .fkl-masa { grid-template-columns: minmax(0,1fr); padding: 12px; }
+    .fkl-kok .fkl-masa { grid-template-columns: minmax(0,1fr); padding: 14px 0 0; }
     .fkl-kok .fkl-sag { grid-column: auto; }
     .fkl-kok .fkl-sayac-dugmeler { flex-direction: column; }
 }
 @media (max-width: 600px) {
+    .fkl-kok .fkl-sayac-ust { flex-wrap: wrap; }
     .fkl-kok .fkl-sekmeler { padding: 0 6px; }
     .fkl-kok .fkl-sekme { padding: 7px 10px; font-size: 12px; }
 }

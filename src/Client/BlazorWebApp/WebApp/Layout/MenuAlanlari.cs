@@ -1,0 +1,184 @@
+namespace WebApp.Layout
+{
+    /// <summary>
+    /// Sol menünün bir satırı. <paramref name="Alt"/> doluysa satır yalnız açılan bir gruptur, adresi yoktur.
+    /// </summary>
+    /// <param name="Yol">Sayfa adresi. Sorgu içeriyorsa (<c>?sekme=bordro</c>) o sorgu da tutmalıdır.</param>
+    /// <param name="Izin">Satırı görmek için gereken izin (<c>perm</c> claim'i).</param>
+    /// <param name="Rol">Satırı görmek için gereken rol.</param>
+    /// <param name="EkOnekler">Menüde satırı olmayan ama bu satıra ait adresler (detay ve onay ekranları).</param>
+    public sealed record MenuSatiri(string Ad, string Ikon, string? Yol = null, string? Izin = null, string? Rol = null,
+        IReadOnlyList<MenuSatiri>? Alt = null, params string[] EkOnekler)
+    {
+        /// <summary>Grup, altında görünen en az bir satır varsa görünür.</summary>
+        public bool Gorunur(Func<string, bool> izinVar, Func<string, bool> rolVar)
+            => Alt is not null
+                ? Alt.Any(a => a.Gorunur(izinVar, rolVar))
+                : (Izin is null || izinVar(Izin)) && (Rol is null || rolVar(Rol));
+
+        /// <summary>Satırın kendisi ya da (grupsa) altındaki sayfa satırları.</summary>
+        public IEnumerable<MenuSatiri> Sayfalar => Alt is null ? new[] { this } : Alt.SelectMany(a => a.Sayfalar);
+    }
+
+    /// <summary>Üst banttaki bir alan sekmesi; sol menü yalnız seçili alanın satırlarını gösterir.</summary>
+    /// <param name="EkOnekler">Hiçbir satıra ait olmayan ama alanı belirleyen adresler.</param>
+    public sealed record MenuAlani(string Ad, IReadOnlyList<MenuSatiri> Satirlar, params string[] EkOnekler)
+    {
+        public IEnumerable<MenuSatiri> Sayfalar => Satirlar.SelectMany(s => s.Sayfalar);
+
+        /// <summary>Sekmeye tıklanınca açılan sayfa: ilk görünen. Hepsi gizliyse <c>null</c>, sekme de gösterilmez.</summary>
+        public string? IlkGorunenYol(Func<string, bool> izinVar, Func<string, bool> rolVar)
+            => Sayfalar.FirstOrDefault(s => s.Gorunur(izinVar, rolVar))?.Yol;
+    }
+
+    /// <summary>
+    /// Menünün tek kaynağı: alanlar, satırlar, gizleme koşulları ve adresten alan bulma.
+    /// Yeni sayfa eklemek için <see cref="Hepsi"/> listesine satır eklemek yeterli; MainLayout değişmez.
+    /// Adresler burada TANIMLANMAZ, sayfaların @page adreslerine işaret eder.
+    /// </summary>
+    public static class MenuAlanlari
+    {
+        private const string Admin = "Admin";
+
+        public static readonly IReadOnlyList<MenuAlani> Hepsi = new[]
+        {
+            // Kur Masası ve Firmalar bu sayfanın iç sekmeleri; ayrı adresleri yok.
+            new MenuAlani("Anasayfa", new MenuSatiri[]
+            {
+                new("Anasayfa", "dashboard", "/anasayfa")
+            }),
+
+            new MenuAlani("Firma Panosu", new MenuSatiri[]
+            {
+                new("İş Takip", "grid_on", "/is-takip-panosu"),
+                new("Yapılacaklar", "checklist", "/yapilacaklar"),
+                new("Kapanış Kontrolü", "fact_check", "/kapanis-kontrol"),
+                new("Portföy", "query_stats", "/firma-portfoyu"),
+                new("Dönem Klasörleri", "folder_open", "/donem-klasorleri"),
+                new("Takvim", "event", "/calendarpage", Izin: "Calendarpage.View"),
+                new("Görevlerim", "assignment_ind", "/AssignedTaskPage", Izin: "Calendarpage.View")
+            }),
+
+            new MenuAlani("Beyanname", new MenuSatiri[]
+            {
+                new("Beyannameler", "description", Alt: new MenuSatiri[]
+                {
+                    new("Takip", "receipt_long", "/beyannameler/takip", Izin: "BeyannameTakip.View"),
+                    new("Özet", "grid_on", "/beyannameler/ozet"),
+                    new("Tanımlar", "tune", "/beyannameler/tanimlar")
+                }),
+                new("KDV Beyannamesi", "request_quote", "/kdv-beyanname"),
+                new("Finansman Gider Kısıtlaması", "percent", "/hesaplamalar/finansman-gider-kisitlamasi"),
+                new("Örtülü Sermaye", "account_balance", "/hesaplamalar/ortulu-sermaye"),
+                new("Mükellef Vergi Ödemeleri", "payments", "/taxpayments", Izin: "TaxPayment.View"),
+                new("Beyanname Arşivi", "inventory_2", "/declarationpage", Rol: Admin)
+            }, "/beyannameler"),
+
+            new MenuAlani("Personel / SGK", new MenuSatiri[]
+            {
+                new("Bordro Hesaplaması", "payments", "/hesaplamalar/bordro"),
+                // Firma Kontrol'ün bir sekmesine kısayol: önce firma seçilir, sonra o sekme açılır.
+                new("Bordro Mutabakatı", "rule", "/firmakontrol?sekme=bordro")
+            }, "/hesaplamalar"),
+
+            new MenuAlani("Raporlar", new MenuSatiri[]
+            {
+                new("Firma Kontrol", "fact_check", "/firmakontrol", EkOnekler: "/firma-kontrol")
+            }),
+
+            new MenuAlani("Finans", new MenuSatiri[]
+            {
+                new("Banka Otomasyon", "account_balance_wallet", Alt: new MenuSatiri[]
+                {
+                    new("Aktar", "upload_file", "/banka-otomasyon/aktar", EkOnekler: "/banka-otomasyon/onay"),
+                    new("Tanımlar", "settings", "/banka-otomasyon/tanimlar")
+                }),
+                new("Banka Takibi", "fact_check", "/finans/banka-takibi"),
+                new("Banka Tanımları", "account_balance", "/finans/banka-tanimlari"),
+                new("Firma Gruplama", "category", "/finans/firma-gruplama"),
+                new("Gelen Faturalar", "move_to_inbox", "/fatura/gelen-faturalar"),
+                new("Onay Bekleyen Faturalar", "receipt", "/faturakontrol", Izin: "FaturaKontrol.View")
+            }, "/banka-otomasyon"),
+
+            new MenuAlani("Bilgi", new MenuSatiri[]
+            {
+                new("Mevzuat Grafiği", "hub", "/mevzuat-grafigi"),
+                new("Ticaret Sicil İşlemleri", "gavel", "/ticaret-sicil")
+            }),
+
+            new MenuAlani("Ayarlar", new MenuSatiri[]
+            {
+                new("Yönetim", "admin_panel_settings", Alt: new MenuSatiri[]
+                {
+                    new("Firmalarım", "business", "/yonetim/firmalar"),
+                    new("Mükellefler", "groups", "/yonetim/mukellefler"),
+                    new("Düzenleyen Bilgileri", "badge", "/yonetim/duzenleyen"),
+                    new("Personel Mailleri", "mail", "/yonetim/personel-mailleri"),
+                    new("Vergi Takvimi", "event_note", "/yonetim/vergi-takvimi"),
+                    new("Sistemler", "apps", "/yonetim/sistemler"),
+                    new("İş Kategorileri", "category", "/yonetim/is-kategorileri"),
+                    new("Checklist Şablonları", "playlist_add_check", "/yonetim/checklist-sablonlari"),
+                    new("Parolalar", "key", "/yonetim/parolalar"),
+                    // Ajan yönetimi rolde değil izinde (KARARLAR §131); sayfa aynı izni kendi de sorguluyor.
+                    new("Ajanlar", "smart_toy", "/yonetim/ajanlar", Izin: "AjanYonetimi.View"),
+                    new("Admin", "manage_accounts", "/admin/users", Rol: Admin)
+                }),
+                new("Şirket", "business_center", Alt: new MenuSatiri[]
+                {
+                    new("Şirket Evrakları", "book", "/companydocspage", Rol: Admin),
+                    new("Personel (eski)", "group", "/personel", Rol: Admin)
+                }),
+                new("Muhasebe", "account_tree", Alt: new MenuSatiri[]
+                {
+                    new("Hesap Planı", "account_tree", "/muhasebe/hesap-plani")
+                })
+            })
+        };
+
+        /// <summary>Menüde kullanılan bütün izinler.</summary>
+        public static readonly IReadOnlyList<string> Izinler =
+            Hepsi.SelectMany(a => a.Sayfalar).Select(s => s.Izin).OfType<string>().Distinct().ToList();
+
+        /// <summary>
+        /// Adresin ait olduğu alan ve satır. En uzun eşleşen adres kazanır; sorgulu satır, sorgu tutuyorsa sorgusuza
+        /// yeğlenir. Menüde karşılığı olmayan adreste (eski sayfalar, 404) <c>null</c> döner, seçili alan değişmez.
+        /// </summary>
+        /// <param name="adres">Kökten başlayan adres: <c>/firmakontrol/5?sekme=bordro</c>.</param>
+        public static (MenuAlani Alan, MenuSatiri? Satir)? Bul(string adres)
+        {
+            adres = adres.Split('#')[0];
+            var soru = adres.IndexOf('?');
+            var yol = (soru < 0 ? adres : adres[..soru]).TrimEnd('/');
+            var sorgu = soru < 0 ? Array.Empty<string>() : adres[(soru + 1)..].Split('&');
+
+            (MenuAlani, MenuSatiri?)? en = null;
+            var enPuan = 0;
+
+            void Dene(string aday, MenuAlani alan, MenuSatiri? satir)
+            {
+                var p = aday.Split('?');
+                if (!Altinda(yol, p[0])) return;
+                if (p.Length > 1 && !sorgu.Contains(p[1], StringComparer.OrdinalIgnoreCase)) return;
+                if (aday.Length <= enPuan) return;
+                enPuan = aday.Length;
+                en = (alan, satir);
+            }
+
+            foreach (var alan in Hepsi)
+            {
+                foreach (var satir in alan.Sayfalar)
+                {
+                    Dene(satir.Yol!, alan, satir);
+                    foreach (var onek in satir.EkOnekler) Dene(onek, alan, satir);
+                }
+                foreach (var onek in alan.EkOnekler) Dene(onek, alan, null);
+            }
+            return en;
+        }
+
+        /// <summary>Yalnız tam adres parçası sayılır: <c>/firmakontrol</c>, <c>/firmakontrolx</c>'i kapsamaz.</summary>
+        private static bool Altinda(string yol, string onek)
+            => yol.StartsWith(onek, StringComparison.OrdinalIgnoreCase)
+               && (yol.Length == onek.Length || yol[onek.Length] == '/');
+    }
+}

@@ -294,6 +294,8 @@ else
 
         if (sorgu.TryGetValue("sekme", out var sekme) && sekme == "vergi")
             secilenSekme = VergiSekmesiIndeksi;
+        else if (sekme == "bordro")     // menüdeki Bordro Mutabakatı kısayolu
+            secilenSekme = BordroSekmesiIndeksi;
 
         katalogAnahtari = sorgu.TryGetValue("katalog", out var anahtar) ? anahtar.ToString() : null;
 
@@ -460,5 +462,9 @@ else
         }
     }
 
-    private void GoBack() => Navigation.NavigateTo("/firmakontrol");
+    // Bordro Mutabakatı kısayolundan gelindiyse firma seçimi de o kısayolda kalır.
+    private void GoBack() => Navigation.NavigateTo(
+        QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query).TryGetValue("sekme", out var s) && s == "bordro"
+            ? "/firmakontrol?sekme=bordro"
+            : "/firmakontrol");
 }

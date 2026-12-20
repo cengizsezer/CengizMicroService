@@ -2,18 +2,19 @@
     Firma Portföyü stilleri — taslak: firma-portfoyu.html. KURAL: her seçici .pf-kok ile başlar, değişkenler --pf-
     önekli ve .pf-kok üzerinde; html/body/:root/* yok. Taslağın .panel/.badge/.chip/.note/.sel gibi adları Bootstrap
     ve app.css ile çakıştığı için pf- önekiyle yeniden adlandırıldı. Değer metinleri normal metin renginde; renk yalnız
-    durum işaretlerinde (✓ / ⚠ / eksik). Uygulama açık temada; taslağın koyu teması alınmadı (CkStiller ile aynı karar).
+    durum işaretlerinde (✓ / ⚠ / eksik). Renkler ortak temadan (tema.css, --dm-*); grafik serisi ve avatar renkleri kendi dosyalarında.
 
     Radzen dialogları sayfanın DIŞINDA çizilir: pencere içerikleri kendi .pf-kok kabını taşır.
 *@
 <style>
     .pf-kok {
-        --pf-bg:#f3f4f8; --pf-kart:#ffffff; --pf-kart2:#f8f9fc; --pf-cizgi:#e2e4ec; --pf-cizgi2:#eef0f5;
-        --pf-fg:#1d2130; --pf-soluk:#666c80; --pf-silik:#9ca1b3;
-        --pf-vurgu:#4b45d6; --pf-vurgu-acik:#ecebfd; --pf-vurgu-fg:#ffffff;
-        --pf-yukari:#1f8f52; --pf-asagi:#d23f4a;
-        --pf-uyari:#b7790f; --pf-uyari-acik:#fdf3df; --pf-kotu-acik:#fdecee; --pf-iyi-acik:#e3f5eb;
-        --pf-golge:0 1px 2px rgba(20,24,40,.05),0 4px 14px rgba(20,24,40,.05);
+        --pf-bg:var(--dm-kagit-golge); --pf-kart:var(--dm-kagit); --pf-kart2:var(--dm-kagit-golge);
+        --pf-cizgi:var(--dm-cizgi); --pf-cizgi2:var(--dm-cizgi-ince);
+        --pf-fg:var(--dm-murekkep); --pf-soluk:var(--dm-soluk); --pf-silik:var(--dm-soluk);
+        --pf-vurgu:var(--dm-mat-koyu); --pf-vurgu-acik:var(--dm-mat-acik); --pf-vurgu-fg:var(--dm-kagit);
+        --pf-yukari:var(--dm-iyi); --pf-asagi:var(--dm-hata);
+        --pf-uyari:var(--dm-uyari); --pf-uyari-acik:var(--dm-uyari-acik); --pf-kotu-acik:var(--dm-hata-acik); --pf-iyi-acik:var(--dm-iyi-acik);
+        --pf-golge:var(--dm-golge);
         --pf-mono:Consolas,"Courier New",monospace;
         color:var(--pf-fg); font-size:13px; line-height:1.4;
     }
@@ -25,10 +26,13 @@
     .pf-kok .pf-sayi { font-variant-numeric:tabular-nums; }
     .pf-kok .pf-mono { font-family:var(--pf-mono); font-size:11.5px; }
     .pf-kok .pf-etiket { font-size:11px; color:var(--pf-soluk); }
+    /* Kartsız, doğrudan matın üstünde duranlar */
+    .pf-kok .pf-ust .pf-etiket, .pf-kok.pf-sayfa > .pf-bos { color:var(--dm-mat-yazi); }
+    .pf-kok .pf-ust :focus-visible { outline-color:var(--dm-kraft); }
 
     /* ---- düğmeler, seçiciler ---- */
-    .pf-kok .pf-dugme { border:1px solid var(--pf-cizgi); background:var(--pf-kart); border-radius:7px; padding:7px 12px; font-weight:500; }
-    .pf-kok .pf-dugme:hover:not(:disabled) { background:var(--pf-cizgi2); }
+    .pf-kok .pf-dugme { border:1px solid var(--dm-ikincil-cerceve); background:transparent; border-radius:7px; padding:7px 12px; font-weight:500; }
+    .pf-kok .pf-dugme:hover:not(:disabled) { background:var(--dm-ikincil-ustunde); }
     .pf-kok .pf-dugme:disabled { opacity:.55; cursor:default; }
     .pf-kok .pf-dugme-ana { background:var(--pf-vurgu); border-color:var(--pf-vurgu); color:var(--pf-vurgu-fg); }
     .pf-kok .pf-dugme-ana:hover:not(:disabled) { background:var(--pf-vurgu); filter:brightness(1.08); }
@@ -176,7 +180,7 @@
     .pf-kok .pf-grafik { position:relative; min-height:40px; }
     .pf-kok .pf-grafik svg { display:block; width:100%; height:auto; overflow:visible; }
     .pf-kok .pf-grafik text { fill:var(--pf-soluk); font-size:10.5px; }
-    .pf-kok .pf-grafik .pf-izgara { stroke:#eceef3; }
+    .pf-kok .pf-grafik .pf-izgara { stroke:var(--pf-cizgi2); }
     .pf-kok .pf-grafik .pf-secili-ay { fill:var(--pf-vurgu); opacity:.07; }
     .pf-kok .pf-grafik .pf-arti { stroke:var(--pf-silik); }
     .pf-kok .pf-grafik .pf-nokta { stroke:var(--pf-kart); stroke-width:2; }
@@ -209,6 +213,9 @@
         .pf-kok .pf-kpiler, .pf-kok .pf-detay-kpiler { grid-template-columns:repeat(3,minmax(0,1fr)); }
         .pf-kok .pf-satir2 { grid-template-columns:1fr; }
     }
+
+    /* Dar ekranda karttan taşan koyu yazı mata düşmesin: kart kendi içinde kayar. */
+    @@media (max-width:768px) { .pf-kok :is(.pf-panel, .pf-kpi, .pf-not, .pf-listeler > div) { overflow-x:auto; } }
 
     @@media (max-width:760px) {
         .pf-kok .pf-form-satir, .pf-kok .pf-ozet-izgara { grid-template-columns:1fr 1fr; }

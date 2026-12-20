@@ -9,6 +9,9 @@
 @using WebApp.Domain.Models.User
 @using WebApp.Pages.SubPages
 @using System.Globalization;
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
 <RadzenNotification />
 <RadzenDialog />
 
@@ -23,8 +26,8 @@
                 
                   <div class="brand-wedge">
                  <div class="brand-inner">
-                        <RadzenImage Path="img/Logo.jpeg" AlternateText="Logo"
-                             Style="height:56px; width:auto; border-radius:12px;" />
+                        <RadzenImage Path="img/logo-acik.svg" AlternateText="Logo"
+                             Style="height:28px; width:auto;" />
                         <div class="brand-text">
                 <RadzenStack Orientation="Orientation.Vertical"
                              AlignItems="AlignItems.Start" Gap="2px">
@@ -67,244 +70,55 @@
 
                 </div>
             </RadzenStack>
+
+            @* Alan sekmeleri (Layout/MenuAlanlari.cs). Gerçek bağlantı: yeni sekmede açma ve klavye çalışsın. *@
+            <nav class="alan-sekmeler" aria-label="Alanlar">
+                @foreach (var alan in MenuAlanlari.Hepsi)
+                {
+                    if (alan.IlkGorunenYol(IzinVar, RolVar) is { } ilkYol)
+                    {
+                        <a class="alan-sekme" href="@ilkYol" aria-current="@(alan == seciliAlan ? "true" : null)">@alan.Ad</a>
+                    }
+                }
+            </nav>
         </RadzenHeader>
 
         <RadzenSidebar class="app-sidebar" Responsive="false" Style="width: max-content">
             <!-- daralınca icon-only; genişken ikon+metin -->
             <div class="toggle-btn-top side-toolbar">
+                @if (!isCollapsed)
+                {
+                    <span class="alan-adi">@seciliAlan.Ad</span>
+                }
                 <RadzenButton Size="ButtonSize.Small"
                               Icon="@(isCollapsed ? "chevron_right" : "chevron_left")"
                               Click="@ToggleSidebar" />
             </div>
 
-            
-            <RadzenPanelMenu class="app-panelmenu"
-                 DisplayStyle="@(isCollapsed ? MenuItemDisplayStyle.Icon : MenuItemDisplayStyle.IconAndText)"
-                 ShowArrow="false"
-                 Multiple="false">
-
-                @* Giriş sonrası varsayılan sayfa; kartları ilgili ekranlara götürüyor. *@
-                <RadzenPanelMenuItem Text="Anasayfa" Icon="dashboard" Path="/anasayfa" />
-
-                @* Firma Panosu (Aşama 1): İş Takip, Yapılacaklar ve Portföy tek grupta, Anasayfa'nın hemen altında. Grup başlığının
-                   Path'i YOK (yalnız açılır); iki sayfanın üstünde aynı sekme şeridi (FirmaPanosuUst). Adresler değişmedi;
-                   eski /donem-panosu adresi /is-takip-panosu'na yönlenir. Beyannameler maddesi yerinde kalır. *@
-                <RadzenPanelMenuItem Text="Firma Panosu" Icon="space_dashboard">
-                    <RadzenPanelMenuItem Text="İş Takip" Icon="grid_on" Path="/is-takip-panosu" />
-                    <RadzenPanelMenuItem Text="Yapılacaklar" Icon="checklist" Path="/yapilacaklar" />
-                    <RadzenPanelMenuItem Text="Kapanış Kontrolü" Icon="fact_check" Path="/kapanis-kontrol" Match="Microsoft.AspNetCore.Components.Routing.NavLinkMatch.Prefix" />
-                    @* Prefix: sayfa ?firma=&donem= ile adres değiştirdiğinde de satır seçili kalsın. *@
-                    <RadzenPanelMenuItem Text="Portföy" Icon="query_stats" Path="/firma-portfoyu"
-                                         Match="Microsoft.AspNetCore.Components.Routing.NavLinkMatch.Prefix" />
-                    <RadzenPanelMenuItem Text="Dönem Klasörleri" Icon="folder_open" Path="/donem-klasorleri"
-                                         Match="Microsoft.AspNetCore.Components.Routing.NavLinkMatch.Prefix" />
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="Şirket" Icon="business_center">
-                    @if (canViewCalendar)
+            @* Yalnız seçili alanın satırları. @key: alan değişince menü yeniden kurulur, açık gruplar sıfırlanır
+               ve kayma hareketi baştan oynar. *@
+            <RadzenPanelMenu class="app-panelmenu" @key="seciliAlan"
+                             DisplayStyle="@(isCollapsed ? MenuItemDisplayStyle.Icon : MenuItemDisplayStyle.IconAndText)"
+                             ShowArrow="false"
+                             Multiple="false">
+                @foreach (var satir in seciliAlan.Satirlar.Where(Gorunur))
+                {
+                    if (satir.Alt is null)
                     {
-                        <RadzenPanelMenuItem Text="Görevler" Icon="home">
-                            <RadzenPanelMenuItem Text="Takvim" Icon="event" Path="/calendarpage" />
-                            <RadzenPanelMenuItem Text="Görevlerim" Icon="event" Path="/AssignedTaskPage" />
+                        <RadzenPanelMenuItem @key="satir" Text="@satir.Ad" Icon="@satir.Ikon" Path="@satir.Yol" class="@SatirSinifi(satir)" />
+                    }
+                    else
+                    {
+                        @* Grup başlığının Path'i yok: tıklama yalnız açıp kapatır. *@
+                        <RadzenPanelMenuItem @key="satir" Text="@satir.Ad" Icon="@satir.Ikon" Expanded="@satir.Alt.Contains(seciliSatir)">
+                            @foreach (var alt in satir.Alt.Where(Gorunur))
+                            {
+                                <RadzenPanelMenuItem @key="alt" Text="@alt.Ad" Icon="@alt.Ikon" Path="@alt.Yol" class="@SatirSinifi(alt)" />
+                            }
                         </RadzenPanelMenuItem>
                     }
-
-                    @* Beyanname Takip buradan "Beyannameler" grubuna taşındı: Takip ve Özet
-                       aynı üst sayfanın iki sekmesi (eski /beyanname-takip adresi
-                       yönlendirme olarak duruyor). *@
-
-                    <RadzenPanelMenuItem Text="Fatura" Icon="receipt">
-                        @if (canViewFaturaKontrol)
-                        {
-                            <RadzenPanelMenuItem Text="Onay Bekleyen"
-                                                 Icon="fact_check"
-                                                 Path="/faturakontrol" />
-                        }
-                        <RadzenPanelMenuItem Text="Gelen Faturalar"
-                                             Icon="move_to_inbox"
-                                             Path="/fatura/gelen-faturalar" />
-                    </RadzenPanelMenuItem>
-
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <RadzenPanelMenuItem Text="Şirket Evrakları" Icon="book" Path="/companydocspage" />
-                            <RadzenPanelMenuItem Text="Personel" Icon="group" Path="/personel" />
-                        </Authorized>
-                    </AuthorizeView>
-                </RadzenPanelMenuItem>
-
-                @*
-                    Beyanname ekranları tek üst sayfada: Takip (eski Beyanname Takip) ve
-                    Özet (firma × tür matrisi). Alt sekmeler BeyannameSekmesi.Hepsi
-                    listesinden üretiliyor; menüye satır eklemek yalnız o listeye satır
-                    eklendiğinde gerekir (Hesaplamalar'daki kalıp, KARARLAR §79).
-                *@
-                <RadzenPanelMenuItem Text="Beyannameler" Icon="description">
-                    @if (canViewBeyannameTakip)
-                    {
-                        <RadzenPanelMenuItem Text="Takip" Icon="receipt_long" Path="/beyannameler/takip" />
-                    }
-                    <RadzenPanelMenuItem Text="Özet" Icon="grid_on" Path="/beyannameler/ozet" />
-                    <RadzenPanelMenuItem Text="Tanımlar" Icon="tune" Path="/beyannameler/tanimlar" />
-
-                    <RadzenPanelMenuItem Text="KDV Beyannamesi"
-                                         Icon="request_quote"
-                                         Path="/kdv-beyanname" />
-
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <RadzenPanelMenuItem Text="Beyanname Arşivi" Icon="description" Path="/declarationpage" />
-                        </Authorized>
-                    </AuthorizeView>
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="Mevzuat Grafiği"
-                                     Icon="hub"
-                                     Path="/mevzuat-grafigi" />
-
-                <RadzenPanelMenuItem Text="Raporlar"
-                                     Icon="checklist"
-                                     Path="/firmakontrol" />
-
-                <RadzenPanelMenuItem Text="Ticaret Sicil İşlemleri"
-                                     Icon="account_balance_wallet"
-                                     Path="/ticaret-sicil" />
-
-                <RadzenPanelMenuItem Text="Muhasebe" Icon="account_tree">
-                    <RadzenPanelMenuItem Text="Hesap Planı" Icon="account_tree" Path="/muhasebe/hesap-plani" />
-                </RadzenPanelMenuItem>
-
-                @*
-                    Aktar günlük iş ve banka kapsülü (tüm firmaların hesapları), Tanımlar
-                    kurulum (hesap planı, banka hesapları, bankadan bağımsız tanımlar).
-                    Firma seçim ekranı yok (KARARLAR §99). Başlığın kendi Path'i yok:
-                    kök adres Aktar'a yönlendirdiği için tıklama grubu yeniden açıyor ve
-                    grup hiç kapanmıyordu (Beyannameler ve Hesaplamalar'da da aynı).
-                *@
-                <RadzenPanelMenuItem Text="Banka Otomasyon" Icon="account_balance_wallet">
-                    <RadzenPanelMenuItem Text="Aktar" Icon="fact_check" Path="/banka-otomasyon/aktar" />
-                    <RadzenPanelMenuItem Text="Tanımlar" Icon="settings" Path="/banka-otomasyon/tanimlar" />
-                </RadzenPanelMenuItem>
-
-                @*
-                    Hesaplama araçları. Alt sekmeler HesaplamaSekmesi.Hepsi listesinden
-                    üretiliyor; menüye yeni bir satır eklemek yalnız o listeye satır
-                    eklendiğinde gerekir (bkz. KARARLAR §79).
-                *@
-                <RadzenPanelMenuItem Text="Hesaplamalar" Icon="calculate">
-                    <RadzenPanelMenuItem Text="Bordro Hesaplaması" Icon="payments" Path="/hesaplamalar/bordro" />
-                    <RadzenPanelMenuItem Text="Finansman Gider Kısıtlaması" Icon="percent" Path="/hesaplamalar/finansman-gider-kisitlamasi" />
-                    <RadzenPanelMenuItem Text="Örtülü Sermaye" Icon="account_balance" Path="/hesaplamalar/ortulu-sermaye" />
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="Finans" Icon="account_balance">
-                    <RadzenPanelMenuItem Text="Firma Gruplama" Icon="category" Path="/finans/firma-gruplama" />
-                    <RadzenPanelMenuItem Text="Banka Tanımları" Icon="account_balance" Path="/finans/banka-tanimlari" />
-                    <RadzenPanelMenuItem Text="Banka Takibi" Icon="fact_check" Path="/finans/banka-takibi" />
-                    @if (canViewVergiOdeme)
-                    {
-                        <RadzenPanelMenuItem Text="Mükellef Vergi Ödemeleri"
-                                             Icon="receipt_long"
-                                             Path="/taxpayments" />
-                    }
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="Yönetim" Icon="admin_panel_settings">
-                    <RadzenPanelMenuItem Text="Firmalarım"  Icon="business" Path="/yonetim/firmalar" />
-                    <RadzenPanelMenuItem Text="Mükellefler" Icon="groups"   Path="/yonetim/mukellefler" />
-                    <RadzenPanelMenuItem Text="Düzenleyen Bilgileri" Icon="badge" Path="/yonetim/duzenleyen" />
-                    <RadzenPanelMenuItem Text="Personel Mailleri" Icon="mail" Path="/yonetim/personel-mailleri" />
-                    @* Yapılacaklar'ın yasal işlerinin son günleri: tarihler koda gömülü değil, burada düzenlenir. *@
-                    <RadzenPanelMenuItem Text="Vergi Takvimi" Icon="event_note" Path="/yonetim/vergi-takvimi" />
-                    @* Kullanılan sistemler kartının ortak listesi: yeniden adlandır, birleştir, pasife al. *@
-                    <RadzenPanelMenuItem Text="Sistemler" Icon="apps" Path="/yonetim/sistemler" />
-                    @* Firma Panosu Aşama 2: checklist kartının bölümleri, kategorisiz işler, yasal kod eşlemesi. *@
-                    <RadzenPanelMenuItem Text="İş Kategorileri" Icon="category" Path="/yonetim/is-kategorileri" />
-                    @* Firma Panosu Aşama 3: iş tanımı paketleri — "＋ Yeni checklist" penceresi bunlardan iş oluşturur. *@
-                    <RadzenPanelMenuItem Text="Checklist Şablonları" Icon="playlist_add_check" Path="/yonetim/checklist-sablonlari" />
-                    @* Müşteri firmaların Entegratör / Dijital VD / SGK girişleri; şifreler sunucuda şifreli, her görüntüleme kayıtlı. *@
-                    <RadzenPanelMenuItem Text="Parolalar" Icon="key" Path="/yonetim/parolalar" />
-                    @if (canViewAjanlar)
-                    {
-                        @* Ajan yönetimi rolde değil izinde: pkf kullanıcılarının Admin
-                           rolü yok ve satır bu yüzden hiç basılmıyordu (KARARLAR §131).
-                           Sayfa da aynı izni kendi başına sorguluyor. *@
-                        <RadzenPanelMenuItem Text="Ajanlar" Icon="smart_toy" Path="/yonetim/ajanlar" />
-                    }
-                </RadzenPanelMenuItem>
-
-                <AuthorizeView Roles="Admin">
-        <Authorized>
-          @*   <RadzenPanelMenuItem Text="Görevler" Icon="home">
-                <RadzenPanelMenuItem Text="Takvim" Icon="event" Path="/calendarpage" />
-                <RadzenPanelMenuItem Text="Görevlerim" Icon="event" Path="/AssignedTaskPage" />
-            </RadzenPanelMenuItem> *@
-
-            @* Menüden kaldırıldı. Sayfa dosyaları ve route'lar yerinde duruyor; geri getirmek
-               icin asagidaki maddeleri bu yorumdan cikarmak yeterli.
-                <RadzenPanelMenuItem Text="E-Masraf" Icon="assignment">
-                    <RadzenPanelMenuItem Text="Onay" Icon="check" Path="/approvalpage" />
-                    <RadzenPanelMenuItem Text="Osgb" Icon="markunread_mailbox" Path="/Osgb" />
-                </RadzenPanelMenuItem>
-                <RadzenPanelMenuItem Text="E-Fatura" Icon="assignment" Path="/invoices/mock" />
-                <RadzenPanelMenuItem Text="Hesap Planı" Icon="book" Path="/hesap-plani" />
-            *@
-
-            @* Tasindi: /declarationpage -> Beyannameler,
-               /companydocspage + /personel -> Sirket (Admin kontrolu korunarak).
-               Menuden kaldirildi: Dersler (/mevzuat-notlari, /smmm-takip, /study, /education),
-               Sirket Araclari (/vehicles), Muhasebe'de Hesap Plani disindakiler. *@
-
-            <RadzenPanelMenuItem Text="Settings" Icon="settings">
-                <RadzenPanelMenuItem Text="Account" Icon="account_circle" Path="/account" />
-                <RadzenPanelMenuItem Text="Admin" Icon="admin_panel_settings" Path="/admin/users" />
-            </RadzenPanelMenuItem>
-        </Authorized>
-    </AuthorizeView>
-</RadzenPanelMenu>
-            
-            
-            
-            
-            @* <RadzenPanelMenu class="app-panelmenu" DisplayStyle="@(isCollapsed? MenuItemDisplayStyle.Icon: MenuItemDisplayStyle.IconAndText)" ShowArrow="false">
-                             
-                
-                <RadzenPanelMenuItem Text="Görevler" Icon="home">
-                    <RadzenPanelMenuItem Text="Takvim" Icon="event" Path="/calendarpage" />
-                    <RadzenPanelMenuItem Text="Görevlerim" Icon="event" Path="/AssignedTaskPage" />
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="E-Masraf" Icon="assignment">
-                    <RadzenPanelMenuItem Text="Onay" Icon="check" Path="/approvalpage" />
-                    <RadzenPanelMenuItem Text="Osgb" Icon="markunread_mailbox" Path="/Osgb" />
-                    <RadzenPanelMenuItem Text="Personel" Icon="group" Path="/personel" />
-                </RadzenPanelMenuItem>
-                <RadzenPanelMenuItem Text="E-Fatura" Icon="assignment" Path="/invoices/mock" />
-                <RadzenPanelMenuItem Text="Beyannameler" Icon="description" Path="/declarationpage" />
-                <RadzenPanelMenuItem Text="Şirket Evrakları" Icon="book" Path="/companydocspage" />
-               
-
-                @if (canViewBeyannameTakip)
-                {
-                    <RadzenPanelMenuItem Text="Beyanname Takip" Icon="receipt_long" Path="/beyanname-takip" />
                 }
-
-                <RadzenPanelMenuItem Text="SMM Dersler" Icon="book">
-                    <RadzenPanelMenuItem Text="Finansal Tablolar" Icon="book" Path="/study" />
-                    <RadzenPanelMenuItem Text="Hesap Planı" Icon="book" Path="/hesap-plani" />
-                </RadzenPanelMenuItem>
-
-                <RadzenPanelMenuItem Text="Eğitim" Icon="chrome_reader_mode" Path="/education" />
-
-                <RadzenPanelMenuItem Text="Settings" Icon="settings">
-                    <RadzenPanelMenuItem Text="Account" Icon="account_circle" Path="/account" />
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <RadzenPanelMenuItem Text="Admin" Icon="admin_panel_settings" Path="/admin/users" />
-                        </Authorized>
-                    </AuthorizeView>
-                </RadzenPanelMenuItem>
-            </RadzenPanelMenu> *@
+            </RadzenPanelMenu>
 
             <div class="toggle-btn-bottom side-toolbar">
                 <RadzenButton Size="ButtonSize.Small"
@@ -314,7 +128,7 @@
         </RadzenSidebar>
 
         <RadzenBody>
-            <div class="rz-p-4">
+            <div class="rz-p-4 app-kagit">
                 @Body
             </div>
         </RadzenBody>
@@ -322,7 +136,7 @@
         <RadzenFooter>
             <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
                          JustifyContent="JustifyContent.SpaceBetween"
-                         Style="padding: 10px; background: #1E1E1E; color: white;">
+                         Style="padding: 10px; background: var(--dm-mat-koyu); color: var(--dm-kagit);">
                 <RadzenLabel>
                     © @DateTime.Now.Year Dijital Masraf, keep it simple - All rights reserved.
                 </RadzenLabel>
@@ -352,15 +166,43 @@
 
     void ToggleSidebar() => isCollapsed = !isCollapsed;
 
-    private bool canViewBeyannameTakip;
-    private bool canViewVergiOdeme;
+    [CascadingParameter] private Task<AuthenticationState>? KimlikDurumu { get; set; }
+    [Inject] IJSRuntime JS { get; set; } = default!;
 
-    private bool canViewExpenses;
-    private bool canViewSettings;
-    private bool canViewCalendar;
-    private bool canViewFaturaKontrol;
-    private bool canViewAjanlar;
+    private Task<AuthenticationState>? yuklenenKimlik;
+    private HashSet<string> izinler = new();
+    private ClaimsPrincipal? kullanici;
 
+    /// <summary>Adresten bulunur; menüde karşılığı olmayan sayfada son seçili alan kalır.</summary>
+    private MenuAlani seciliAlan = MenuAlanlari.Hepsi[0];
+    private MenuSatiri? seciliSatir;
+    private MenuAlani? gosterilenAlan;
+
+    private bool IzinVar(string izin) => izinler.Contains(izin);
+    private bool RolVar(string rol) => kullanici?.IsInRole(rol) == true;
+    private bool Gorunur(MenuSatiri satir) => satir.Gorunur(IzinVar, RolVar);
+    private string? SatirSinifi(MenuSatiri satir) => satir == seciliSatir ? "menu-aktif" : null;
+
+    /// <summary>Router her adres değişiminde (yalnız sorgu değişse de) Body'yi yeniler; ayrıca dinlemek gerekmez.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        var bulunan = MenuAlanlari.Bul("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+        if (bulunan is { } b) seciliAlan = b.Alan;
+        seciliSatir = bulunan?.Satir;
+
+        if (KimlikDurumu != yuklenenKimlik)
+        {
+            yuklenenKimlik = KimlikDurumu;
+            await LoadPermissionsAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (gosterilenAlan == seciliAlan) return;
+        gosterilenAlan = seciliAlan;
+        await JS.InvokeVoidAsync("alanSekmesiniGoster");
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -377,13 +219,13 @@
 
     private async Task LoadPermissionsAsync()
     {
-        canViewBeyannameTakip = await PermissionService.HasPermissionAsync("BeyannameTakip.View");
-        canViewVergiOdeme = await PermissionService.HasPermissionAsync("TaxPayment.View");
-        canViewExpenses = await PermissionService.HasPermissionAsync("Expense.View");
-        canViewSettings = await PermissionService.HasPermissionAsync("Settings.View");
-        canViewCalendar = await PermissionService.HasPermissionAsync("Calendarpage.View");
-        canViewFaturaKontrol = await PermissionService.HasPermissionAsync("FaturaKontrol.View");
-        canViewAjanlar = await PermissionService.HasPermissionAsync("AjanYonetimi.View");
+        if (KimlikDurumu is not null) kullanici = (await KimlikDurumu).User;
+
+        var yeni = new HashSet<string>();
+        foreach (var izin in MenuAlanlari.Izinler)
+            if (await PermissionService.HasPermissionAsync(izin))
+                yeni.Add(izin);
+        izinler = yeni;
     }
 
     private async void OnAppStateChanged(AppStateEvent ev)
