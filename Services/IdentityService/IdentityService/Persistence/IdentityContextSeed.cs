@@ -85,13 +85,6 @@ namespace IdentityService.Persistence
     "BeyannameTakip.Edit",
     "Beyanname takip sayfasında düzenleme yapma");
 
-            var pTaxPaymentView = await GetOrCreatePermAsync("TaxPayment.View", "Mükellef Vergi Ödemeleri görme");
-
-            // Sovos fatura kontrol
-            var pFaturaKontrolView = await GetOrCreatePermAsync(
-    "FaturaKontrol.View",
-    "Sovos fatura kontrol sayfasını görme");
-
             // Yönetim > Ajanlar. Rol değil izin: ekran Admin'e kilitliyken pkf
             // kullanıcıları göremiyordu (bkz. KARARLAR §131). Anahtar adları
             // IdentityService.Application.Services.Agent.AjanYetkileri'nde sabit.
@@ -116,10 +109,8 @@ namespace IdentityService.Persistence
             await LinkRolePermAsync(rMaliIsler, pExpenseEdit);
             await LinkRolePermAsync(rMaliIsler, pBeyannameView);
             await LinkRolePermAsync(pkf, pBeyannameTakipView);
-            await LinkRolePermAsync(pkf, pTaxPaymentView);
             await LinkRolePermAsync(rIlkyardim, pIlkyardimView);
             await LinkRolePermAsync(pkf, pCalendarpageView);
-            await LinkRolePermAsync(pkf, pFaturaKontrolView);
             await LinkRolePermAsync(pkf, pAjanYonetimiView);
             await LinkRolePermAsync(pkf, pAjanYonetimiEdit);
 

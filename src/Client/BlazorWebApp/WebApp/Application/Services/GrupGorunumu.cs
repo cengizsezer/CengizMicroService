@@ -114,10 +114,6 @@ namespace WebApp.Application.Services
             public bool Yuklu => !Bekleniyor && Durum == HesapAgaciDurumu.Yuklu && Dagilim is not null;
         }
 
-        /// <summary>Henüz okunmamış defter — toplamlara girmez, ekranda iskelet olarak durur.</summary>
-        public static Defter BekleyenDefter(int firmaId, string firmaAd) =>
-            new() { FirmaId = firmaId, FirmaAd = firmaAd, Durum = HesapAgaciDurumu.Ulasilamadi, Bekleniyor = true };
-
         public static Defter DefterOlustur(
             int firmaId,
             string firmaAd,
@@ -157,7 +153,7 @@ namespace WebApp.Application.Services
         // ── Hangi firmaların defterine bakılır ──
 
         /// <summary>
-        /// Matris satırları / yönetsel görünümde okunacak defterler: bakılan firma (ilk) +
+        /// Yönetsel görünümde okunacak defterler: bakılan firma (ilk) +
         /// seçili boyutun değerlerinde FirmaId'si dolu olan firmalar, tekrarsız. Başka firma
         /// çekilmez.
         /// </summary>
@@ -262,94 +258,7 @@ namespace WebApp.Application.Services
             };
         }
 
-        // ── Grup matrisi ──
-
-        public sealed class MatrisSatiri
-        {
-            public Defter Defter { get; init; } = default!;
-
-            /// <summary>Değer Id → o defterde o etikete düşen tutar.</summary>
-            public Dictionary<int, decimal> Hucreler { get; init; } = new();
-            public decimal Atanmamis { get; init; }
-
-            /// <summary>Ana hesap bakiyelerinin toplamı (hücrelerden bağımsız).</summary>
-            public decimal SatirToplami { get; init; }
-
-            public decimal HucreToplami => Hucreler.Values.Sum() + Atanmamis;
-        }
-
-        public sealed class Matris
-        {
-            public List<MatrisSatiri> Satirlar { get; init; } = new();
-            public Dictionary<int, decimal> SutunToplamlari { get; init; } = new();
-            public decimal AtanmamisToplami { get; init; }
-
-            /// <summary>Yüklü satırların satır toplamlarının toplamı.</summary>
-            public decimal SatirToplamlariToplami { get; init; }
-
-            /// <summary>Sütun toplamlarının (değerler + Atanmamış) toplamı.</summary>
-            public decimal SutunToplamlariToplami { get; init; }
-
-            /// <summary>
-            /// Satır toplamları ≠ sütun toplamları → bir hesap iki kurala birden uymuş
-            /// (ya da bir tutar iki kez sayılmış) demektir. Ekranda kırmızı uyarı.
-            /// </summary>
-            public bool CiftSayimVar => !Denk(SatirToplamlariToplami, SutunToplamlariToplami);
-        }
-
+        /// <summary>Kuruş toleransıyla eşitlik.</summary>
         public static bool Denk(decimal a, decimal b) => Math.Abs(a - b) <= Tolerans;
-
-        /// <summary>
-        /// Satır = kimin defteri · sütun = gelir gerçekte kime ait. Yüklü olmayan satırlar
-        /// hücre üretmez ve toplamlara girmez (dağılımı bilinmiyor).
-        /// </summary>
-        public static Matris MatrisOlustur(IEnumerable<Defter> defterler, IReadOnlyList<EtiketDegeriDto> degerler)
-        {
-            var satirlar = new List<MatrisSatiri>();
-
-            foreach (var defter in defterler)
-            {
-                if (!defter.Yuklu)
-                {
-                    satirlar.Add(new MatrisSatiri { Defter = defter });
-                    continue;
-                }
-
-                var hucreler = degerler.ToDictionary(
-                    d => d.Id,
-                    d => defter.Dagilim!.DegerToplamlari.GetValueOrDefault(d.Id));
-
-                satirlar.Add(new MatrisSatiri
-                {
-                    Defter = defter,
-                    Hucreler = hucreler,
-                    Atanmamis = defter.Dagilim!.Atanmamis,
-                    SatirToplami = defter.AnaHesapToplami
-                });
-            }
-
-            return MatrisTopla(satirlar, degerler);
-        }
-
-        /// <summary>Sütun toplamlarını ve çift sayım kontrolünü satırlardan çıkarır.</summary>
-        public static Matris MatrisTopla(List<MatrisSatiri> satirlar, IReadOnlyList<EtiketDegeriDto> degerler)
-        {
-            var yuklu = satirlar.Where(s => s.Defter.Yuklu).ToList();
-
-            var sutunlar = degerler.ToDictionary(
-                d => d.Id,
-                d => yuklu.Sum(s => s.Hucreler.GetValueOrDefault(d.Id)));
-
-            var atanmamis = yuklu.Sum(s => s.Atanmamis);
-
-            return new Matris
-            {
-                Satirlar = satirlar,
-                SutunToplamlari = sutunlar,
-                AtanmamisToplami = atanmamis,
-                SatirToplamlariToplami = yuklu.Sum(s => s.SatirToplami),
-                SutunToplamlariToplami = sutunlar.Values.Sum() + atanmamis
-            };
-        }
     }
 }

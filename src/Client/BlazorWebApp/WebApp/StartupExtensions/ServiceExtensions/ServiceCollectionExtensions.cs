@@ -9,13 +9,11 @@ using WebApp.Application.Handler;
 using WebApp.Application.RuleEngine;
 using WebApp.Application.Services;
 using WebApp.Application.Services.Interfaces;
-using WebApp.Application.Services.KdvBeyanname;
 using WebApp.Application.Services.Yonetim;
 using WebApp.Infrastructure;
 using WebApp.Manager;
 using WebApp.Pages.Hesaplamalar.Bordro.Services;
 using WebApp.Pages.Hesaplamalar.FinansmanGiderKisitlamasi.Services;
-using WebApp.Pages.TaxPaymentPage.Client;
 using WebApp.StartupExtensions.Culture;
 
 namespace WebApp.StartupExtensions.ServiceExtensions
@@ -107,18 +105,6 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             .AddHttpMessageHandler<TenantHeaderHandler>()
             .AddHttpMessageHandler<RefreshTokenCorridor>();
 
-            // Sovos toplu tarama gibi uzun-süreli admin operasyonları için.
-            // HttpClient.Timeout ilk request'ten sonra değiştirilemediği için,
-            // 100sn default'u aşacak çağrılar bu named client üzerinden gitmeli.
-            services.AddHttpClient("SovosAdminLong", c =>
-            {
-                c.BaseAddress = new Uri(baseAddress);
-                c.Timeout = TimeSpan.FromMinutes(25);
-            })
-            .AddHttpMessageHandler<AuthTokenHandler>()
-            .AddHttpMessageHandler<TenantHeaderHandler>()
-            .AddHttpMessageHandler<RefreshTokenCorridor>();
-
             // Primary HTTP client
             services.AddScoped(sp =>
                 sp.GetRequiredService<IHttpClientFactory>().CreateClient("ApiGatewayCorridor"));
@@ -174,6 +160,8 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             // Firma Panosu → Kapanış Kontrolü.
             services.AddScoped<IKapanisKontrolApiClient>(sp =>
                 new KapanisKontrolApiClient(sp.GetRequiredService<HttpClient>()));
+            services.AddScoped<IBeyanCizelgesiApiClient>(sp =>
+                new BeyanCizelgesiApiClient(sp.GetRequiredService<HttpClient>()));
             // Firma Portföyü: aylık mizan yükleme + firma × ay matrisi.
             services.AddScoped<IFirmaPortfoyuApiClient>(sp =>
                 new FirmaPortfoyuApiClient(sp.GetRequiredService<HttpClient>()));
@@ -186,7 +174,6 @@ namespace WebApp.StartupExtensions.ServiceExtensions
                 new SonFirmalarStore(sp.GetRequiredService<Blazored.LocalStorage.ILocalStorageService>()));
 
 
-            services.AddScoped<ITaxPaymentClient>(sp =>new TaxPaymentClient(sp.GetRequiredService<HttpClient>()));
 
            
             // Factory pattern for API clients
@@ -216,10 +203,6 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             services.AddScoped<IAjanIsApi>(sp =>
                 new AjanIsApi(sp.GetRequiredService<HttpClient>()));
 
-            services.AddScoped<ISovosAdminService>(sp =>
-                new SovosAdminService(
-                    sp.GetRequiredService<IHttpClientFactory>().CreateClient("SovosAdminLong")));
-
             services.AddScoped<IExpenseService>(sp =>
                 new ExpenseService(sp.GetRequiredService<HttpClient>()));
 
@@ -228,6 +211,10 @@ namespace WebApp.StartupExtensions.ServiceExtensions
 
             services.AddScoped<IJobsApi>(sp =>
                 new JobsApi(sp.GetRequiredService<HttpClient>()));
+
+            // Takvim › gün notları (kişisel; tenant/kullanıcı sunucuda token'dan).
+            services.AddScoped<IGunNotuApiClient>(sp =>
+                new GunNotuApiClient(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<IUsersService>(sp =>
                 new UsersService(sp.GetRequiredService<HttpClient>()));
@@ -253,17 +240,12 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             services.AddScoped<WebApp.Application.Services.FirmaKontrol.IEtiketApiClient>(sp =>
                 new WebApp.Application.Services.FirmaKontrol.EtiketApiClient(sp.GetRequiredService<HttpClient>()));
 
-            services.AddScoped<IKdvBeyannameApiService>(sp =>
-                new KdvBeyannameApiService(sp.GetRequiredService<HttpClient>()));
-
             services.AddScoped<IMukellefApiClient>(sp =>
                 new MukellefApiClient(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<IPersonelMailApiClient>(sp =>
                 new PersonelMailApiClient(sp.GetRequiredService<HttpClient>()));
 
-            services.AddScoped<IFinansApiClient>(sp =>
-                new FinansApiClient(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<IHesapApiClient>(sp =>
                 new HesapApiClient(sp.GetRequiredService<HttpClient>()));

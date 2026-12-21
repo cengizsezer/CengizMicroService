@@ -1,0 +1,83 @@
+@implements IDisposable
+
+@* Takvim › Odak: 25:00 sayacı. Durum sayfadaki OdakSayaci'nda (sekme değişince durmaz, kayıt yok);
+   bu bileşen yalnız gösterir ve kendini saniyede bir yeniler. Stiller CalendarPage.razor.css'te (::deep). *@
+<section class="od" aria-label="Odak">
+    <div class="od-is">
+        <label class="od-is-etiket" for="odakIsSecimi">Şu anki iş</label>
+        <select id="odakIsSecimi" class="od-is-secim" value="@(Sayac.SeciliIsId?.ToString() ?? "")" @onchange="IsSecildi">
+            <option value="">— Seçilmedi —</option>
+            @foreach (var a in Isler)
+            {
+                <option value="@a.JobId">@(a.Start.Date == DateTime.Today ? a.Start.ToString("HH:mm") + " · " : "")@a.Title</option>
+            }
+        </select>
+        @if (Isler.Count == 0)
+        {
+            <div class="od-is-not">Bugün için iş yok.</div>
+        }
+    </div>
+
+    <div class="od-daire @(Sayac.Calisiyor ? "calisiyor" : "")" role="timer" aria-label="@($"Kalan süre {Sayac.KalanMetin}")">
+        <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <circle class="od-iz" cx="100" cy="100" r="90" />
+            <circle class="od-halka" cx="100" cy="100" r="90"
+                    stroke-dasharray="@Cevre.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                    stroke-dashoffset="@((Cevre * (1 - Sayac.KalanOran)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                    transform="rotate(-90 100 100)" />
+        </svg>
+        <div class="od-ic">
+            <div class="od-sure">@Sayac.KalanMetin</div>
+            <div class="od-durum">@DurumMetni</div>
+            @if (!string.IsNullOrWhiteSpace(Sayac.SeciliIsBasligi))
+            {
+                <div class="od-secili">@Sayac.SeciliIsBasligi</div>
+            }
+        </div>
+    </div>
+
+    <div class="od-dugmeler">
+        <button type="button" class="od-ana" @onclick="Sayac.BaslatDuraklat">
+            @(Sayac.Calisiyor ? "Duraklat" : (Sayac.KalanSaniye < Sayac.ToplamSaniye && Sayac.KalanSaniye > 0 ? "Devam et" : "Başlat"))
+        </button>
+        <button type="button" class="od-ikinci" @onclick="Sayac.Sifirla">Sıfırla</button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CalendarPage.OdakSayaci Sayac { get; set; } = default!;
+    /// <summary>Bugünün işleri ("Şu anki iş" seçimi).</summary>
+    [Parameter] public List<CalendarPage.AppointmentVm> Isler { get; set; } = new();
+
+    const double Cevre = 2 * Math.PI * 90;
+    CalendarPage.OdakSayaci? abone;
+
+    string DurumMetni => Sayac.Calisiyor
+        ? "Odaklan"
+        : Sayac.KalanSaniye == 0 ? "Süre doldu"
+        : Sayac.KalanSaniye < Sayac.ToplamSaniye ? "Duraklatıldı"
+        : "Hazır";
+
+    void IsSecildi(ChangeEventArgs e)
+    {
+        if (long.TryParse(e.Value?.ToString(), out var id))
+            Sayac.IsSec(id, Isler.FirstOrDefault(a => a.JobId == id)?.Title);
+        else
+            Sayac.IsSec(null, null);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(abone, Sayac)) return;
+        if (abone is not null) abone.Degisti -= SayacDegisti;
+        abone = Sayac;
+        abone.Degisti += SayacDegisti;
+    }
+
+    void SayacDegisti() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (abone is not null) abone.Degisti -= SayacDegisti;
+    }
+}

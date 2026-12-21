@@ -1,0 +1,100 @@
+@using WebApp.Shared.Dto.Scheduling
+@implements IDisposable
+
+@* Takvim › sağ panel: bugün, ilerleme, bugünün işleri (tik = benim atamamın durumu), görev ekle, küçük Odak kartı.
+   Stiller CalendarPage.razor.css'te (::deep). *@
+<aside class="bp-panel" aria-label="Bugün">
+    <div class="bp-ust">
+        <div class="bp-gun">@bugun.Day</div>
+        <div class="bp-ust-yazi">
+            <div class="bp-bugun">Bugün</div>
+            <div class="bp-tarih">@CalendarPage.GunAdlari[(int)bugun.DayOfWeek], @CalendarPage.AyAdlari[bugun.Month - 1]</div>
+        </div>
+    </div>
+
+    <div class="bp-ilerleme">
+        <div class="bp-cubuk" role="progressbar" aria-label="Bugünün ilerlemesi"
+             aria-valuemin="0" aria-valuemax="@Toplam" aria-valuenow="@Tamamlanan">
+            <span style="width:@(OranYuzde)%"></span>
+        </div>
+        <div class="bp-ilerleme-yazi">@Tamamlanan / @Toplam tamamlandı</div>
+    </div>
+
+    <ul class="bp-liste">
+        @if (Yukleniyor && Isler.Count == 0)
+        {
+            <li class="bp-bos">Yükleniyor…</li>
+        }
+        else if (Isler.Count == 0)
+        {
+            <li class="bp-bos">Bugün için iş yok.</li>
+        }
+        else
+        {
+            @foreach (var a in Isler)
+            {
+                var bekliyor = Bekleyenler.Contains(a.JobId);
+                <li class="bp-is @(a.Tamamlandi ? "tamam" : "")">
+                    <label class="bp-tik">
+                        <input type="checkbox" checked="@a.Tamamlandi" disabled="@(bekliyor || a.AtamaId is null)"
+                               aria-label="@($"{a.Title}: {(a.Tamamlandi ? "tamamlandı" : "tamamlanmadı")}")"
+                               @onchange="() => OnTik.InvokeAsync(a)" />
+                        <span class="bp-tik-kutu" aria-hidden="true"></span>
+                    </label>
+                    <span class="bp-saat">@SaatMetni(a)</span>
+                    <span class="bp-baslik">@a.Title</span>
+                </li>
+            }
+        }
+    </ul>
+
+    <button type="button" class="bp-ekle" @onclick="() => OnGorevEkle.InvokeAsync()">+ Görev ekle</button>
+
+    <button type="button" class="bp-odak" @onclick="() => OnOdakAc.InvokeAsync()"
+            aria-label="@($"Odak sayacı, kalan {Sayac.KalanMetin}{(Sayac.Calisiyor ? ", çalışıyor" : "")}. Odak sekmesine geç")">
+        <span class="bp-odak-dugme @(Sayac.Calisiyor ? "calisiyor" : "")" aria-hidden="true">
+            @(Sayac.Calisiyor ? "❚❚" : "▶")
+        </span>
+        <span class="bp-odak-yazi">
+            <span class="bp-odak-baslik">Odak sayacı</span>
+            <span class="bp-odak-kalan">@Sayac.KalanMetin</span>
+        </span>
+    </button>
+</aside>
+
+@code {
+    [Parameter] public List<CalendarPage.AppointmentVm> Isler { get; set; } = new();
+    [Parameter] public bool Yukleniyor { get; set; }
+    /// <summary>Durumu kaydedilmekte olan işler (JobId) — tik o sırada kapalı.</summary>
+    [Parameter] public HashSet<long> Bekleyenler { get; set; } = new();
+    [Parameter, EditorRequired] public CalendarPage.OdakSayaci Sayac { get; set; } = default!;
+    [Parameter] public EventCallback<CalendarPage.AppointmentVm> OnTik { get; set; }
+    [Parameter] public EventCallback OnGorevEkle { get; set; }
+    [Parameter] public EventCallback OnOdakAc { get; set; }
+
+    readonly DateTime bugun = DateTime.Today;
+    CalendarPage.OdakSayaci? abone;
+
+    int Toplam => Isler.Count;
+    int Tamamlanan => Isler.Count(a => a.Tamamlandi);
+    int OranYuzde => Toplam == 0 ? 0 : (int)Math.Round(100.0 * Tamamlanan / Toplam);
+
+    // Gün içinde başlayan işin saati (24 saat); önceki günden devam eden iş "—".
+    string SaatMetni(CalendarPage.AppointmentVm a)
+        => a.Start.Date == bugun ? a.Start.ToString("HH:mm") : "—";
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(abone, Sayac)) return;
+        if (abone is not null) abone.Degisti -= SayacDegisti;
+        abone = Sayac;
+        abone.Degisti += SayacDegisti;
+    }
+
+    void SayacDegisti() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (abone is not null) abone.Degisti -= SayacDegisti;
+    }
+}

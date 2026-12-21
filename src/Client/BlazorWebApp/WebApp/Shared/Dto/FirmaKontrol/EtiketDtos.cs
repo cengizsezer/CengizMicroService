@@ -61,39 +61,4 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public List<EtiketDegeriDto> Degerler { get; set; } = new();
         public List<EtiketKuraliDto> Kurallar { get; set; } = new();
     }
-
-    public class EtiketBoyutuYazDto
-    {
-        public string Ad { get; set; } = string.Empty;
-        public EtiketKapsami Kapsam { get; set; }
-        public int Sira { get; set; }
-
-        /// <summary>Virgülle ayrılmış ana hesap kodu deseni listesi; boş olamaz.</summary>
-        public string KapsamHesaplari { get; set; } = string.Empty;
-    }
-
-    public class EtiketDegeriYazDto
-    {
-        public string Ad { get; set; } = string.Empty;
-        public string? Renk { get; set; }
-        public int Sira { get; set; }
-
-        /// <summary>Etiketin karşılık geldiği firma; boş bırakılabilir.</summary>
-        public int? FirmaId { get; set; }
-    }
-
-    public class EtiketKuraliYazDto
-    {
-        public int Sira { get; set; }
-        public EtiketEslesmeTipi EslesmeTipi { get; set; }
-        public string Desen { get; set; } = string.Empty;
-        public int DegerId { get; set; }
-        public int? FirmaId { get; set; }
-    }
-
-    public class EtiketKuralSiraDto
-    {
-        public long KuralId { get; set; }
-        public int Sira { get; set; }
-    }
 }

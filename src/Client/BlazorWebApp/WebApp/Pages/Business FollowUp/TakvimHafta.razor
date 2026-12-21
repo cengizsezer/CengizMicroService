@@ -1,0 +1,138 @@
+@using WebApp.Shared.Dto.Scheduling
+
+@* Takvim › Hafta: iki sayfalık defter (sol Pzt–Per, sağ Cum–Paz). Güne tıklamak gün kartını açar.
+   Stiller CalendarPage.razor.css'te (::deep). *@
+<section class="hf" aria-label="Hafta">
+    <header class="hf-baslik">
+        <h2 class="hf-baslik-yazi">@BaslikMetni</h2>
+        <div class="hf-nav">
+            <button type="button" class="hf-nav-dugme" aria-label="Önceki hafta" @onclick="() => OnOnceki.InvokeAsync()">‹</button>
+            <button type="button" class="hf-nav-dugme hf-nav-bu" @onclick="() => OnBuHafta.InvokeAsync()">Bu hafta</button>
+            <button type="button" class="hf-nav-dugme" aria-label="Sonraki hafta" @onclick="() => OnSonraki.InvokeAsync()">›</button>
+        </div>
+    </header>
+
+    <div class="hf-defter">
+        <div class="hf-sayfa hf-sol">
+            @for (var i = 0; i < 4; i++)
+            {
+                @GunSatiri(HaftaBasi.AddDays(i))
+            }
+        </div>
+
+        <div class="hf-spiral" aria-hidden="true">
+            @for (var i = 0; i < 14; i++)
+            {
+                <span></span>
+            }
+        </div>
+
+        <div class="hf-sayfa hf-sag">
+            @for (var i = 4; i < 7; i++)
+            {
+                @GunSatiri(HaftaBasi.AddDays(i))
+            }
+
+            <div class="hf-ilerleme" role="group" aria-label="Haftalık ilerleme">
+                <div class="hf-ilerleme-ust">
+                    <span>Haftalık ilerleme</span>
+                    <strong>%@IlerlemeYuzde</strong>
+                </div>
+                <div class="hf-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@IlerlemeYuzde">
+                    <span style="width:@(IlerlemeYuzde)%"></span>
+                </div>
+                <div class="hf-ilerleme-alt">@HaftaTamamlanan / @HaftaToplam iş tamamlandı</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>Haftanın pazartesisi (00:00).</summary>
+    [Parameter] public DateTime HaftaBasi { get; set; }
+    [Parameter] public List<CalendarPage.AppointmentVm> Isler { get; set; } = new();
+    [Parameter] public IReadOnlyDictionary<DateTime, CalendarPage.GunNotuVm> Notlar { get; set; }
+        = new Dictionary<DateTime, CalendarPage.GunNotuVm>();
+    [Parameter] public EventCallback OnOnceki { get; set; }
+    [Parameter] public EventCallback OnBuHafta { get; set; }
+    [Parameter] public EventCallback OnSonraki { get; set; }
+    [Parameter] public EventCallback<DateTime> OnGunAc { get; set; }
+
+    static readonly DateTime Bugun = DateTime.Today;
+
+    string BaslikMetni
+    {
+        get
+        {
+            var bas = HaftaBasi;
+            var son = HaftaBasi.AddDays(6);
+            string Ay(DateTime d) => CalendarPage.AyAdlari[d.Month - 1];
+            if (bas.Year != son.Year) return $"{bas.Day} {Ay(bas)} {bas.Year} – {son.Day} {Ay(son)} {son.Year}";
+            if (bas.Month != son.Month) return $"{bas.Day} {Ay(bas)} – {son.Day} {Ay(son)} {son.Year}";
+            return $"{bas.Day} – {son.Day} {Ay(son)} {son.Year}";
+        }
+    }
+
+    // Haftaya değen işler (aynı iş birden çok güne yayılsa da bir kez sayılır).
+    List<CalendarPage.AppointmentVm> HaftaIsleri
+        => Isler.Where(a => Enumerable.Range(0, 7).Any(i => CalendarPage.GunIcinde(a, HaftaBasi.AddDays(i))))
+                .GroupBy(a => a.JobId).Select(g => g.First()).ToList();
+
+    int HaftaToplam => HaftaIsleri.Count;
+    int HaftaTamamlanan => HaftaIsleri.Count(a => a.Tamamlandi);
+    int IlerlemeYuzde => HaftaToplam == 0 ? 0 : (int)Math.Round(100.0 * HaftaTamamlanan / HaftaToplam);
+
+    // Satırdaki bir öğe: gün notu ya da iş. Saate göre sıralanır (saatsizler başta).
+    sealed record Oge(TimeOnly? Saat, string Yazi, bool Tamam, bool Not, string? Renk);
+
+    List<Oge> GunOgeleri(DateTime gun)
+    {
+        var liste = new List<Oge>();
+        if (Notlar.TryGetValue(gun.Date, out var not))
+            liste.Add(new Oge(not.Saat, not.Metin, false, true, not.Renk));
+
+        foreach (var a in Isler.Where(a => CalendarPage.GunIcinde(a, gun)))
+        {
+            // Önceki günden devam eden işin bu güne ait saati yok.
+            TimeOnly? saat = a.Start.Date == gun.Date ? TimeOnly.FromDateTime(a.Start) : null;
+            liste.Add(new Oge(saat, a.Title, a.Tamamlandi, false, null));
+        }
+
+        return liste.OrderBy(o => o.Saat.HasValue).ThenBy(o => o.Saat).ToList();
+    }
+
+    RenderFragment GunSatiri(DateTime gun)
+    {
+        var ogeler = GunOgeleri(gun);
+        var bugunMu = gun.Date == Bugun;
+        var isSayisi = ogeler.Count(o => !o.Not);
+        var etiket = $"{CalendarPage.GunEtiketi(gun)}, {(isSayisi == 0 ? "iş yok" : $"{isSayisi} iş")}"
+                     + (ogeler.Any(o => o.Not) ? ", not var" : "") + ". Gün kartını aç";
+
+        return @<button type="button" class="hf-gun @(bugunMu ? "bugun" : "")" data-gun="@gun.ToString("yyyy-MM-dd")"
+                        aria-label="@etiket" @onclick="() => OnGunAc.InvokeAsync(gun)">
+            <span class="hf-gun-sol">
+                <span class="hf-gun-ad">@CalendarPage.GunAdlari[(int)gun.DayOfWeek]</span>
+                <span class="hf-gun-no">@gun.Day</span>
+            </span>
+            <span class="hf-gun-icerik">
+                @if (ogeler.Count == 0)
+                {
+                    <span class="hf-bos">—</span>
+                }
+                @foreach (var o in ogeler)
+                {
+                    <span class="hf-oge @(o.Tamam ? "tamam" : "") @(o.Not ? "not" : "")"
+                          style="@(o.Renk is null ? null : $"--not-renk:{o.Renk};")">
+                        <span class="hf-saat">@(o.Saat?.ToString("HH:mm") ?? "")</span>
+                        <span class="hf-yazi">@o.Yazi</span>
+                        @if (o.Not)
+                        {
+                            <span class="hf-etiket">Not</span>
+                        }
+                    </span>
+                }
+            </span>
+        </button>;
+    }
+}

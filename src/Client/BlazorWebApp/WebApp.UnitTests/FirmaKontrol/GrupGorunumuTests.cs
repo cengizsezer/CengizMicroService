@@ -123,88 +123,10 @@ namespace WebApp.UnitTests.FirmaKontrol
             Assert.Equal(YasalNetSatislar, y.Yonetsel);
         }
 
-        // ── Grup matrisi ──
+        // ── İlgili firmalar ──
 
         [Fact]
-        public void Matris_kurumsal_satiri_madde_8_rakamlarini_verir()
-        {
-            var boyut = Boyut();
-            var kendi = KendiDefteri(boyut);
-            var aday = GrupGorunumu.DefterOlustur(AdayFirma, "PKF Aday", Yuklenmedi, boyut.KapsamHesaplari, boyut.Kurallar);
-
-            var m = GrupGorunumu.MatrisOlustur(new[] { kendi, aday }, boyut.Degerler);
-
-            var s = m.Satirlar[0];
-            Assert.Equal(12_194_054.99m, s.Hucreler[KurumsalStrateji]);
-            Assert.Equal(9_264_692.00m, s.Hucreler[PkfAday]);
-            Assert.Equal(562_065.70m, s.Atanmamis);
-            Assert.Equal(22_020_812.69m, s.SatirToplami);
-
-            // Yüklenmemiş satır hücre üretmez, toplamlara girmez.
-            Assert.False(m.Satirlar[1].Defter.Yuklu);
-            Assert.Empty(m.Satirlar[1].Hucreler);
-
-            // Çift sayım kontrolü: satır toplamları = sütun toplamları.
-            Assert.Equal(22_020_812.69m, m.SatirToplamlariToplami);
-            Assert.Equal(22_020_812.69m, m.SutunToplamlariToplami);
-            Assert.False(m.CiftSayimVar);
-        }
-
-        [Fact]
-        public void Matris_iki_yuklu_defterde_satir_ve_sutun_toplamlari_esittir()
-        {
-            var boyut = Boyut();
-            var kendi = KendiDefteri(boyut);
-            var aday = GrupGorunumu.DefterOlustur(AdayFirma, "PKF Aday", Yuklu(new List<HesapDugumu>
-            {
-                Gelir("600", 2_000m),
-                Gelir("600 1", 1_800m),          // 200 doğrudan ana hesaba yazılmış → Atanmamış
-                Gelir("600 1 20", 500m),
-                Gelir("600 1 21", 1_300m),
-                Gelir("610", -100m, "Satıştan İadeler (-)"),
-            }), boyut.KapsamHesaplari, boyut.Kurallar);
-
-            var m = GrupGorunumu.MatrisOlustur(new[] { kendi, aday }, boyut.Degerler);
-
-            Assert.Equal(12_194_054.99m + 500m, m.SutunToplamlari[KurumsalStrateji]);
-            Assert.Equal(9_264_692.00m + 1_300m, m.SutunToplamlari[PkfAday]);
-            Assert.Equal(562_065.70m + 200m - 100m, m.AtanmamisToplami);
-
-            Assert.Equal(m.SatirToplamlariToplami, m.SutunToplamlariToplami);
-            Assert.False(m.CiftSayimVar);
-        }
-
-        /// <summary>
-        /// Bir tutar iki etikete birden yazılırsa (bir hesap iki kurala uymuş gibi) hücre
-        /// toplamı ana hesap bakiyesini aşar; satır ≠ sütun olur ve kontrol bunu yakalar.
-        /// </summary>
-        [Fact]
-        public void Cift_sayim_varsa_kontrol_yakalar()
-        {
-            var boyut = Boyut();
-            var kendi = KendiDefteri(boyut);
-
-            var bozuk = new GrupGorunumu.MatrisSatiri
-            {
-                Defter = kendi,
-                Hucreler = new Dictionary<int, decimal>
-                {
-                    [KurumsalStrateji] = 12_194_054.99m,
-                    // 600 1 21 hem Aday'a hem Kurumsal'a sayılmış gibi:
-                    [PkfAday] = 9_264_692.00m + 9_264_692.00m,
-                },
-                Atanmamis = 562_065.70m,
-                SatirToplami = 22_020_812.69m
-            };
-
-            var m = GrupGorunumu.MatrisTopla(new List<GrupGorunumu.MatrisSatiri> { bozuk }, boyut.Degerler);
-
-            Assert.True(m.CiftSayimVar);
-            Assert.NotEqual(m.SatirToplamlariToplami, m.SutunToplamlariToplami);
-        }
-
-        [Fact]
-        public void Matris_satirlari_bakilan_firma_ve_firmasi_dolu_degerlerle_sinirlidir()
+        public void Ilgili_firmalar_bakilan_firma_ve_firmasi_dolu_degerlerle_sinirlidir()
         {
             var degerler = new List<EtiketDegeriDto>
             {

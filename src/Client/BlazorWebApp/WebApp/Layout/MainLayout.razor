@@ -24,9 +24,12 @@
                          Gap="1rem"
                          Style="width:100%">
                 
-                <RadzenButton class="mobil-menu-dugme" Icon="menu" Size="ButtonSize.Small" title="Menü"
-                              aria-label="Menüyü aç" aria-expanded="@(mobilAcik ? "true" : "false")"
-                              Click="@(() => mobilAcik = true)" />
+                @if (!seciliAlan.YanMenuYok)
+                {
+                    <RadzenButton class="mobil-menu-dugme" Icon="menu" Size="ButtonSize.Small" title="Menü"
+                                  aria-label="Menüyü aç" aria-expanded="@(mobilAcik ? "true" : "false")"
+                                  Click="@(() => mobilAcik = true)" />
+                }
 
                   <div class="brand-wedge">
                  <div class="brand-inner">
@@ -90,11 +93,15 @@
         </RadzenHeader>
 
         @* Yalnız telefonda, menü açıkken: sayfayı örter, dokununca menü kapanır. *@
-        @if (mobilAcik)
+        @if (mobilAcik && !seciliAlan.YanMenuYok)
         {
             <div class="mobil-menu-ortu" @onclick="@(() => mobilAcik = false)"></div>
         }
 
+        @* Sol menüsü olmayan alanda (Takvim) menü hiç çizilmez; Radzen ızgarasının menü sütunu (auto) sıfıra
+           iner ve gövde tüm genişliği alır. *@
+        @if (!seciliAlan.YanMenuYok)
+        {
         <RadzenSidebar class="app-sidebar" Responsive="false" Style="width: max-content">
             <!-- daralınca icon-only; genişken ikon+metin -->
             <div class="toggle-btn-top side-toolbar">
@@ -138,6 +145,7 @@
                               Click="@ToggleSidebar" />
             </div>
         </RadzenSidebar>
+        }
 
         <RadzenBody>
             <div class="rz-p-4 app-kagit">

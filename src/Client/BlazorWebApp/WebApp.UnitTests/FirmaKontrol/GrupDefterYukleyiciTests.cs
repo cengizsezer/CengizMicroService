@@ -115,11 +115,6 @@ namespace WebApp.UnitTests.FirmaKontrol
             var aday = defterler.Single(d => d.FirmaId == AdayFirma);
             Assert.Equal(HesapAgaciDurumu.Ulasilamadi, aday.Durum);
             Assert.Contains("yanıt gelmedi", aday.Not);
-
-            // Matris takılan satıra rağmen tutarlı çizilir.
-            var m = GrupGorunumu.MatrisOlustur(defterler, Boyut().Degerler);
-            Assert.False(m.CiftSayimVar);
-            Assert.Equal(22_020_812.69m, m.SatirToplamlariToplami);
         }
 
         [Fact]

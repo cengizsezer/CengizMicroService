@@ -208,21 +208,6 @@ namespace CatalogService.UnitTests.Anasayfa
         }
 
         [Fact]
-        public async Task Etiket_kurali_ekleme_ve_silme_olay_yaziyor()
-        {
-            using var db = Context();
-            var servis = new EtiketService(db, Yazici(db));
-
-            var boyut = await servis.BoyutEkleAsync(Dgr, new EtiketBoyutuYazDto { Ad = "Hat", Kapsam = EtiketKapsami.BuFirma, KapsamHesaplari = "6*" });
-            var deger = await servis.DegerEkleAsync(boyut.Id, new EtiketDegeriYazDto { Ad = "A" });
-            var kural = await servis.KuralEkleAsync(boyut.Id, new EtiketKuraliYazDto { Desen = "600*", DegerId = deger.Id });
-            await servis.KuralSilAsync(kural.Id);
-
-            Assert.Equal(new[] { FirmaOlayTipi.EtiketKuraliEklendi, FirmaOlayTipi.EtiketKuraliSilindi },
-                         db.FirmaOlayKayitlari.OrderBy(o => o.Id).Select(o => o.OlayTipi));
-        }
-
-        [Fact]
         public async Task Sicil_kaydi_mukellefiyet_ve_sicil_olaylarini_ayri_yaziyor()
         {
             using var db = Context();

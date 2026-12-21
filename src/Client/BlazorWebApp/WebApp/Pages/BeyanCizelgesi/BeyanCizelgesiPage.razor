@@ -1,0 +1,456 @@
+@page "/beyannameler/cizelge"
+
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.BeyanCizelgesi
+
+@attribute [Authorize]
+
+@inject IBeyanCizelgesiApiClient Api
+@inject NotificationService Bildirim
+@inject IJSRuntime JS
+
+@*
+    Beyanname → Beyan Çizelgesi. Satırlar aktif firmalar, sütunlar beyannameler; her ayın durumları ayrı.
+    Beyan Takip / Yapılacaklar / Kapanış Kontrolü'nden AYRI modül. Kurallar ve bütün sayılar sunucuda
+    (BeyanCizelgesiKurucu): istemci yalnız tıklanan hücreyi hemen değiştirir, sayaçlar kayıt bitince yeniden çekilir.
+*@
+
+<PageTitle>Beyan Çizelgesi</PageTitle>
+
+<BcStiller />
+
+<div class="bc-kok mat-sayfa">
+    <header class="bc-ust">
+        <div class="bc-baslik">
+            <button type="button" class="bc-ok" aria-label="Önceki ay" @onclick="() => AyKaydir(-1)">‹</button>
+            <h1>@DonemAdi dönemi</h1>
+            <button type="button" class="bc-ok" aria-label="Sonraki ay" @onclick="() => AyKaydir(1)">›</button>
+        </div>
+    </header>
+
+    <section class="bc-kagit">
+        @if (cizelge is null)
+        {
+            @if (hata is not null)
+            {
+                <div class="bc-bilgi bc-hata" role="alert">
+                    @hata
+                    <button type="button" class="bc-dugme" @onclick="() => Yukle(sessiz: false)">Tekrar dene</button>
+                </div>
+            }
+            else
+            {
+                <div class="bc-bilgi" role="status">Yükleniyor…</div>
+            }
+        }
+        else
+        {
+            var o = cizelge.Ozet;
+            <div class="bc-arac">
+                <ul class="bc-sayaclar" aria-label="Durum sayıları">
+                    <li class="bc-sayac s-verildi"><span class="bc-isaret" aria-hidden="true">✓</span><b>@o.Verildi</b> Verildi</li>
+                    <li class="bc-sayac s-taslak"><span class="bc-isaret" aria-hidden="true">O</span><b>@o.Taslak</b> Taslak</li>
+                    <li class="bc-sayac s-problem"><span class="bc-isaret" aria-hidden="true">✕</span><b>@o.Problem</b> Problem</li>
+                    <li class="bc-sayac s-yok"><span class="bc-isaret" aria-hidden="true">—</span><b>@o.BuDonemYok</b> Bu dönem yok</li>
+                    <li class="bc-sayac s-bekliyor"><span class="bc-isaret" aria-hidden="true"></span><b>@o.Bekliyor</b> Bekliyor</li>
+                </ul>
+
+                <div class="bc-genel" title="Verildi / (açık beyannameler − bu dönem yok)">
+                    <div class="bc-genel-yazi"><b>%@o.Yuzde</b> <span>@o.Verildi / @o.Payda verildi</span></div>
+                    <div class="bc-cubuk" role="progressbar" aria-label="Genel ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@o.Yuzde">
+                        <span style="width:@(o.Yuzde)%"></span>
+                    </div>
+                </div>
+
+                <div class="bc-bosluk"></div>
+
+                <div class="bc-filtre" role="group" aria-label="Filtre">
+                    @foreach (var (f, ad) in Filtreler)
+                    {
+                        <button type="button" class="bc-filtre-dugme" aria-pressed="@(filtre == f ? "true" : "false")"
+                                @onclick="() => filtre = f">@ad</button>
+                    }
+                </div>
+
+                <button type="button" class="bc-dugme" disabled="@excelIndiriliyor" @onclick="ExcelIndir"
+                        title="@($"{DonemAdi} dönemini .xlsx olarak indir")">@(excelIndiriliyor ? "Hazırlanıyor…" : "Excel'e aktar")</button>
+            </div>
+
+            <div class="bc-tablo-kap">
+                <table class="bc-tablo">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="bc-firma-bas">Firma unvanı</th>
+                            <th scope="col" class="bc-hap-bas">Muhtasar</th>
+                            <th scope="col" class="bc-hap-bas">E-Defter durumu</th>
+                            @foreach (var k in cizelge.Kolonlar)
+                            {
+                                <th scope="col" class="bc-kolon-bas">
+                                    <span class="bc-kolon-ad">@k.Ad</span>
+                                    @if (k.Sayac.Payda > 0)
+                                    {
+                                        <span class="bc-kolon-sayi" title="Verildi / payda">@k.Sayac.Verildi/@k.Sayac.Payda</span>
+                                        <span class="bc-ince-cubuk" aria-hidden="true"><span style="width:@(k.Sayac.Yuzde)%"></span></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bc-kolon-sayi bc-soluk">—</span>
+                                        <span class="bc-ince-cubuk" aria-hidden="true"></span>
+                                    }
+                                </th>
+                            }
+                            <th scope="col" class="bc-not-bas">Not</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var satirlar = GorunenSatirlar().ToList(); }
+                        @if (satirlar.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="@(cizelge.Kolonlar.Count + 4)" class="bc-bos">
+                                    @(cizelge.Satirlar.Count == 0 ? "Aktif firma yok." : "Bu filtrede firma yok.")
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var s in satirlar)
+                        {
+                            <tr @key="s.FirmaId" class="@(s.ProblemVar ? "bc-problemli" : null)">
+                                <th scope="row" class="bc-firma">
+                                    @* Var/yok firma detayındaki "Verdiği beyannameler" kartından değişir; bağlantı oraya, aynı sekmede. *@
+                                    <a class="bc-unvan" href="@FirmaAdresi(s.FirmaId)" title="@($"{s.Unvan} — firma bilgilerini aç")">@s.Unvan</a>
+                                </th>
+                                <td class="bc-hap-hucre">
+                                    @if (string.IsNullOrEmpty(s.Muhtasar))
+                                    {
+                                        <span class="bc-hap bc-hap-soluk" title="Firma kaydında muhtasar dönemi seçilmemiş (aylık sayılır)">Seçilmemiş</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bc-hap @(s.Muhtasar == "Aylık" ? "bc-hap-aylik" : "bc-hap-ucaylik")">@s.Muhtasar</span>
+                                    }
+                                </td>
+                                <td class="bc-hap-hucre">
+                                    @switch (s.EDefter)
+                                    {
+                                        case true:
+                                            <span class="bc-hap bc-hap-evet">Var</span>
+                                            break;
+                                        case false:
+                                            <span class="bc-hap bc-hap-hayir">Yok</span>
+                                            break;
+                                        default:
+                                            <span class="bc-hap bc-hap-soluk" title="Firma bilgilerinde e-defter girilmemiş">Girilmemiş</span>
+                                            break;
+                                    }
+                                </td>
+                                @foreach (var k in cizelge.Kolonlar)
+                                {
+                                    var h = s.Hucreler.FirstOrDefault(x => x.Kod == k.Kod);
+                                    <td class="bc-durum-hucre">
+                                        @if (h is null || !h.Var)
+                                        {
+                                            <span class="bc-firmada-yok" title="@FirmadaYokIpucu">
+                                                <span class="bc-gizli">@s.Unvan, @k.Ad: bu firmada yok</span>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="bc-durum @DurumSinifi(h)"
+                                                    aria-label="@($"{s.Unvan}, {k.Ad}, {DurumAdi(h)}")"
+                                                    title="@DurumIpucu(h)"
+                                                    @onclick="() => HucreTikla(s, h, k)">@DurumIsareti(h.Durum)</button>
+                                        }
+                                    </td>
+                                }
+                                <td class="bc-not-hucre">
+                                    @if (duzenlenenNot == s.FirmaId)
+                                    {
+                                        <input @ref="notKutusu" class="bc-not-kutu" maxlength="1000"
+                                               aria-label="@($"{s.Unvan} notu")"
+                                               @bind="notTaslak" @bind:event="oninput"
+                                               @onkeydown="e => NotTus(e, s)"
+                                               @onblur="() => NotKaydet(s)" />
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="bc-not @(string.IsNullOrEmpty(s.Not) ? "bc-not-bos" : null)"
+                                                aria-label="@($"{s.Unvan} notu: {(string.IsNullOrEmpty(s.Not) ? "boş" : s.Not)}. Düzenlemek için tıklayın")"
+                                                title="@s.Not"
+                                                @onclick="() => NotAc(s)">@(string.IsNullOrEmpty(s.Not) ? "+ not" : s.Not)</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (yukleniyor)
+            {
+                <div class="bc-alt-bilgi" role="status">Yenileniyor…</div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly CultureInfo Tr = new("tr-TR");
+
+    private enum Filtre { Tumu, Eksikler, Problemli }
+
+    private static readonly (Filtre, string)[] Filtreler =
+    {
+        (Filtre.Tumu, "Tümü"), (Filtre.Eksikler, "Eksikler"), (Filtre.Problemli, "Problemli")
+    };
+
+    private int yil, ay;
+    private CizelgeDto? cizelge;
+    private string? hata;
+    private bool yukleniyor;
+    private int yuklemeSirasi;
+    private Filtre filtre = Filtre.Tumu;
+
+    /// <summary>
+    /// Kaydı süren hücreler. Hızlı ardışık tıklamalar birleşir: hücre ekranda hemen değişir, istekler hücre başına
+    /// SIRAYLA gider ve en son seçilen duruma kadar sürer. Hata olursa hücre son onaylanan duruma döner.
+    /// </summary>
+    private sealed class HucreKaydi
+    {
+        public BeyanDurumu Onaylanan;
+        public bool OnaylananOtomatik;
+        public BeyanDurumu Hedef;
+    }
+
+    private readonly Dictionary<(int Yil, int Ay, int FirmaId, string Kod), HucreKaydi> kaydedilen = new();
+
+    private bool excelIndiriliyor;
+
+    private bool KayitSuruyor => kaydedilen.Count > 0;
+
+    private const string FirmadaYokIpucu = "Bu firmada yok — Firmalarım'dan değiştirebilirsiniz.";
+
+    /// <summary>Firma detay sayfası; ?odak= ile "Verdiği beyannameler" kartına kaydırılır.</summary>
+    private static string FirmaAdresi(int firmaId) => $"/yonetim/firmalar/{firmaId}/bilgiler?odak=beyannameler";
+
+    private int? duzenlenenNot;
+    private string? notTaslak;
+    private ElementReference notKutusu;
+    private bool notOdaklanacak;
+
+    private string DonemAdi => Tr.TextInfo.ToTitleCase(new DateTime(yil, ay, 1).ToString("MMMM yyyy", Tr));
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Varsayılan: bir önceki ay (Aralık'ta Kasım).
+        var onceki = DateTime.Today.AddMonths(-1);
+        (yil, ay) = (onceki.Year, onceki.Month);
+        await Yukle(sessiz: false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!notOdaklanacak) return;
+        notOdaklanacak = false;
+        try { await notKutusu.FocusAsync(); } catch { /* kutu çizilmediyse sessiz geç */ }
+    }
+
+    private async Task AyKaydir(int fark)
+    {
+        var d = new DateTime(yil, ay, 1).AddMonths(fark);
+        (yil, ay) = (d.Year, d.Month);
+        cizelge = null;
+        duzenlenenNot = null;
+        await Yukle(sessiz: false);
+    }
+
+    /// <param name="sessiz">true: tablo yerinde kalır (kayıt sonrası sayaç yenileme).</param>
+    private async Task Yukle(bool sessiz)
+    {
+        var sira = ++yuklemeSirasi;
+        var (y, a) = (yil, ay);
+        hata = null;
+        yukleniyor = true;
+        if (!sessiz) StateHasChanged();
+
+        var (sonuc, h) = await Api.CizelgeAsync(y, a);
+        if (sira != yuklemeSirasi) return;          // bu arada başka ay istendi
+        yukleniyor = false;
+
+        if (sonuc is null)
+        {
+            if (sessiz && cizelge is not null)
+                Bildirim.Notify(NotificationSeverity.Warning, "Sayaçlar yenilenemedi", h, 5000);
+            else
+                hata = h ?? "Çizelge yüklenemedi.";
+            return;
+        }
+
+        // Bu arada başka bir hücre tıklandıysa onun anlık görüntüsünü ezme; o kayıt bitince yeniden çekilir.
+        if (sessiz && KayitSuruyor) return;
+        cizelge = sonuc;
+    }
+
+    private IEnumerable<SatirDto> GorunenSatirlar() => filtre switch
+    {
+        Filtre.Eksikler => cizelge!.Satirlar.Where(s => s.EksikVar),
+        Filtre.Problemli => cizelge!.Satirlar.Where(s => s.ProblemVar),
+        _ => cizelge!.Satirlar
+    };
+
+    // ── Durum hücresi ──────────────────────────────────────────────────────
+
+    /// <summary>Tıklama döngüsü (sunucudaki BeyanCizelgesiKurucu.Sonraki ile aynı sıra).</summary>
+    private static BeyanDurumu Sonraki(BeyanDurumu d) => d switch
+    {
+        BeyanDurumu.Bekliyor => BeyanDurumu.Taslak,
+        BeyanDurumu.Taslak => BeyanDurumu.Verildi,
+        BeyanDurumu.Verildi => BeyanDurumu.Problem,
+        BeyanDurumu.Problem => BeyanDurumu.BuDonemYok,
+        _ => BeyanDurumu.Bekliyor
+    };
+
+    private async Task HucreTikla(SatirDto satir, HucreDto hucre, KolonDto kolon)
+    {
+        var (y, a) = (yil, ay);
+        var anahtar = (y, a, satir.FirmaId, hucre.Kod);
+
+        var yeniKayit = !kaydedilen.TryGetValue(anahtar, out var kayit);
+        if (yeniKayit)
+        {
+            kayit = new HucreKaydi { Onaylanan = hucre.Durum, OnaylananOtomatik = hucre.Otomatik };
+            kaydedilen[anahtar] = kayit;
+        }
+
+        hucre.Durum = Sonraki(hucre.Durum);
+        hucre.Otomatik = false;
+        kayit!.Hedef = hucre.Durum;
+        if (!yeniKayit) return;   // bu hücrenin kaydı zaten sürüyor; döngü yeni hedefi de gönderecek
+
+        try
+        {
+            while (kayit.Hedef != kayit.Onaylanan)
+            {
+                var gonderilen = kayit.Hedef;
+                var (sonuc, h) = await Api.DurumKaydetAsync(new DurumKaydetDto
+                {
+                    FirmaId = satir.FirmaId, Yil = y, Ay = a, BeyanKodu = hucre.Kod, Durum = gonderilen
+                });
+
+                if (sonuc is null)
+                {
+                    hucre.Durum = kayit.Onaylanan;
+                    hucre.Otomatik = kayit.OnaylananOtomatik;
+                    Bildirim.Notify(NotificationSeverity.Error, "Durum kaydedilemedi",
+                                    $"{satir.Unvan} · {kolon.Ad}: {h}", 6000);
+                    break;
+                }
+
+                kayit.Onaylanan = gonderilen;
+                kayit.OnaylananOtomatik = sonuc.Hucre.Otomatik;
+                if (kayit.Hedef == gonderilen) hucre.Otomatik = sonuc.Hucre.Otomatik;
+            }
+        }
+        finally
+        {
+            kaydedilen.Remove(anahtar);
+        }
+
+        // Sayaçlar, sütun ilerlemesi ve filtre bayrakları sunucuda hesaplanır: son kayıt bitince yeniden çek.
+        if (!KayitSuruyor && (y, a) == (yil, ay)) await Yukle(sessiz: true);
+        StateHasChanged();
+    }
+
+    private static string DurumIsareti(BeyanDurumu d) => d switch
+    {
+        BeyanDurumu.Taslak => "O",
+        BeyanDurumu.Verildi => "✓",
+        BeyanDurumu.Problem => "✕",
+        BeyanDurumu.BuDonemYok => "—",
+        _ => ""
+    };
+
+    private static string DurumSinifi(HucreDto h) => h.Durum switch
+    {
+        BeyanDurumu.Taslak => "d-taslak",
+        BeyanDurumu.Verildi => "d-verildi",
+        BeyanDurumu.Problem => "d-problem",
+        BeyanDurumu.BuDonemYok => h.Otomatik ? "d-yok d-otomatik" : "d-yok",
+        _ => "d-bekliyor"
+    };
+
+    private static string DurumAdi(HucreDto h) => h.Durum switch
+    {
+        BeyanDurumu.Taslak => "taslak",
+        BeyanDurumu.Verildi => "verildi",
+        BeyanDurumu.Problem => "problem",
+        BeyanDurumu.BuDonemYok => h.Otomatik ? "bu dönem yok (3 aylık muhtasar, otomatik)" : "bu dönem yok",
+        _ => "bekliyor"
+    };
+
+    private static string DurumIpucu(HucreDto h)
+        => (h.Durum == BeyanDurumu.BuDonemYok && h.Otomatik
+               ? "Muhtasar 3 aylık: bu ay beyan yok (otomatik). "
+               : "")
+           + "Tıklayınca: boş → Taslak → Verildi → Problem → Bu dönem yok";
+
+    // ── Excel ──────────────────────────────────────────────────────────────
+
+    private async Task ExcelIndir()
+    {
+        if (excelIndiriliyor) return;
+        excelIndiriliyor = true;
+        try
+        {
+            var (ad, icerik, h) = await Api.ExcelAsync(yil, ay);
+            if (icerik is null)
+                Bildirim.Notify(NotificationSeverity.Error, "Excel'e aktarılamadı", h, 6000);
+            else
+                await JS.InvokeVoidAsync("downloadFileFromBytes", ad, icerik);
+        }
+        finally
+        {
+            excelIndiriliyor = false;
+        }
+    }
+
+    // ── Not ────────────────────────────────────────────────────────────────
+
+    private void NotAc(SatirDto s)
+    {
+        duzenlenenNot = s.FirmaId;
+        notTaslak = s.Not;
+        notOdaklanacak = true;
+    }
+
+    private async Task NotTus(KeyboardEventArgs e, SatirDto s)
+    {
+        if (e.Key == "Enter") await NotKaydet(s);
+        else if (e.Key == "Escape") duzenlenenNot = null;   // vazgeç: kaydetmeden kapat
+    }
+
+    /// <summary>Enter ya da odak kaybı. Değişmediyse istek gitmez; hata olursa eski not geri gelir.</summary>
+    private async Task NotKaydet(SatirDto s)
+    {
+        if (duzenlenenNot != s.FirmaId) return;   // Enter'dan sonra gelen blur ikinci kez kaydetmesin
+        duzenlenenNot = null;
+
+        var yeni = string.IsNullOrWhiteSpace(notTaslak) ? null : notTaslak.Trim();
+        var eski = s.Not;
+        if (yeni == (string.IsNullOrEmpty(eski) ? null : eski)) return;
+
+        var (y, a) = (yil, ay);
+        s.Not = yeni;
+        var (sonuc, h) = await Api.NotKaydetAsync(new NotKaydetDto { FirmaId = s.FirmaId, Yil = y, Ay = a, Metin = yeni });
+        if (sonuc is null)
+        {
+            s.Not = eski;
+            Bildirim.Notify(NotificationSeverity.Error, "Not kaydedilemedi", $"{s.Unvan}: {h}", 6000);
+        }
+        else
+        {
+            s.Not = sonuc.Metin;
+        }
+    }
+}

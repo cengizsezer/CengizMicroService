@@ -278,6 +278,14 @@ namespace CatalogService.Api.Infrastructure.Context
         public DbSet<Features.Kur.Domain.KurBulteni> KurBultenleri => Set<Features.Kur.Domain.KurBulteni>();
         public DbSet<Features.Kur.Domain.KurSatiri> KurSatirlari => Set<Features.Kur.Domain.KurSatiri>();
 
+        // Takvim › gün notları (kişisel: TenantNo + KullaniciId + Tarih).
+        public DbSet<Features.GunNotu.Domain.GunNotuKaydi> GunNotlari => Set<Features.GunNotu.Domain.GunNotuKaydi>();
+
+        // Beyanname › Beyan Çizelgesi (global, FirmaId kapsamlı; kayıtlar yalnız varsayılandan sapma).
+        public DbSet<Features.BeyanCizelgesi.Domain.BeyanDurumKaydi> BeyanDurumlari => Set<Features.BeyanCizelgesi.Domain.BeyanDurumKaydi>();
+        public DbSet<Features.BeyanCizelgesi.Domain.BeyanFirmaAyari> BeyanFirmaAyarlari => Set<Features.BeyanCizelgesi.Domain.BeyanFirmaAyari>();
+        public DbSet<Features.BeyanCizelgesi.Domain.BeyanFirmaNotu> BeyanFirmaNotlari => Set<Features.BeyanCizelgesi.Domain.BeyanFirmaNotu>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -355,6 +363,9 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new KontrolKalemiEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaKontrolKalemiEntityTypeConfiguration());
             builder.ApplyConfiguration(new AylikKapanisKontrolEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BeyanDurumKaydiEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BeyanFirmaAyariEntityTypeConfiguration());
+            builder.ApplyConfiguration(new BeyanFirmaNotuEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaKontrolVergiEntityTypeConfiguration());
             builder.ApplyConfiguration(new VergiKalemiEntityTypeConfiguration());
             builder.ApplyConfiguration(new VergiHesaplamaEntityTypeConfiguration());
@@ -413,6 +424,9 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new KurBulteniEntityTypeConfiguration());
             builder.ApplyConfiguration(new KurSatiriEntityTypeConfiguration());
 
+            // Takvim › gün notları
+            builder.ApplyConfiguration(new GunNotuEntityTypeConfiguration());
+
 
             SetBuilderPKFConfiguration(builder);
 
@@ -431,6 +445,8 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.Entity<Features.Muhasebe.Domain.HesapPlani>().HasQueryFilter(x => x.TenantNo == _tenant.CurrentTenantNo);
             builder.Entity<Features.Muhasebe.Domain.MasrafMerkezi>().HasQueryFilter(x => x.TenantNo == _tenant.CurrentTenantNo);
             builder.Entity<Features.Muhasebe.Domain.Fis>().HasQueryFilter(x => x.TenantNo == _tenant.CurrentTenantNo);
+            // Gün notları: servis ayrıca KullaniciId + TenantNo ile açıkça süzer; bu filtre ikinci kat.
+            builder.Entity<Features.GunNotu.Domain.GunNotuKaydi>().HasQueryFilter(x => x.TenantNo == _tenant.CurrentTenantNo);
 
             // Banka Ekstresi modülünün KAPSAMI TENANT DEĞİL FİRMADIR ve global query filter
             // kurulmaz — sorgular kapsamı görünür biçimde yazar (bkz. IBankaFirmaKapsami,

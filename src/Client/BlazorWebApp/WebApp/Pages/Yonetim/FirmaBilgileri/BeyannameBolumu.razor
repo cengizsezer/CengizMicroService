@@ -1,0 +1,207 @@
+@using Radzen
+@using Radzen.Blazor
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.BeyanCizelgesi
+
+@inject IBeyanCizelgesiApiClient Api
+@inject NotificationService Notif
+
+@*
+    "Verdiği beyannameler". Onay kutuları Beyan Çizelgesi'nin firma ayarlarıdır (çizelgedeki Ayarlar modu ile aynı
+    kayıt): işaretsiz beyanname çizelgede taralı görünür, sayılmaz. Sunucu yalnız varsayılandan sapmayı saklar.
+    Muhtasar dönemi Firma kaydının kendisi; Anasayfa'daki sınıflandırma penceresi de aynı alanı düzenler.
+    E-Defter, elle değiştirilmedikçe sicil kartındaki (kaydedilmiş) e-Defter seçimini izler.
+*@
+
+@* id: Beyan Çizelgesi'ndeki firma bağlantısı ?odak=beyannameler ile buraya kaydırır. *@
+<RadzenCard id="fb-odak-beyannameler" Variant="Variant.Outlined">
+    <RadzenStack Gap="1rem">
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
+                     JustifyContent="JustifyContent.SpaceBetween">
+            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">
+                <RadzenIcon Icon="fact_check" class="rz-mr-1" />Verdiği beyannameler
+            </RadzenText>
+            <RadzenButton Text="Kaydet" Icon="save" Size="ButtonSize.Small"
+                          Disabled="@(model is null || kaydediyor)" Click="@Kaydet" />
+        </RadzenStack>
+
+        @if (model is null)
+        {
+            @if (hata is null)
+            {
+                <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+            }
+        }
+        else
+        {
+            <div class="vb-satir">
+                <div class="vb-kutular" role="group" aria-label="Verdiği beyannameler">
+                    @foreach (var b in Sirali(model.Beyannameler))
+                    {
+                        var id = $"vb-{FirmaId}-{b.Kod}";
+                        <div class="vb-kutu">
+                            <RadzenCheckBox TValue="bool" Value="@b.Var" ValueChanged="@(v => Degisti(b, v))" Name="@id" />
+                            <RadzenLabel Text="@b.Ad" Component="@id" class="rz-ms-1" />
+                            @if (b.Kod == EDefterKodu)
+                            {
+                                <span class="vb-ipucu" title="@EDefterIpucu(b)">@(EDefterEtiketi(b))</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <RadzenFormField Text="Muhtasar dönemi" Style="min-width:200px">
+                    <RadzenDropDown TValue="MuhtasarDonemi?" @bind-Value="muhtasar" Data="@MuhtasarSecenekleri"
+                                    TextProperty="Ad" ValueProperty="Deger"
+                                    Placeholder="Seçilmemiş (aylık sayılır)" Style="width:100%" />
+                </RadzenFormField>
+            </div>
+
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-color-secondary rz-m-0">
+                İşaretsiz beyannameler Beyan Çizelgesi'nde taralı görünür ve sayılmaz; geçmiş durum kayıtları silinmez.
+            </RadzenText>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(hata))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" AllowClose="false">@hata</RadzenAlert>
+        }
+    </RadzenStack>
+</RadzenCard>
+
+<style>
+    .vb-satir { display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; }
+    .vb-kutular { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+    .vb-kutu { display:inline-flex; align-items:center; white-space:nowrap; }
+    .vb-ipucu { margin-left:6px; font-size:11.5px; color:var(--dm-soluk, #5C665F); }
+</style>
+
+@code {
+    private const string EDefterKodu = "EDEFTER";
+
+    /// <summary>Kartta gösterim sırası (kullanıcının istediği sıra; çizelgenin sütun sırasından farklı).</summary>
+    private static readonly string[] Sira = { "KDV1", "KDV2", "1003A", "1003B", "DAMGA", "GEKAP", EDefterKodu };
+
+    private sealed record MuhtasarSecenegi(MuhtasarDonemi? Deger, string Ad);
+
+    private static readonly MuhtasarSecenegi[] MuhtasarSecenekleri =
+    {
+        new(MuhtasarDonemi.Aylik, "Aylık"),
+        new(MuhtasarDonemi.UcAylik, "3 Aylık")
+    };
+
+    [Parameter, EditorRequired] public int FirmaId { get; set; }
+
+    /// <summary>Sicil kartında kaydedilen son e-Defter (Surum 0 = bu sayfada henüz sicil kaydı yapılmadı).</summary>
+    [Parameter] public (bool? Deger, int Surum) SicilEDefter { get; set; }
+
+    private FirmaBeyanAyarlariDto? model;
+    private MuhtasarDonemi? muhtasar;
+    private bool kaydediyor;
+    private string? hata;
+    private int yuklenenFirma;
+    private int islenenSicilSurumu;
+
+    /// <summary>Kullanıcının bu kayıttan önce dokunduğu kutular (E-Defter'in sicili izleyip izlemeyeceği için).</summary>
+    private readonly HashSet<string> dokunulan = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (yuklenenFirma != FirmaId)
+        {
+            yuklenenFirma = FirmaId;
+            islenenSicilSurumu = SicilEDefter.Surum;
+            await Yukle();
+            return;
+        }
+
+        if (SicilEDefter.Surum != islenenSicilSurumu)
+        {
+            islenenSicilSurumu = SicilEDefter.Surum;
+            SicilDegisti(SicilEDefter.Deger);
+        }
+    }
+
+    private async Task Yukle()
+    {
+        model = null;
+        hata = null;
+        dokunulan.Clear();
+        var (sonuc, h) = await Api.FirmaAyarlariAsync(FirmaId);
+        if (sonuc is null)
+        {
+            hata = h ?? "Beyanname bilgileri okunamadı.";
+            return;
+        }
+        Uygula(sonuc);
+    }
+
+    private void Uygula(FirmaBeyanAyarlariDto d)
+    {
+        model = d;
+        muhtasar = d.MuhtasarDonemi == MuhtasarDonemi.Belirsiz ? null : d.MuhtasarDonemi;
+    }
+
+    /// <summary>Sicil kaydedildi: E-Defter'in varsayılanı değişir; elle ayarlı değilse ve dokunulmadıysa kutu da izler.</summary>
+    private void SicilDegisti(bool? eDefter)
+    {
+        if (model is null) return;
+        model.SicilEDefter = eDefter;
+        var e = model.Beyannameler.FirstOrDefault(b => b.Kod == EDefterKodu);
+        if (e is null) return;
+        e.VarsayilanVar = eDefter != false;
+        if (!e.Elle && !dokunulan.Contains(EDefterKodu)) e.Var = e.VarsayilanVar;
+    }
+
+    private void Degisti(FirmaBeyanAyariDto b, bool v)
+    {
+        b.Var = v;
+        dokunulan.Add(b.Kod);
+    }
+
+    private static IEnumerable<FirmaBeyanAyariDto> Sirali(IEnumerable<FirmaBeyanAyariDto> liste)
+        => liste.OrderBy(b => Array.IndexOf(Sira, b.Kod) is var i && i >= 0 ? i : int.MaxValue);
+
+    private string EDefterEtiketi(FirmaBeyanAyariDto b)
+        => b.Var == b.VarsayilanVar ? "(sicilden)" : "(elle)";
+
+    private string EDefterIpucu(FirmaBeyanAyariDto b)
+    {
+        var sicil = model?.SicilEDefter switch { true => "Var", false => "Yok", _ => "girilmemiş" };
+        return b.Var == b.VarsayilanVar
+            ? $"Sicil kartındaki e-Defter seçimini izliyor (sicil: {sicil})."
+            : $"Elle ayarlandı; sicil kartındaki e-Defter ({sicil}) dikkate alınmıyor. Sicille aynı yapınca yeniden izler.";
+    }
+
+    private async Task Kaydet()
+    {
+        if (model is null) return;
+        kaydediyor = true;
+        hata = null;
+
+        try
+        {
+            var (sonuc, mesaj) = await Api.FirmaAyarlariKaydetAsync(FirmaId, new FirmaBeyanAyarlariKaydetDto
+            {
+                MuhtasarDonemi = muhtasar ?? MuhtasarDonemi.Belirsiz,
+                Beyannameler = model.Beyannameler.Select(b => new AyarKaydetDto { FirmaId = FirmaId, BeyanKodu = b.Kod, Var = b.Var }).ToList()
+            });
+
+            if (sonuc is null)
+            {
+                // Sunucunun kural mesajı olduğu gibi gösterilir (Sicil kartıyla aynı davranış).
+                hata = mesaj ?? "Kaydedilemedi.";
+                return;
+            }
+
+            Uygula(sonuc);
+            dokunulan.Clear();
+            Notif.Notify(NotificationSeverity.Success, "Beyanname bilgileri kaydedildi");
+        }
+        finally
+        {
+            kaydediyor = false;
+        }
+    }
+}

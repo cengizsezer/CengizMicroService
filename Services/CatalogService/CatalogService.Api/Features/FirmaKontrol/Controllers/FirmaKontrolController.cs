@@ -2,7 +2,6 @@ using CatalogService.Api.Features.FirmaKontrol.BordroMutabakat;
 using CatalogService.Api.Features.FirmaKontrol.Dtos;
 using CatalogService.Api.Features.FirmaKontrol.Services;
 using Microsoft.AspNetCore.Mvc;
-using System.Runtime.CompilerServices;
 
 namespace CatalogService.Api.Features.FirmaKontrol.Controllers
 {
@@ -599,7 +598,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
             }
         }
 
-        // ── Etiket tanımları (boyut / değer / kural) ────────────────────────
+        // ── Etiket tanımları: yalnız okuma (Gelir Tablosu yönetsel görünümü) ─
         // Hangi hesaba hangi etiketin düştüğü BURADA hesaplanmaz ve saklanmaz;
         // kural motoru istemcide, çalışma zamanında çalışır.
 
@@ -616,92 +615,6 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
                 EtiketHatasiYaz(nameof(GetEtiketBoyutlar), firmaId, ex);
                 return StatusCode(StatusCodes.Status500InternalServerError,
                     new { mesaj = $"Etiket tanımları okunamadı: {ex.GetType().Name} — {ex.Message}" });
-            }
-        }
-
-        [HttpPost("{firmaId:int}/etiket/boyutlar")]
-        [ProducesResponseType(typeof(EtiketBoyutuDto), StatusCodes.Status200OK)]
-        public async Task<ActionResult<EtiketBoyutuDto>> EtiketBoyutEkle(
-            int firmaId, [FromBody] EtiketBoyutuYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.BoyutEkleAsync(firmaId, dto, ct));
-
-        [HttpPut("{firmaId:int}/etiket/boyutlar/{boyutId:int}")]
-        public async Task<IActionResult> EtiketBoyutGuncelle(
-            int firmaId, int boyutId, [FromBody] EtiketBoyutuYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.BoyutGuncelleAsync(firmaId, boyutId, dto, ct));
-
-        [HttpDelete("{firmaId:int}/etiket/boyutlar/{boyutId:int}")]
-        public async Task<IActionResult> EtiketBoyutSil(int firmaId, int boyutId, CancellationToken ct)
-            => await Calistir(() => _etiket.BoyutSilAsync(boyutId, ct));
-
-        [HttpPost("{firmaId:int}/etiket/boyutlar/{boyutId:int}/degerler")]
-        [ProducesResponseType(typeof(EtiketDegeriDto), StatusCodes.Status200OK)]
-        public async Task<ActionResult<EtiketDegeriDto>> EtiketDegerEkle(
-            int firmaId, int boyutId, [FromBody] EtiketDegeriYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.DegerEkleAsync(boyutId, dto, ct));
-
-        [HttpPut("{firmaId:int}/etiket/degerler/{degerId:int}")]
-        public async Task<IActionResult> EtiketDegerGuncelle(
-            int firmaId, int degerId, [FromBody] EtiketDegeriYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.DegerGuncelleAsync(degerId, dto, ct));
-
-        [HttpDelete("{firmaId:int}/etiket/degerler/{degerId:int}")]
-        public async Task<IActionResult> EtiketDegerSil(int firmaId, int degerId, CancellationToken ct)
-            => await Calistir(() => _etiket.DegerSilAsync(degerId, ct));
-
-        [HttpPost("{firmaId:int}/etiket/boyutlar/{boyutId:int}/kurallar")]
-        [ProducesResponseType(typeof(EtiketKuraliDto), StatusCodes.Status200OK)]
-        public async Task<ActionResult<EtiketKuraliDto>> EtiketKuralEkle(
-            int firmaId, int boyutId, [FromBody] EtiketKuraliYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.KuralEkleAsync(boyutId, dto, ct));
-
-        [HttpPut("{firmaId:int}/etiket/kurallar/{kuralId:long}")]
-        public async Task<IActionResult> EtiketKuralGuncelle(
-            int firmaId, long kuralId, [FromBody] EtiketKuraliYazDto dto, CancellationToken ct)
-            => await Calistir(() => _etiket.KuralGuncelleAsync(kuralId, dto, ct));
-
-        [HttpDelete("{firmaId:int}/etiket/kurallar/{kuralId:long}")]
-        public async Task<IActionResult> EtiketKuralSil(int firmaId, long kuralId, CancellationToken ct)
-            => await Calistir(() => _etiket.KuralSilAsync(kuralId, ct));
-
-        [HttpPut("{firmaId:int}/etiket/boyutlar/{boyutId:int}/kural-sira")]
-        public async Task<IActionResult> EtiketKuralSira(
-            int firmaId, int boyutId, [FromBody] List<EtiketKuralSiraDto> siralar, CancellationToken ct)
-            => await Calistir(() => _etiket.KuralSiraGuncelleAsync(boyutId, siralar, ct));
-
-        // Etiket uçlarının ortak hata çevirisi. Beklenmeyen hatalar YUTULMAZ: tipi ve
-        // mesajı hem ILogger'a hem konsola yazılır, istemciye okunur bir mesaj döner.
-        // (Daha önce bu uçlar sessizce 500 dönüyordu ve sebebi hiçbir yerde görünmüyordu.)
-        private async Task<IActionResult> Calistir(Func<Task> is_, [CallerMemberName] string uc = "")
-        {
-            try
-            {
-                await is_();
-                return NoContent();
-            }
-            catch (KeyNotFoundException ex) { return NotFound(new { mesaj = ex.Message }); }
-            catch (ArgumentException ex) { return BadRequest(new { mesaj = ex.Message }); }
-            catch (Exception ex)
-            {
-                EtiketHatasiYaz(uc, null, ex);
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new { mesaj = $"{ex.GetType().Name} — {ex.Message}" });
-            }
-        }
-
-        private async Task<ActionResult<T>> Calistir<T>(Func<Task<T>> is_, [CallerMemberName] string uc = "")
-        {
-            try
-            {
-                return Ok(await is_());
-            }
-            catch (KeyNotFoundException ex) { return NotFound(new { mesaj = ex.Message }); }
-            catch (ArgumentException ex) { return BadRequest(new { mesaj = ex.Message }); }
-            catch (Exception ex)
-            {
-                EtiketHatasiYaz(uc, null, ex);
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new { mesaj = $"{ex.GetType().Name} — {ex.Message}" });
             }
         }
 

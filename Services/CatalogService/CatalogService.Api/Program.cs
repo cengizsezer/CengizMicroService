@@ -5,17 +5,12 @@ using CatalogService.Api.Features.Ajanlar.Services;
 using CatalogService.Api.Features.Banka.Services;
 using CatalogService.Api.Features.Declarations.Services;
 using CatalogService.Api.Features.Expenses.Mapping;
-using CatalogService.Api.Features.Finans.Services;
 using CatalogService.Api.Features.Firmalar.Services;
 using CatalogService.Api.Features.Jobs.Service;
-using CatalogService.Api.Features.KdvBeyanname.Services;
-using CatalogService.Api.Features.KdvBeyanname.Services.BdpXml;
-using CatalogService.Api.Features.KdvBeyanname.Services.Parsing;
 using CatalogService.Api.Features.Mukellefler.Services;
 using CatalogService.Api.Features.Payroll.Persistence.Seeds;
 using CatalogService.Api.Features.Payroll.Services;
 using CatalogService.Api.Features.Payroll.Services.Interfaces;
-using CatalogService.Api.Features.TaxPayments.Service;
 using CatalogService.Api.Infrastructure;
 using CatalogService.Api.Infrastructure.Accessor;
 using CatalogService.Api.Infrastructure.Auth;
@@ -62,7 +57,6 @@ Log.Logger = new LoggerConfiguration()
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog();
 builder.Configuration.AddConfiguration(configuration);
-builder.Services.AddScoped<TaxPaymentService>(); // domain servisin
 
 if (env == "Docker")
 {
@@ -168,6 +162,9 @@ builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.IKi
 // Firma Panosu → Kapanış Kontrolü: kalemler, atamalar, aylık durum. Hesaplar KapanisMatrisKurucu'da (saf).
 builder.Services.AddScoped<CatalogService.Api.Features.KapanisKontrol.Services.IKapanisKontrolService,
                            CatalogService.Api.Features.KapanisKontrol.Services.KapanisKontrolService>();
+// Beyanname → Beyan Çizelgesi: aylık beyan durumları, firma ayarları, notlar. Kurallar BeyanCizelgesiKurucu'da (saf).
+builder.Services.AddScoped<CatalogService.Api.Features.BeyanCizelgesi.Services.IBeyanCizelgesiService,
+                           CatalogService.Api.Features.BeyanCizelgesi.Services.BeyanCizelgesiService>();
 
 // Firma Panosu Aşama 2: iş kategorileri (Yönetim → İş Kategorileri). Çözüm IsKategoriCozucu'da.
 builder.Services.AddScoped<CatalogService.Api.Features.Yapilacaklar.Services.IIsKategoriService,
@@ -193,6 +190,10 @@ builder.Services.AddSingleton<CatalogService.Api.Features.Parolalar.Services.IPa
 builder.Services.AddScoped<CatalogService.Api.Features.Parolalar.Services.IParolaService,
                            CatalogService.Api.Features.Parolalar.Services.ParolaService>();
 
+// Takvim › gün notları (kişisel; tenant + kullanıcı bağlamdan).
+builder.Services.AddScoped<CatalogService.Api.Features.GunNotu.Services.IGunNotuService,
+                           CatalogService.Api.Features.GunNotu.Services.GunNotuService>();
+
 // Anasayfa künye yazmaları (sınıflandırma, sorumlu, notlar).
 builder.Services.AddScoped<CatalogService.Api.Features.Anasayfa.Services.IFirmaKunyeService,
                            CatalogService.Api.Features.Anasayfa.Services.FirmaKunyeService>();
@@ -201,19 +202,8 @@ builder.Services.AddScoped<CatalogService.Api.Features.Anasayfa.Services.IFirmaK
 builder.Services.AddScoped<CatalogService.Api.Features.Sistemler.Services.ISistemService,
                            CatalogService.Api.Features.Sistemler.Services.SistemService>();
 builder.Services.AddScoped<IFirmaService, FirmaService>();
-builder.Services.AddScoped<IKdvBeyannameQueryService, KdvBeyannameQueryService>();
-builder.Services.AddScoped<IDuzenleyenService, DuzenleyenService>();
-builder.Services.AddScoped<IKdvUploadService, KdvUploadService>();
-builder.Services.AddScoped<IKarsilastirmaService, KarsilastirmaService>();
-builder.Services.AddScoped<IKdvSonucService, KdvSonucService>();
-builder.Services.AddSingleton<IBdpXmlMapper, BdpXmlMapper>();
-builder.Services.AddSingleton<IBdpXmlBuilder, BdpXmlBuilder>();
-builder.Services.AddSingleton<IKdvMizanExcelParser, KdvMizanExcelParser>();
-builder.Services.AddSingleton<IKdvYevmiyeExcelParser, KdvYevmiyeExcelParser>();
-builder.Services.AddHttpClient("incoming-invoice-worker");
 builder.Services.AddScoped<IMukellefService, MukellefService>();
 builder.Services.AddScoped<IMukellefImportService, MukellefImportService>();
-builder.Services.AddScoped<IFinansService, FinansService>();
 builder.Services.AddScoped<IHesapService, HesapService>();
 builder.Services.AddScoped<IBankaTakipService, BankaTakipService>();
 builder.Services.AddScoped<IHesapNotService, HesapNotService>();

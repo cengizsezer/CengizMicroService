@@ -152,6 +152,9 @@
 @code {
     [Parameter, EditorRequired] public int FirmaId { get; set; }
 
+    /// <summary>Kayıt başarılı olunca kaydedilen e-Defter değeri ("Verdiği beyannameler" kartının E-Defter varsayılanı).</summary>
+    [Parameter] public EventCallback<bool?> EDefterKaydedildi { get; set; }
+
     private sealed record UcHalSecenegi(bool? Deger, string Ad);
 
     /// <summary>Bilinmiyor / var / yok — boş bırakılmış alan "yok" anlamına gelmiyor.</summary>
@@ -192,6 +195,7 @@
 
             model = sonuc;
             Notif.Notify(NotificationSeverity.Success, "Sicil bilgileri kaydedildi");
+            await EDefterKaydedildi.InvokeAsync(sonuc.EDefter);
         }
         finally
         {

@@ -12,9 +12,9 @@
 @*
     Hesaplamalar — alt sekmeli hesaplama araçları.
 
-    İskelet sekmeleri BİLMEZ: şeridi de içeriği de HesaplamaSekmesi.Hepsi listesinden
-    üretir. Yeni sekme eklemek yeni bir Razor bileşeni + listeye bir satır demek; bu
-    dosyaya dokunmak gerekmez (bkz. KARARLAR §79).
+    İskelet hesaplamaları BİLMEZ: içeriği HesaplamaSekmesi.Hepsi listesinden üretir. Sayfa içi
+    sekme şeridi yok; gezinme yan menüden (Bordro → Personel / SGK, FGK ve Örtülü Sermaye →
+    Hesaplamalar). Yeni hesaplama = Razor bileşeni + listeye bir satır + MenuAlanlari'na bir satır.
 
     Sayfa normal kimlik doğrulamasından geçer ([Authorize]) ve uygulamanın standart
     MainLayout'unu kullanır. Bordro hesaplayıcısının aynı bileşeni ayrıca girişsiz
@@ -29,23 +29,13 @@
 
 <PageTitle>@(Aktif?.Baslik ?? "Hesaplamalar")</PageTitle>
 
-<div class="klasor-sekmeler">
-    @foreach (var sekme in HesaplamaSekmesi.Hepsi)
-    {
-        <a class="klasor-sekme @(sekme == Aktif ? "aktif" : "")" href="@sekme.Yol">
-            <RadzenIcon Icon="@sekme.Ikon" Style="font-size:16px" />
-            @sekme.Baslik
-        </a>
-    }
-</div>
-
 @if (Aktif is not null)
 {
     <DynamicComponent Type="@Aktif.Bilesen" />
 }
 else if (Slug is not null)
 {
-    <div class="hs-bos">"@Slug" diye bir hesaplama sekmesi yok. Yukarıdan bir sekme seçin.</div>
+    <div class="hs-bos">"@Slug" diye bir hesaplama yok. Soldaki menüden bir hesaplama seçin.</div>
 }
 
 @code {

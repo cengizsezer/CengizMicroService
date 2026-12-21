@@ -30,6 +30,12 @@ namespace WebApp.Layout
         public string? IlkGorunenYol(Func<string, bool> izinVar, Func<string, bool> rolVar)
             => Sayfalar.FirstOrDefault(s => s.Gorunur(izinVar, rolVar))?.Yol;
 
+        /// <summary>
+        /// Alanın sol menüsü hiç yok: alan seçiliyken menü (ve telefondaki ☰) çizilmez, sayfa tüm genişliği kullanır.
+        /// Tek sayfalı ama kendi içinde sekmeleri olan, geniş ekran isteyen sayfalar için (Takvim).
+        /// </summary>
+        public bool YanMenuYok { get; init; }
+
         /// <summary>Kullanıcının göreceği tek sayfa varsa sol menü kendiliğinden daralır: seçilecek bir şey yok.</summary>
         public bool TekSayfali(Func<string, bool> izinVar, Func<string, bool> rolVar)
             => Sayfalar.Count(s => s.Gorunur(izinVar, rolVar)) == 1;
@@ -52,6 +58,12 @@ namespace WebApp.Layout
                 new("Anasayfa", "dashboard", "/anasayfa")
             }),
 
+            // Takvim kendi iç sekmeleriyle (Takvim | Hafta | Pano | Odak) tam genişlik kullanır; sol menüsü yok.
+            new MenuAlani("Takvim", new MenuSatiri[]
+            {
+                new("Takvim", "event", "/calendarpage", Izin: "Calendarpage.View")
+            }) { YanMenuYok = true },
+
             new MenuAlani("Firma Panosu", new MenuSatiri[]
             {
                 new("İş Takip", "grid_on", "/is-takip-panosu"),
@@ -59,7 +71,6 @@ namespace WebApp.Layout
                 new("Kapanış Kontrolü", "fact_check", "/kapanis-kontrol"),
                 new("Portföy", "query_stats", "/firma-portfoyu"),
                 new("Dönem Klasörleri", "folder_open", "/donem-klasorleri"),
-                new("Takvim", "event", "/calendarpage", Izin: "Calendarpage.View"),
                 new("Görevlerim", "assignment_ind", "/AssignedTaskPage", Izin: "Calendarpage.View")
             }),
 
@@ -71,10 +82,7 @@ namespace WebApp.Layout
                     new("Özet", "grid_on", "/beyannameler/ozet"),
                     new("Tanımlar", "tune", "/beyannameler/tanimlar")
                 }),
-                new("KDV Beyannamesi", "request_quote", "/kdv-beyanname"),
-                new("Finansman Gider Kısıtlaması", "percent", "/hesaplamalar/finansman-gider-kisitlamasi"),
-                new("Örtülü Sermaye", "account_balance", "/hesaplamalar/ortulu-sermaye"),
-                new("Mükellef Vergi Ödemeleri", "payments", "/taxpayments", Izin: "TaxPayment.View"),
+                new("Beyan Çizelgesi", "table_view", "/beyannameler/cizelge"),
                 new("Beyanname Arşivi", "inventory_2", "/declarationpage", Rol: Admin)
             }, "/beyannameler"),
 
@@ -98,11 +106,16 @@ namespace WebApp.Layout
                     new("Tanımlar", "settings", "/banka-otomasyon/tanimlar")
                 }),
                 new("Banka Takibi", "fact_check", "/finans/banka-takibi"),
-                new("Banka Tanımları", "account_balance", "/finans/banka-tanimlari"),
-                new("Firma Gruplama", "category", "/finans/firma-gruplama"),
-                new("Gelen Faturalar", "move_to_inbox", "/fatura/gelen-faturalar"),
-                new("Onay Bekleyen Faturalar", "receipt", "/faturakontrol", Izin: "FaturaKontrol.View")
+                new("Banka Tanımları", "account_balance", "/finans/banka-tanimlari")
             }, "/banka-otomasyon"),
+
+            // Hesaplayıcılar. Bordro Hesaplaması adresi /hesaplamalar/ ile başlasa da Personel / SGK'da kalır
+            // (Bul en uzun eşleşen satır adresine bakar, önek paylaşımı alanı karıştırmaz).
+            new MenuAlani("Hesaplamalar", new MenuSatiri[]
+            {
+                new("Finansman Gider Kısıtlaması", "percent", "/hesaplamalar/finansman-gider-kisitlamasi"),
+                new("Örtülü Sermaye", "account_balance", "/hesaplamalar/ortulu-sermaye")
+            }),
 
             new MenuAlani("Bilgi", new MenuSatiri[]
             {
@@ -116,7 +129,6 @@ namespace WebApp.Layout
                 {
                     new("Firmalarım", "business", "/yonetim/firmalar"),
                     new("Mükellefler", "groups", "/yonetim/mukellefler"),
-                    new("Düzenleyen Bilgileri", "badge", "/yonetim/duzenleyen"),
                     new("Personel Mailleri", "mail", "/yonetim/personel-mailleri"),
                     new("Vergi Takvimi", "event_note", "/yonetim/vergi-takvimi"),
                     new("Sistemler", "apps", "/yonetim/sistemler"),

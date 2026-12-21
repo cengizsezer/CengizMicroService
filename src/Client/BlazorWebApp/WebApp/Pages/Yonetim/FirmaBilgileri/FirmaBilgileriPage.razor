@@ -53,7 +53,8 @@
     }
     else
     {
-        <SicilBolumu FirmaId="@FirmaId" />
+        <SicilBolumu FirmaId="@FirmaId" EDefterKaydedildi="@(d => sicilEDefter = (d, sicilEDefter.Surum + 1))" />
+        <BeyannameBolumu FirmaId="@FirmaId" SicilEDefter="@sicilEDefter" />
         <OrtaklikBolumu FirmaId="@FirmaId" />
         <ImzaYetkilileriBolumu FirmaId="@FirmaId" />
         <FirmaBelgeleriBolumu FirmaId="@FirmaId" />
@@ -71,6 +72,9 @@
 
     private FirmaDto? firma;
     private bool bulunamadi;
+
+    /// <summary>Sicil kartında kaydedilen son e-Defter; Surum yalnız değişikliği haber vermek için (0 = henüz kayıt yok).</summary>
+    private (bool? Deger, int Surum) sicilEDefter;
 
     protected override async Task OnParametersSetAsync()
     {

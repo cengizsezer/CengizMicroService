@@ -10,13 +10,12 @@ public class MenuAlanlariTests
     [InlineData("/anasayfa?firmaId=3&kart=isler", "Anasayfa", "Anasayfa")]
     [InlineData("/donem-klasorleri", "Firma Panosu", "Dönem Klasörleri")]
     [InlineData("/kapanis-kontrol?sekme=firma&yil=2026&ay=11", "Firma Panosu", "Kapanış Kontrolü")]
-    [InlineData("/calendarpage", "Firma Panosu", "Takvim")]
+    [InlineData("/calendarpage", "Takvim", "Takvim")]
     [InlineData("/assignedtaskpage", "Firma Panosu", "Görevlerim")]
     [InlineData("/beyannameler", "Beyanname", null)]
     [InlineData("/beyannameler/ozet", "Beyanname", "Özet")]
-    [InlineData("/kdv-beyanname/7", "Beyanname", "KDV Beyannamesi")]
-    [InlineData("/hesaplamalar/ortulu-sermaye", "Beyanname", "Örtülü Sermaye")]
-    [InlineData("/taxpayments", "Beyanname", "Mükellef Vergi Ödemeleri")]
+    [InlineData("/hesaplamalar/ortulu-sermaye", "Hesaplamalar", "Örtülü Sermaye")]
+    [InlineData("/hesaplamalar/finansman-gider-kisitlamasi", "Hesaplamalar", "Finansman Gider Kısıtlaması")]
     [InlineData("/hesaplamalar", "Personel / SGK", null)]
     [InlineData("/hesaplamalar/bordro", "Personel / SGK", "Bordro Hesaplaması")]
     [InlineData("/firmakontrol?sekme=bordro", "Personel / SGK", "Bordro Mutabakatı")]
@@ -25,7 +24,7 @@ public class MenuAlanlariTests
     [InlineData("/firmakontrol/5?sekme=vergi&katalog=1", "Raporlar", "Firma Kontrol")]
     [InlineData("/firma-kontrol/vergi-kalemleri?firmaId=5", "Raporlar", "Firma Kontrol")]
     [InlineData("/banka-otomasyon/onay/12", "Finans", "Aktar")]
-    [InlineData("/faturakontrol", "Finans", "Onay Bekleyen Faturalar")]
+    [InlineData("/finans/banka-tanimlari", "Finans", "Banka Tanımları")]
     [InlineData("/ticaret-sicil/duzenle/4", "Bilgi", "Ticaret Sicil İşlemleri")]
     [InlineData("/yonetim/firmalar/1/bilgiler?odak=vkn", "Ayarlar", "Firmalarım")]
     [InlineData("/personel", "Ayarlar", "Personel (eski)")]
@@ -42,7 +41,19 @@ public class MenuAlanlariTests
     [InlineData("/ocrtest")]
     [InlineData("/hesap-plani")]
     [InlineData("/firmakontrolx")]
+    [InlineData("/kdv-beyanname/7")]   // KDV Beyannamesi kaldırıldı
+    [InlineData("/taxpayments")]       // Mükellef Vergi Ödemeleri kaldırıldı
+    [InlineData("/faturakontrol")]     // Onay Bekleyen Faturalar kaldırıldı (Sovos)
+    [InlineData("/fatura/gelen-faturalar")]
+    [InlineData("/yonetim/duzenleyen")]
+    [InlineData("/finans/firma-gruplama")]  // Firma Gruplama kaldırıldı
     public void Menude_olmayan_adres_alan_secmez(string adres) => Assert.Null(MenuAlanlari.Bul(adres));
+
+    [Fact]
+    public void Ust_bant_sirasi_Hesaplamalar_Finans_ile_Bilgi_arasinda()
+        => Assert.Equal(
+            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Personel / SGK", "Raporlar", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
+            MenuAlanlari.Hepsi.Select(a => a.Ad));
 
     [Fact]
     public void Her_satirin_gercek_bir_sayfasi_var_ve_kendi_alanini_secer()
@@ -65,9 +76,11 @@ public class MenuAlanlariTests
     public void Yetkisiz_kullanicida_gizli_satirlar()
     {
         var gizli = MenuAlanlari.Hepsi.SelectMany(a => a.Sayfalar).Where(s => !s.Gorunur(_ => false, _ => false)).Select(s => s.Ad);
-        Assert.Equal(new[] { "Takvim", "Görevlerim", "Takip", "Mükellef Vergi Ödemeleri", "Beyanname Arşivi",
-            "Onay Bekleyen Faturalar", "Ajanlar", "Admin", "Şirket Evrakları", "Personel (eski)" }, gizli);
-        Assert.All(MenuAlanlari.Hepsi, a => Assert.NotNull(a.IlkGorunenYol(_ => false, _ => false)));
+        Assert.Equal(new[] { "Takvim", "Görevlerim", "Takip", "Beyanname Arşivi",
+            "Ajanlar", "Admin", "Şirket Evrakları", "Personel (eski)" }, gizli);
+        // Takvim alanının tek sayfası izinli: izinsiz kullanıcıda sekme hiç görünmez. Öteki alanlar görünür kalır.
+        Assert.Null(MenuAlanlari.Hepsi.Single(a => a.Ad == "Takvim").IlkGorunenYol(_ => false, _ => false));
+        Assert.All(MenuAlanlari.Hepsi.Where(a => a.Ad != "Takvim"), a => Assert.NotNull(a.IlkGorunenYol(_ => false, _ => false)));
     }
 
     [Fact]
@@ -80,8 +93,8 @@ public class MenuAlanlariTests
     }
 
     [Fact]
-    public void Tek_sayfali_alanlar_Anasayfa_ve_Raporlar()
-        => Assert.Equal(new[] { "Anasayfa", "Raporlar" }, MenuAlanlari.Hepsi.Where(a => a.TekSayfali(_ => true, _ => true)).Select(a => a.Ad));
+    public void Tek_sayfali_alanlar_Anasayfa_Takvim_ve_Raporlar()
+        => Assert.Equal(new[] { "Anasayfa", "Takvim", "Raporlar" }, MenuAlanlari.Hepsi.Where(a => a.TekSayfali(_ => true, _ => true)).Select(a => a.Ad));
 
     [Fact]
     public void Butun_sayfalari_gizli_alan_ve_grup_gizlenir()

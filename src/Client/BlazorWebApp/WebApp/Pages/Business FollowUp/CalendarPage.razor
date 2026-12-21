@@ -1,36 +1,288 @@
 ﻿@page "/calendarpage"
+@using WebApp.Application.Services
 @using WebApp.Application.Services.Interfaces
 @using WebApp.Shared.Dto.Scheduling
 @inject DialogService DialogService
 @inject IJobsApi JobsApi
+@inject IGunNotuApiClient GunNotuApi
 @inject IFileApiService FileApi
 @inject NotificationService Notif
 @inject AuthenticationStateProvider Auth
 @using System.Security.Claims;
 @inject IPermissionService PermissionService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
-<RadzenScheduler @ref="scheduler"
-                 TItem="AppointmentVm"
-                 Data="@appointments"
-                 StartProperty="Start" EndProperty="End" TextProperty="Text"
-                 SelectedIndex="0"
-                 SlotRender="@OnSlotRender"
-                 SlotSelect="@OnSlotSelect"
-                 AppointmentSelect="@OnAppointmentSelect"
-                 AppointmentRender="@OnAppointmentRender"
-                 LoadData="@OnLoadData"
-                 MonthSelect="@OnMonthSelect"
-                 TodayText="Bugün"
-                 style="height: 768px;">
-    <RadzenMonthView Text="Ay" />
-    <RadzenYearView Text="Yıl" StartMonth="@startMonth" />
-</RadzenScheduler>
+@* Sayfa kökü: sekmeler + seçili ekran + gün kartı katmanı. tearSheet.js buna kayıtlıdır (klavye, Tab tuzağı, odak iadesi). *@
+<div class="takvim-sayfa" @ref="takvimSayfaRef">
+    <div class="tk-sekmeler" role="tablist" aria-label="Takvim görünümleri">
+        @foreach (var s in Sekmeler)
+        {
+            var secili = s.Kod == sekme;
+            <button type="button" role="tab" class="tk-sekme @(secili ? "secili" : "")"
+                    aria-selected="@(secili ? "true" : "false")" @onclick="() => SekmeSec(s.Kod)">@s.Ad</button>
+        }
+    </div>
+
+    @switch (sekme)
+    {
+        case Sekme.Takvim:
+            <div class="tk-yerlesim" role="tabpanel" aria-label="Takvim">
+                @* tk-kagit-alan: yırtılan klonun konumlandığı kutu (position:relative; yırtılırken overflow:hidden). *@
+                <div class="tk-kagit-alan">
+                    <div class="takvim-kagit">
+                        <div class="tk-spiral" aria-hidden="true">
+                            @for (var i = 0; i < SpiralHalkaSayisi; i++)
+                            {
+                                <span></span>
+                            }
+                        </div>
+                        <header class="tk-bant">
+                            <div class="tk-bant-yazi">
+                                <div class="tk-yil">@takvimTarihi.Year</div>
+                                <h2 class="tk-ay">@AyAdlari[takvimTarihi.Month - 1]</h2>
+                            </div>
+                            <div class="tk-nav">
+                                <button type="button" class="tk-nav-dugme" aria-label="Önceki ay" @onclick="AyGeri">‹</button>
+                                <button type="button" class="tk-nav-dugme tk-nav-bugun" @onclick="AyBugun">Bugün</button>
+                                <button type="button" class="tk-nav-dugme" aria-label="Sonraki ay" @onclick="AyIleri">›</button>
+                            </div>
+                            <svg class="tk-manzara" viewBox="0 0 320 150" preserveAspectRatio="xMaxYMax meet"
+                                 aria-hidden="true" focusable="false">
+                                <circle cx="214" cy="64" r="30" fill="#C8553D" />
+                                <path d="M0 150 L66 92 L112 120 L176 66 L244 116 L320 80 L320 150 Z" fill="#3E7258" />
+                                <path d="M0 150 L48 122 L100 140 L166 106 L226 140 L282 116 L320 130 L320 150 Z" fill="#1F4232" />
+                            </svg>
+                        </header>
+
+                        <RadzenScheduler @ref="scheduler"
+                                         TItem="AppointmentVm"
+                                         Data="@appointments"
+                                         StartProperty="Start" EndProperty="End" TextProperty="Text"
+                                         SelectedIndex="0"
+                                         Date="@takvimTarihi"
+                                         ShowHeader="false"
+                                         SlotRender="@OnSlotRender"
+                                         SlotSelect="@OnSlotSelect"
+                                         AppointmentSelect="@OnAppointmentSelect"
+                                         AppointmentRender="@OnAppointmentRender"
+                                         LoadData="@OnLoadData"
+                                         TodayText="Bugün"
+                                         style="height: 640px;">
+                            <RadzenMonthView Text="Ay" />
+                        </RadzenScheduler>
+                    </div>
+                </div>
+
+                <TakvimBugunPaneli Isler="@bugunIsleri"
+                                   Yukleniyor="@bugunYukleniyor"
+                                   Bekleyenler="@tikBekleyen"
+                                   Sayac="@odak"
+                                   OnTik="IsiTikle"
+                                   OnGorevEkle="BugunGorevEkle"
+                                   OnOdakAc="() => SekmeSec(Sekme.Odak)" />
+            </div>
+            break;
+
+        case Sekme.Hafta:
+            <div role="tabpanel" aria-label="Hafta">
+                <TakvimHafta HaftaBasi="@haftaBasi"
+                             Isler="@appointments"
+                             Notlar="@gunNotlari"
+                             OnOnceki="() => HaftaGit(haftaBasi.AddDays(-7))"
+                             OnBuHafta="() => HaftaGit(HaftaninPazartesisi(DateTime.Today))"
+                             OnSonraki="() => HaftaGit(haftaBasi.AddDays(7))"
+                             OnGunAc="GunKartiniAc" />
+            </div>
+            break;
+
+        case Sekme.Pano:
+            <div role="tabpanel" aria-label="Pano">
+                <TakvimPano Notlar="@panoNotlari"
+                            Yukleniyor="@panoYukleniyor"
+                            Hata="@panoHata"
+                            OnNotAc="GunKartiniAc" />
+            </div>
+            break;
+
+        case Sekme.Odak:
+            <div role="tabpanel" aria-label="Odak">
+                <TakvimOdak Sayac="@odak" Isler="@bugunIsleri" />
+            </div>
+            break;
+    }
+
+    @if (kartGunu is DateTime kg)
+    {
+        var isSayisi = KartIsSayisi(kg);
+        @* Katman tabindex=-1: kart dışına tıklamak kartı kapatmaz, odak da katmanda kalır (Tab tuzağı ve Escape çalışır). *@
+        <div class="gun-katman" tabindex="-1" @onkeydown="KartTusu">
+            <div class="gun-kart-alan" role="dialog" aria-modal="true" aria-labelledby="gunKartBaslik" tabindex="-1">
+                <div class="gun-kart">
+                    <div class="gun-kart-ay">@AyAdlari[kg.Month - 1] @kg.Year</div>
+                    <div class="gun-kart-gun" id="gunKartBaslik" aria-label="@GunEtiketi(kg)">@kg.Day</div>
+                    <div class="gun-kart-haftagunu">@GunAdlari[(int)kg.DayOfWeek]</div>
+                    <div class="gun-kart-is">
+                        @(isSayisi is int n ? (n == 0 ? "Bu gün boş" : $"{n} iş") : "…")
+                    </div>
+                </div>
+
+                <div class="gun-not @(taslakIgneli ? "igneli" : "")" style="--not-renk:@taslakRenk;">
+                    @if (taslakIgneli)
+                    {
+                        <span class="gun-not-igne" aria-hidden="true"></span>
+                    }
+                    <textarea @ref="notAlaniRef" @bind="taslakMetin" @bind:event="oninput"
+                              aria-label="Gün notu" placeholder="Not yaz…"></textarea>
+                </div>
+
+                <div class="gun-arac" role="toolbar" aria-label="Not araçları">
+                    @foreach (var r in NotRenkleri)
+                    {
+                        <button type="button" class="gun-arac-renk @(r.Kod == taslakRenk ? "secili" : "")"
+                                style="--renk:@r.Kod;" aria-label="@r.Ad" aria-pressed="@(r.Kod == taslakRenk ? "true" : "false")"
+                                @onclick="() => taslakRenk = r.Kod"></button>
+                    }
+                    @* 24 saat: tarayıcı diline bakmayan iki seçim kutusu (input type=time 12 saat gösterebiliyordu). *@
+                    <span class="gun-arac-saat-grup">
+                        <select class="gun-arac-saat" aria-label="Saat" @bind="SaatSecimi">
+                            <option value="">--</option>
+                            @for (var h = 0; h < 24; h++)
+                            {
+                                <option value="@h.ToString("00")">@h.ToString("00")</option>
+                            }
+                        </select>
+                        <span aria-hidden="true">:</span>
+                        <select class="gun-arac-saat" aria-label="Dakika" @bind="DakikaSecimi" disabled="@(taslakSaat is null)">
+                            @foreach (var m in DakikaSecenekleri())
+                            {
+                                <option value="@m.ToString("00")">@m.ToString("00")</option>
+                            }
+                        </select>
+                    </span>
+                    <button type="button" class="gun-arac-dugme" aria-pressed="@(taslakIgneli ? "true" : "false")"
+                            @onclick="() => taslakIgneli = !taslakIgneli">@(taslakIgneli ? "İğneli" : "İğnesiz")</button>
+                    <button type="button" class="gun-arac-dugme" @onclick="KarttanRandevuEkle">+ Randevu</button>
+                    <button type="button" class="gun-arac-ikon" aria-label="Kapat" @onclick="KartiKapat">×</button>
+                    <button type="button" class="gun-arac-kaydet" disabled="@kaydediliyor" @onclick="KartiKaydet">
+                        @(kaydediliyor ? "Kaydediliyor…" : "Kaydet")
+                    </button>
+                </div>
+
+                @if (kartHata is not null)
+                {
+                    <div class="gun-kart-hata" role="alert">@kartHata</div>
+                }
+            </div>
+        </div>
+    }
+</div>
 
 @code {
-    RadzenScheduler<AppointmentVm> scheduler;
+    RadzenScheduler<AppointmentVm>? scheduler;
+    ElementReference takvimSayfaRef;
+    bool tearSheetKayitli;
 
-    Month startMonth = Month.January;
+    // ---- Ortak adlar (alt bileşenler de kullanır) ----
+    public static readonly string[] AyAdlari =
+        { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" };
+    public static readonly string[] AyKisaAdlari =
+        { "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara" };
+    public static readonly string[] GunAdlari = // DayOfWeek sırası: Pazar = 0
+        { "Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi" };
+    public static readonly (string Kod, string Ad)[] NotRenkleri =
+        { ("#F6E27A", "Sarı"), ("#F3B6C9", "Pembe"), ("#BFE3B4", "Yeşil"), ("#B9D7F0", "Mavi") };
+
+    public static string GunEtiketi(DateTime g) => $"{g.Day} {AyAdlari[g.Month - 1]} {g.Year} {GunAdlari[(int)g.DayOfWeek]}";
+
+    /// <summary>İş o güne değiyor mu (kart sayısı, Bugün paneli, Hafta satırı aynı kuralı kullanır).</summary>
+    public static bool GunIcinde(AppointmentVm a, DateTime gun)
+    {
+        var bas = gun.Date;
+        var son = bas.AddDays(1);
+        return a.End > a.Start ? a.Start < son && a.End > bas : a.Start >= bas && a.Start < son;
+    }
+
+    // ---- Sekmeler (state bileşende; URL'ye yazılmaz) ----
+    public enum Sekme { Takvim, Hafta, Pano, Odak }
+    static readonly (Sekme Kod, string Ad)[] Sekmeler =
+        { (Sekme.Takvim, "Takvim"), (Sekme.Hafta, "Hafta"), (Sekme.Pano, "Pano"), (Sekme.Odak, "Odak") };
+    Sekme sekme = Sekme.Takvim;
+    const int SpiralHalkaSayisi = 16;
+
+    // Görüntülenen ay (ayın 1'i). Radzen'e Date parametresiyle verilir; Radzen'in kendi başlığı gizli.
+    // Hafta: görüntülenen haftanın pazartesisi. İkisi de yüklü aralığı (appointments/gunNotlari) paylaşır.
+    DateTime haftaBasi = HaftaninPazartesisi(DateTime.Today);
+
+    static DateTime HaftaninPazartesisi(DateTime gun) => gun.Date.AddDays(-(((int)gun.DayOfWeek + 6) % 7));
+
+    DateTime takvimTarihi = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    // ---- Gün notları ----
+    public sealed class GunNotuVm
+    {
+        public string Metin { get; set; } = "";
+        public string Renk { get; set; } = "#F6E27A";
+        public TimeOnly? Saat { get; set; }
+        public bool Igneli { get; set; } = true;
+    }
+
+    // Yüklü aralığın notları (LoadRange doldurur). Anahtar: tarih (saat 00:00).
+    readonly Dictionary<DateTime, GunNotuVm> gunNotlari = new();
+
+    // Pano: bugünden 30 gün geri .. 365 gün ileri (API en fazla 400 gün). Sekmeye her girişte tazelenir.
+    List<(DateTime Tarih, GunNotuVm Not)> panoNotlari = new();
+    bool panoYukleniyor;
+    string? panoHata;
+    const int PanoGeriGun = 30, PanoIleriGun = 365;
+
+    // ---- Gün kartı ----
+    DateTime? kartGunu;              // açık kartın günü; null = kapalı
+    DateTime kartSlotStart, kartSlotEnd; // "+ Randevu" için aralık (Radzen slotu ya da gün..gün+1)
+    int? kartDisIsSayisi;            // kart günü yüklü aralığın dışındaysa ayrıca çekilen iş sayısı
+    string taslakMetin = "";
+    string taslakRenk = "#F6E27A";
+    TimeOnly? taslakSaat;
+    bool taslakIgneli = true;
+    ElementReference notAlaniRef;
+    bool notAlaninaOdaklan;
+    DateTime? odakGeriGun;           // kart kapanınca odağın döneceği gün
+    bool kaydediliyor;
+    string? kartHata;                // kaydetme hatası; kart açık kalır
+
+    // 24 saat seçimi (select'ler). Saat boş → saat yok.
+    string SaatSecimi
+    {
+        get => taslakSaat?.Hour.ToString("00") ?? "";
+        set => taslakSaat = int.TryParse(value, out var h) && h is >= 0 and < 24
+            ? new TimeOnly(h, taslakSaat?.Minute ?? 0)
+            : null;
+    }
+
+    string DakikaSecimi
+    {
+        get => (taslakSaat?.Minute ?? 0).ToString("00");
+        set
+        {
+            if (taslakSaat is TimeOnly s && int.TryParse(value, out var m) && m is >= 0 and < 60)
+                taslakSaat = new TimeOnly(s.Hour, m);
+        }
+    }
+
+    // 5'er dakika; kayıtlı not 5'in katı olmayan bir dakikadaysa o da listede kalır.
+    IEnumerable<int> DakikaSecenekleri()
+    {
+        var liste = Enumerable.Range(0, 12).Select(i => i * 5).ToList();
+        if (taslakSaat is TimeOnly s && !liste.Contains(s.Minute))
+        {
+            liste.Add(s.Minute);
+            liste.Sort();
+        }
+        return liste;
+    }
+
+    // ---- İşler ----
     List<AppointmentVm> appointments = new();
 
     bool canView;
@@ -43,6 +295,18 @@
     // Oklara hizli basildiginda gec donen cevabin yeni araligi ezmemesi icin.
     int loadSeq;
 
+    string? meId;
+    bool meIdOkundu;
+
+    // ---- Bugün paneli ----
+    List<AppointmentVm> bugunIsleri = new();
+    bool bugunYukleniyor;
+    readonly HashSet<long> tikBekleyen = new(); // durumu kaydedilmekte olan işler (JobId)
+
+    // ---- Odak sayacı: sayfada yaşar, sekme değişince durmaz. Saniyelik yenilemeyi yalnız onu gösteren
+    // bileşenler yapar (Degisti olayı) — sayfa ve Radzen her saniye yeniden çizilmez. ----
+    readonly OdakSayaci odak = new();
+
     protected override async Task OnInitializedAsync()
     {
         canView = await PermissionService.HasPermissionAsync("Calendarpage.View");
@@ -52,53 +316,144 @@
             Navigation.NavigateTo("/unauthorized");
             return;
         }
-        await LoadMonth(DateTime.Today);
+
+        odak.Bitti += OdakBitti;
+        await Task.WhenAll(LoadMonth(DateTime.Today), BugunYukle());
     }
 
-    // Scheduler goruntulenen donem her degistiginde (ileri/geri ok, Bugun, gorunum
-    // degisimi) burayi cagirir. MonthSelect yalnizca Yil gorunumunde ay basligina
-    // tiklaninca tetiklendigi icin ay navigasyonu tek basina ona birakilamaz.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // firstRender değil: ilk render OnInitializedAsync'teki ilk await'te, canView henüz false iken olur.
+        if (canView && !tearSheetKayitli)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("tearSheet.register", takvimSayfaRef);
+                tearSheetKayitli = true;
+            }
+            catch { /* animasyon/klavye yardımcıları opsiyonel */ }
+        }
+
+        if (notAlaninaOdaklan)
+        {
+            notAlaninaOdaklan = false;
+            try { await notAlaniRef.FocusAsync(); } catch { }
+        }
+
+        if (odakGeriGun is DateTime og && tearSheetKayitli)
+        {
+            odakGeriGun = null;
+            try { await JS.InvokeVoidAsync("tearSheet.focusDay", takvimSayfaRef, og.ToString("yyyy-MM-dd")); } catch { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        odak.Bitti -= OdakBitti;
+        odak.Dispose();
+
+        if (!tearSheetKayitli) return;
+        try
+        {
+            await JS.InvokeVoidAsync("tearSheet.unregister", takvimSayfaRef);
+        }
+        catch { /* sayfa/circuit kapanışında JS erişilemeyebilir */ }
+    }
+
+    // ---- Sekme geçişi ----
+    async Task SekmeSec(Sekme s)
+    {
+        if (sekme == s) return;
+        sekme = s;
+        // Radzen sekmeden çıkınca DOM'dan kalkar; @ref eski örneği tutmasın (Reload çağrılmasın).
+        // Takvim'e dönüşte Radzen yeniden kurulur ve LoadData ile kendi aralığını yükler.
+        if (s != Sekme.Takvim) scheduler = null;
+
+        if (s == Sekme.Hafta) await HaftaYukle();
+        else if (s == Sekme.Pano) await PanoYukle();
+    }
+
+    // ---- Pano ----
+    async Task PanoYukle()
+    {
+        panoYukleniyor = true;
+        panoHata = null;
+        StateHasChanged();
+
+        var bugun = DateTime.Today;
+        var (liste, hata) = await GunNotuApi.ListeAsync(
+            DateOnly.FromDateTime(bugun.AddDays(-PanoGeriGun)), DateOnly.FromDateTime(bugun.AddDays(PanoIleriGun)));
+
+        panoYukleniyor = false;
+        if (liste is null)
+        {
+            panoHata = hata ?? "Notlar alınamadı.";
+            return;
+        }
+        panoNotlari = PanoSirala(liste.Select(n => (n.Tarih.ToDateTime(TimeOnly.MinValue), NotVm(n))));
+    }
+
+    // Yaklaşan (bugün dahil) tarih sırasıyla önce; geçmiş notlar sonra, yeniden eskiye.
+    static List<(DateTime Tarih, GunNotuVm Not)> PanoSirala(IEnumerable<(DateTime Tarih, GunNotuVm Not)> notlar)
+    {
+        var bugun = DateTime.Today;
+        return notlar
+            .OrderBy(x => x.Tarih < bugun)
+            .ThenBy(x => x.Tarih < bugun ? -x.Tarih.Ticks : x.Tarih.Ticks)
+            .ThenBy(x => x.Not.Saat)
+            .ToList();
+    }
+
+    // ---- Hafta ----
+    Task HaftaYukle() => LoadRange(haftaBasi, haftaBasi.AddDays(7));
+
+    async Task HaftaGit(DateTime pazartesi)
+    {
+        haftaBasi = pazartesi.Date;
+        await HaftaYukle();
+    }
+
+    // ---- Ay gezinmesi (kendi başlığımız) ----
+    async Task AyIleri()
+    {
+        // Önce klon (eski ay) üste konur, sonra Blazor ayı ileri alır. Animasyon sürerken basış yok sayılır.
+        var devam = true;
+        if (tearSheetKayitli)
+        {
+            try { devam = await JS.InvokeAsync<bool>("tearSheet.tear", takvimSayfaRef); }
+            catch { devam = true; }
+        }
+        if (!devam) return;
+        await AyaGit(takvimTarihi.AddMonths(1));
+    }
+
+    Task AyGeri() => AyaGit(takvimTarihi.AddMonths(-1));
+
+    Task AyBugun() => AyaGit(DateTime.Today);
+
+    async Task AyaGit(DateTime gun)
+    {
+        takvimTarihi = new DateTime(gun.Year, gun.Month, 1);
+        // Radzen belgesinde Date "başlangıç tarihi"; gezinmede değişen CurrentDate. İkisini de ver ki
+        // parametre değişikliğini yok saysa bile görünen ay değişsin.
+        if (scheduler is not null) scheduler.CurrentDate = takvimTarihi;
+        var once = loadSeq;
+        StateHasChanged();   // Radzen yeni Date'i alır; değiştiyse LoadData'yı kendisi tetikler
+        await Task.Yield();
+        // Radzen yükleme başlatmadıysa ızgaranın tamamını (6 hafta, komşu ay günleri dahil) kendimiz yükleyelim.
+        if (loadSeq == once)
+        {
+            var izgaraBasi = HaftaninPazartesisi(takvimTarihi);
+            await LoadRange(izgaraBasi, izgaraBasi.AddDays(42), force: true);
+        }
+    }
+
+    // Scheduler goruntulenen donem her degistiginde burayi cagirir.
     async Task OnLoadData(Radzen.SchedulerLoadDataEventArgs args)
     {
         if (!canView) return;
         await LoadRange(args.Start, args.End);
     }
-    // async Task LoadMonth(DateTime anyDayInMonth)
-    // {
-    //     try
-    //     {
-    //         var from = new DateTime(anyDayInMonth.Year, anyDayInMonth.Month, 1, 0, 0, 0, DateTimeKind.Local);
-    //         var to = from.AddMonths(1).AddTicks(-1);
-
-    //         var jobs = await JobsApi.GetRangeAsync(from, to);
-    //         appointments = jobs.Select(j => new AppointmentVm
-    //         {
-    //             JobId = j.Id,
-    //             Start = j.Start,
-    //             End = j.End,
-    //             Text = j.Title,
-    //             Title = j.Title,
-    //             Description = j.Description ?? "",
-    //             AssigneeIds = j.Assignments.Select(a => a.UserId).ToList(),
-    //             AssigneeNames = j.Assignments.Select(a => a.UserName).ToList()
-    //         }).ToList();
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         appointments = new(); // UI ayakta kalsın
-    //         Notif.Notify(new NotificationMessage
-    //         {
-    //             Severity = NotificationSeverity.Warning,
-    //             Summary = "Kayıtlar yüklenemedi",
-    //             Detail = ex.Message, // prod’da daha genel bir mesaj verilebilir
-    //             Duration = 4000
-    //         });
-    //     }
-
-    //     await scheduler?.Reload();
-    //     StateHasChanged();
-    // }
-
 
     Task LoadMonth(DateTime anyDayInMonth)
     {
@@ -108,42 +463,49 @@
     }
 
     // Kayit/guncelleme sonrasi: ekranda hangi aralik yukluyse onu tazele.
-    // (LoadMonth ile sabit ay yuklersek Yil gorunumundeki liste bozulur.)
     Task ReloadCurrentAsync(DateTime fallbackDay)
         => loadedFrom is DateTime f && loadedTo is DateTime t
             ? LoadRange(f, t, force: true)
             : LoadMonth(fallbackDay);
 
-    async Task LoadRange(DateTime from, DateTime to, bool force = false)
+    async Task<string?> BenimIdAsync()
     {
-        if (!force && loadedFrom == from && loadedTo == to)
-            return;
+        if (meIdOkundu) return meId;
+        var auth = await Auth.GetAuthenticationStateAsync();
+        meId =
+            auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? auth.User.FindFirst("nameid")?.Value
+            ?? auth.User.FindFirst("sub")?.Value
+            ?? auth.User.FindFirst("uid")?.Value;
+        meIdOkundu = true;
+        return meId;
+    }
 
-        var seq = ++loadSeq;
+    /// <summary>
+    /// Aralıktaki (bana atanmış, silinmemiş) işler. AtamaId/Durum: benim atamam — tik bunu değiştirir.
+    /// Kimlik okunamazsa filtre yok, AtamaId boş (tik kapalı).
+    /// </summary>
+    async Task<List<AppointmentVm>> IsleriGetir(DateTime from, DateTime to)
+    {
+        var me = await BenimIdAsync();
+        var benVarim = !string.IsNullOrWhiteSpace(me);
 
-        try
-        {
-            var auth = await Auth.GetAuthenticationStateAsync();
-            var meId =
-                auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                ?? auth.User.FindFirst("nameid")?.Value
-                ?? auth.User.FindFirst("sub")?.Value
-                ?? auth.User.FindFirst("uid")?.Value;
+        // meId yoksa assignee filtresi göndermeyelim
+        var jobs = benVarim
+            ? await JobsApi.GetRangeAsync(from, to, assigneeId: me)
+            : await JobsApi.GetRangeAsync(from, to);
 
-            // meId yoksa assignee filtresi göndermeyelim
-            var jobs = string.IsNullOrWhiteSpace(meId)
-                ? await JobsApi.GetRangeAsync(from, to)
-                : await JobsApi.GetRangeAsync(from, to, assigneeId: meId);
-
-            // Bu istek uçuştayken kullanıcı başka aya geçtiyse sonucu yazma.
-            if (seq != loadSeq) return;
-
-            // meId varsa hem user hem Deleted filtresi; yoksa sadece Deleted filtresi
-            appointments = jobs
-                .Where(j => j.Assignments.Any(a =>
-                    (string.IsNullOrWhiteSpace(meId) || a.UserId == meId) &&
-                    a.Status != JobStatus.Deleted))
-                .Select(j => new AppointmentVm
+        // meId varsa hem user hem Deleted filtresi; yoksa sadece Deleted filtresi
+        return jobs
+            .Where(j => j.Assignments.Any(a =>
+                (!benVarim || a.UserId == me) &&
+                a.Status != JobStatus.Deleted))
+            .Select(j =>
+            {
+                var benim = benVarim
+                    ? j.Assignments.FirstOrDefault(a => a.UserId == me && a.Status != JobStatus.Deleted)
+                    : null;
+                return new AppointmentVm
                 {
                     JobId = j.Id,
                     Start = j.Start,
@@ -157,9 +519,52 @@
                     AssigneeNames = j.Assignments
                                      .Where(a => a.Status != JobStatus.Deleted)
                                      .Select(a => a.UserName).ToList(),
-                    Attachments = j.Attachments ?? new()
-                })
-                .ToList();
+                    Attachments = j.Attachments ?? new(),
+                    AtamaId = benim?.Id,
+                    Durum = benim?.Status ?? JobStatus.NotStarted
+                };
+            })
+            .ToList();
+    }
+
+    async Task LoadRange(DateTime from, DateTime to, bool force = false)
+    {
+        if (!force && loadedFrom == from && loadedTo == to)
+            return;
+
+        var seq = ++loadSeq;
+
+        try
+        {
+            // Gün notları işlerle paralel; istemci hata fırlatmaz, (liste, hata) döner.
+            var notGorevi = GunNotuApi.ListeAsync(DateOnly.FromDateTime(from), DateOnly.FromDateTime(to));
+
+            var isler = await IsleriGetir(from, to);
+
+            // Bu istek uçuştayken kullanıcı başka aya geçtiyse sonucu yazma.
+            if (seq != loadSeq) return;
+            appointments = isler;
+
+            var (notlar, notHata) = await notGorevi;
+            if (seq != loadSeq) return; // aynı koruma: bu arada başka aya geçildiyse yazma
+
+            gunNotlari.Clear();
+            if (notlar is not null)
+            {
+                foreach (var n in notlar)
+                    gunNotlari[n.Tarih.ToDateTime(TimeOnly.MinValue)] = NotVm(n);
+            }
+            else
+            {
+                // İşler yüklendi, notlar yüklenemedi: takvim çalışsın, kullanıcı bilsin.
+                Notif.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Warning,
+                    Summary = "Gün notları yüklenemedi",
+                    Detail = notHata,
+                    Duration = 4000
+                });
+            }
 
             loadedFrom = from;
             loadedTo = to;
@@ -170,6 +575,7 @@
 
             // Token yenilenemedi / servis hata verdi: sessizce boş takvim gösterme.
             appointments = new();
+            gunNotlari.Clear();
             loadedFrom = null;
             loadedTo = null;
 
@@ -182,57 +588,295 @@
             });
         }
 
-        // OnInitializedAsync icinde @ref henuz atanmamis olabilir.
-        if (scheduler is not null)
+        // OnInitializedAsync icinde @ref henuz atanmamis olabilir; Takvim sekmesi kapalıysa Radzen yok.
+        if (scheduler is not null && sekme == Sekme.Takvim)
             await scheduler.Reload();
 
         StateHasChanged();
     }
 
-
-
-    // async Task LoadMonth(DateTime anyDayInMonth)
-    // {
-    //     var from = new DateTime(anyDayInMonth.Year, anyDayInMonth.Month, 1, 0, 0, 0, DateTimeKind.Local);
-    //     var to = from.AddMonths(1).AddTicks(-1);
-
-    //     var jobs = await JobsApi.GetRangeAsync(from, to); // backend çağrısı
-    //     appointments = jobs.Select(j => new AppointmentVm
-    //     {
-    //         JobId = j.Id,
-    //         Start = j.Start,
-    //         End = j.End,
-    //         Text = j.Title,
-    //         Title = j.Title,
-    //         Description = j.Description ?? "",
-    //         AssigneeIds = j.Assignments.Select(a => a.UserId).ToList(),     // <-- IDs
-    //         AssigneeNames = j.Assignments.Select(a => a.UserName).ToList()  // <-- sadece gösterim için
-    //     }).ToList();
-
-    //     await scheduler?.Reload();
-    //     StateHasChanged();
-    // }
-
-    void OnSlotRender(SchedulerSlotRenderEventArgs args)
+    static GunNotuVm NotVm(GunNotuDto n) => new()
     {
-        if (args.View.Text == "Ay" && args.Start.Date == DateTime.Today)
-            args.Attributes["style"] = "background: var(--rz-scheduler-highlight-background-color, rgba(255,220,40,.2));";
+        Metin = n.Metin,
+        Renk = n.Renk,
+        Saat = n.Saat,
+        Igneli = n.Igneli
+    };
 
-        if ((args.View.Text == "Planner" || args.View.Text == "Timeline") && args.Start.Month == 12 && startMonth != Month.January)
-            args.Attributes["style"] = "border-bottom: thick double var(--rz-base-600);";
-
-        if (args.Appointments.Count() > 4) args.Attributes["style"] = "background: var(--dm-hata-acik);";
-        else if (args.Appointments.Count() > 2) args.Attributes["style"] = "background: var(--dm-uyari-acik);";
-        else if (args.Appointments.Count() > 0) args.Attributes["style"] = "background: var(--dm-iyi-acik);";
+    // ---- Bugün paneli ----
+    async Task BugunYukle()
+    {
+        bugunYukleniyor = true;
+        try
+        {
+            var bugun = DateTime.Today;
+            bugunIsleri = (await IsleriGetir(bugun, bugun.AddDays(1)))
+                .Where(a => GunIcinde(a, bugun))
+                .OrderBy(a => a.Start)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            bugunIsleri = new();
+            Notif.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Warning,
+                Summary = "Bugünün işleri yüklenemedi",
+                Detail = ex.Message,
+                Duration = 4000
+            });
+        }
+        finally
+        {
+            bugunYukleniyor = false;
+        }
+        StateHasChanged();
     }
 
-    async Task OnSlotSelect(SchedulerSlotSelectEventArgs args)
+    // Tik: benim atamamın durumu Completed ↔ NotStarted (mevcut PATCH assignments/{id}/status; Kanban ile aynı alan).
+    async Task IsiTikle(AppointmentVm a)
     {
-        if (args.View.Text == "Yıl") return;
+        if (tikBekleyen.Contains(a.JobId)) return;
+        if (a.AtamaId is not long atamaId)
+        {
+            Notif.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Warning,
+                Summary = "Durum değiştirilemedi",
+                Detail = "Bu işte size ait bir atama bulunamadı.",
+                Duration = 4000
+            });
+            return;
+        }
 
+        var eski = a.Durum;
+        var yeni = a.Tamamlandi ? JobStatus.NotStarted : JobStatus.Completed;
+
+        tikBekleyen.Add(a.JobId);
+        DurumUygula(a.JobId, yeni); // iyimser: tik hemen görünsün
+        try
+        {
+            await JobsApi.UpdateAssignmentStatusAsync(atamaId, yeni);
+        }
+        catch (Exception ex)
+        {
+            DurumUygula(a.JobId, eski);
+            Notif.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error,
+                Summary = "Durum kaydedilemedi",
+                Detail = ex.Message,
+                Duration = 4000
+            });
+        }
+        finally
+        {
+            tikBekleyen.Remove(a.JobId);
+        }
+    }
+
+    // Aynı iş Bugün listesinde ve yüklü aralıkta ayrı nesneler olarak durur; ikisini de güncelle.
+    void DurumUygula(long jobId, JobStatus durum)
+    {
+        foreach (var x in bugunIsleri.Where(x => x.JobId == jobId)) x.Durum = durum;
+        foreach (var x in appointments.Where(x => x.JobId == jobId)) x.Durum = durum;
+    }
+
+    Task BugunGorevEkle()
+    {
+        var bugun = DateTime.Today;
+        return RandevuEkle(bugun, bugun.AddDays(1));
+    }
+
+    // ---- Odak sayacı ----
+    void OdakBitti()
+    {
+        var baslik = odak.SeciliIsBasligi;
+        _ = InvokeAsync(() => Notif.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Info,
+            Summary = "Odak süresi doldu",
+            Detail = string.IsNullOrWhiteSpace(baslik) ? "25 dakika tamamlandı." : $"{baslik} — 25 dakika tamamlandı.",
+            Duration = 6000
+        }));
+    }
+
+    // ---- Ay hücresi ----
+    void OnSlotRender(SchedulerSlotRenderEventArgs args)
+    {
+        if (args.View.Text != "Ay") return;
+
+        // Gün hücresi: klavye ile açılabilir (Enter/Space → tearSheet.js tıklamaya çevirir).
+        var gun = args.Start.Date;
+        var isSayisi = args.Appointments.Count();
+        gunNotlari.TryGetValue(gun, out var not);
+
+        var etiket = $"{GunEtiketi(gun)}, {(isSayisi == 0 ? "boş" : $"{isSayisi} iş")}";
+        if (not is not null) etiket += not.Igneli ? ", iğneli not var" : ", not var";
+
+        args.Attributes["role"] = "button";
+        args.Attributes["tabindex"] = "0";
+        args.Attributes["aria-label"] = etiket;
+        args.Attributes["data-gun"] = gun.ToString("yyyy-MM-dd"); // kart kapanınca odak iadesi (tearSheet.focusDay)
+
+        // Görünüm: kâğıt zemin; hafta sonu ve bugün CSS'te bu özniteliklerle işaretlenir.
+        if (gun == DateTime.Today) args.Attributes["data-bugun"] = "true";
+        if (gun.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) args.Attributes["data-haftasonu"] = "true";
+        if (gun.Month != takvimTarihi.Month) args.Attributes["data-diger-ay"] = "true";
+
+        if (not is not null)
+        {
+            // Eğim tarihe bağlı sabit (-2°..2°): her yenilemede kâğıtlar zıplamasın (Pano ile aynı formül).
+            var egim = (gun.DayOfYear * 7 + gun.Year) % 5 - 2;
+            args.Attributes["style"] = $"--note-color: {not.Renk}; --not-egim: {egim}deg;";
+            args.Attributes["data-not-tur"] = not.Igneli ? "igneli" : "nokta";
+            if (not.Igneli) args.Attributes["data-note"] = not.Metin;
+            // Randevu varsa not, görünen çubukların altına iner ve tek satıra küçülür (CSS: data-randevu="1|2|3").
+            // 3: Radzen'in 640px yükseklikte hücre başına gösterdiği en çok iş (fazlası "+N"); notun yeri kalmaz.
+            if (isSayisi > 0) args.Attributes["data-randevu"] = Math.Min(isSayisi, 3).ToString();
+        }
+    }
+
+    // ---- Gün kartı ----
+    // Yüklü aralıktaysa canlı hesap (randevu eklenince güncellenir); dışındaysa ayrıca çekilen sayı.
+    int? KartIsSayisi(DateTime gun)
+        => YukluAraliktaMi(gun) ? appointments.Count(a => GunIcinde(a, gun)) : kartDisIsSayisi;
+
+    // Gün tamamen yüklü aralıkta mı? Bitiş ya ayın son anı (LoadMonth) ya da dışlayıcı 00:00 (Radzen/Hafta);
+    // +1 tick ikisini de "ertesi gün 00:00"a eşitler.
+    bool YukluAraliktaMi(DateTime gun)
+        => loadedFrom is DateTime f && loadedTo is DateTime t
+           && gun.Date >= f && gun.Date.AddDays(1) <= t.AddTicks(1);
+
+    // Önce yüklü aralık; Pano'dan açılan gün o aralığın dışında olabilir → Pano listesi.
+    GunNotuVm? NotBul(DateTime gun)
+        => gunNotlari.TryGetValue(gun.Date, out var not)
+            ? not
+            : panoNotlari.Where(x => x.Tarih == gun.Date).Select(x => x.Not).FirstOrDefault();
+
+    void KartiAc(DateTime gun, DateTime slotStart, DateTime slotEnd)
+    {
+        kartGunu = gun.Date;
+        kartSlotStart = slotStart;
+        kartSlotEnd = slotEnd;
+        kartHata = null;
+        kartDisIsSayisi = null;
+
+        if (NotBul(gun) is GunNotuVm not)
+        {
+            taslakMetin = not.Metin;
+            taslakRenk = not.Renk;
+            taslakSaat = not.Saat;
+            taslakIgneli = not.Igneli;
+        }
+        else
+        {
+            taslakMetin = "";
+            taslakRenk = NotRenkleri[0].Kod;
+            taslakSaat = null;
+            taslakIgneli = true;
+        }
+        notAlaninaOdaklan = true;
+
+        if (!YukluAraliktaMi(gun)) _ = KartDisIsSayisiniGetir(gun.Date);
+    }
+
+    /// <summary>Hafta/Pano'dan yüklü aralık dışındaki bir gün açılırsa iş sayısını ayrıca çek.</summary>
+    async Task KartDisIsSayisiniGetir(DateTime gun)
+    {
+        try
+        {
+            var sayi = (await IsleriGetir(gun, gun.AddDays(1))).Count(a => GunIcinde(a, gun));
+            if (kartGunu == gun) kartDisIsSayisi = sayi;
+        }
+        catch
+        {
+            if (kartGunu == gun) kartDisIsSayisi = 0;
+        }
+        StateHasChanged();
+    }
+
+    /// <summary>Hafta / Pano gün kartını açar (Radzen slotu yok: aralık gün..gün+1, ay hücresiyle aynı).</summary>
+    void GunKartiniAc(DateTime gun) => KartiAc(gun.Date, gun.Date, gun.Date.AddDays(1));
+
+    void KartiKapat()
+    {
+        odakGeriGun = kartGunu;
+        kartGunu = null;
+    }
+
+    // Yalnız kart açıkken, kart üzerinde (global dinleyici yok).
+    void KartTusu(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") KartiKapat();
+    }
+
+    async Task KartiKaydet()
+    {
+        if (kaydediliyor || kartGunu is not DateTime gun) return;
+
+        kaydediliyor = true;
+        kartHata = null;
+        GunNotuDto? kaydedilen;
+        string? hata;
+        try
+        {
+            // Metin boşsa sunucu o günün notunu siler (204) → kaydedilen null, hata null.
+            (kaydedilen, hata) = await GunNotuApi.KaydetAsync(DateOnly.FromDateTime(gun), new GunNotuKaydetDto
+            {
+                Metin = taslakMetin,
+                Renk = taslakRenk,
+                Saat = taslakSaat,
+                Igneli = taslakIgneli
+            });
+        }
+        finally
+        {
+            kaydediliyor = false;
+        }
+
+        if (hata is not null)
+        {
+            kartHata = hata; // kart açık kalır, yazılan not kaybolmaz
+            return;
+        }
+
+        if (kaydedilen is null)
+            gunNotlari.Remove(gun);
+        else
+            gunNotlari[gun] = NotVm(kaydedilen);
+
+        NotKaydedildi(gun, kaydedilen);
+
+        // Kaydederken kart kapatıldıysa (Escape/×) zaten kapalı; yine de odak iadesi için kapat.
+        if (kartGunu == gun) KartiKapat();
+
+        // Hücredeki not işareti SlotRender'da çizildiği için scheduler'ı yeniden çizdir.
+        if (scheduler is not null && sekme == Sekme.Takvim) await scheduler.Reload();
+    }
+
+    /// <summary>Kayıttan sonra diğer görünümlerin kopyalarını güncelle (Pano listesi).</summary>
+    void NotKaydedildi(DateTime gun, GunNotuDto? kaydedilen)
+    {
+        var liste = panoNotlari.Where(x => x.Tarih != gun.Date).ToList();
+        if (kaydedilen is not null) liste.Add((gun.Date, NotVm(kaydedilen)));
+        panoNotlari = PanoSirala(liste);
+    }
+
+    Task KarttanRandevuEkle()
+        => kartGunu is DateTime ? RandevuEkle(kartSlotStart, kartSlotEnd) : Task.CompletedTask;
+
+    void OnSlotSelect(SchedulerSlotSelectEventArgs args)
+    {
+        // Boş hücre → gün kartı. Randevu ekleme kartın "+ Randevu" düğmesinden.
+        KartiAc(args.Start, args.Start, args.End);
+    }
+
+    async Task RandevuEkle(DateTime start, DateTime end)
+    {
         // Add dialog: CreateJobRequest döndüreceğiz
         var createReq = await DialogService.OpenAsync<AddAppointmentPage>("Randevu ekle",
-            new Dictionary<string, object> { { "Start", args.Start }, { "End", args.End } },
+            new Dictionary<string, object> { { "Start", start }, { "End", end } },
             new DialogOptions { Width = "460px" });
 
         if (createReq is CreateJobRequest req)
@@ -260,16 +904,16 @@
                 return;
             }
 
-            await ReloadCurrentAsync(args.Start);                      // görünümü tazele
+            await IsDegistiSonrasi(start);
         }
     }
 
-    async Task OnMonthSelect(Radzen.SchedulerMonthSelectEventArgs args)
+    /// <summary>İş eklendi/düzenlendi: yüklü aralık, Bugün paneli ve (gerekirse) kartın sayısı tazelenir.</summary>
+    async Task IsDegistiSonrasi(DateTime gun)
     {
-        var start = args.MonthStart;                  // örn: 2025-10-01 00:00
-        var end = start.AddMonths(1).AddTicks(-1);  // ayın son anı
-
-        await LoadMonth(start); // veya: await LoadRange(start, end);
+        await Task.WhenAll(ReloadCurrentAsync(gun), BugunYukle());
+        if (kartGunu is DateTime kg && !YukluAraliktaMi(kg))
+            await KartDisIsSayisiniGetir(kg);
     }
 
     async Task OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<AppointmentVm> args)
@@ -318,15 +962,17 @@
         // CreateJobRequest’te Id yok; güncellenecek kaydın Id’si mevcut randevudan gelir
         await JobsApi.UpdateAsync(current.JobId, req);
 
-        await ReloadCurrentAsync(current.Start); // ekranda tazele
+        await IsDegistiSonrasi(current.Start); // ekranda tazele
     }
-
-
 
     void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<AppointmentVm> args)
     {
         if (args.Data.Text?.Equals("Beyanname", StringComparison.OrdinalIgnoreCase) == true)
             args.Attributes["style"] = "background: red";
+        // Kendi atamam tamamlandıysa: üstü çizili, soluk (CSS .tk-tamam). Öznitelikler .rz-event-content'e
+        // yazılır ve "class" Radzen'inkini EZER; bu yüzden rz-event-content de verilir.
+        if (args.Data.Tamamlandi)
+            args.Attributes["class"] = "rz-event-content tk-tamam";
     }
 
     public class AppointmentVm
@@ -340,5 +986,103 @@
         public List<string> AssigneeIds { get; set; } = new();   // IDs
         public List<string> AssigneeNames { get; set; } = new(); // UI gösterimi
         public List<JobAttachmentDto> Attachments { get; set; } = new(); // detay paneli için ekler
+
+        /// <summary>Benim atamamın Id'si (tik bununla kaydedilir); kimlik okunamadıysa boş.</summary>
+        public long? AtamaId { get; set; }
+        /// <summary>Benim atamamın durumu.</summary>
+        public JobStatus Durum { get; set; }
+        public bool Tamamlandi => Durum == JobStatus.Completed;
+    }
+
+    /// <summary>
+    /// 25 dakikalık odak sayacı. Yalnız tarayıcıda; kayıt yok. Bitiş anına göre hesaplar (sekme arka
+    /// planda yavaşlasa da kaymaz). Degisti: gösteren bileşenler kendini yeniler; Bitti: sayfa bildirir.
+    /// </summary>
+    public sealed class OdakSayaci : IDisposable
+    {
+        public const int VarsayilanSaniye = 25 * 60;
+
+        public int ToplamSaniye { get; } = VarsayilanSaniye;
+        public int KalanSaniye { get; private set; } = VarsayilanSaniye;
+        public bool Calisiyor { get; private set; }
+        public long? SeciliIsId { get; set; }
+        public string? SeciliIsBasligi { get; set; }
+
+        public string KalanMetin => $"{KalanSaniye / 60:00}:{KalanSaniye % 60:00}";
+        /// <summary>0..1, kalan oran (halka için).</summary>
+        public double KalanOran => ToplamSaniye == 0 ? 0 : (double)KalanSaniye / ToplamSaniye;
+
+        public event Action? Degisti;
+        public event Action? Bitti;
+
+        DateTime bitisUtc;
+        System.Threading.Timer? zamanlayici;
+
+        public void BaslatDuraklat()
+        {
+            if (Calisiyor) Duraklat();
+            else Baslat();
+        }
+
+        public void Sifirla()
+        {
+            Calisiyor = false;
+            Durdur();
+            KalanSaniye = ToplamSaniye;
+            Degisti?.Invoke();
+        }
+
+        public void IsSec(long? isId, string? baslik)
+        {
+            SeciliIsId = isId;
+            SeciliIsBasligi = baslik;
+            Degisti?.Invoke();
+        }
+
+        void Baslat()
+        {
+            if (KalanSaniye <= 0) KalanSaniye = ToplamSaniye;
+            bitisUtc = DateTime.UtcNow.AddSeconds(KalanSaniye);
+            Calisiyor = true;
+            Durdur();
+            zamanlayici = new System.Threading.Timer(_ => Tik(), null, 250, 250);
+            Degisti?.Invoke();
+        }
+
+        void Duraklat()
+        {
+            Hesapla();
+            Calisiyor = false;
+            Durdur();
+            Degisti?.Invoke();
+        }
+
+        void Tik()
+        {
+            if (!Calisiyor) return;
+            var once = KalanSaniye;
+            Hesapla();
+            if (KalanSaniye <= 0)
+            {
+                KalanSaniye = 0;
+                Calisiyor = false;
+                Durdur();
+                Degisti?.Invoke();
+                Bitti?.Invoke();
+                return;
+            }
+            if (once != KalanSaniye) Degisti?.Invoke();
+        }
+
+        void Hesapla()
+            => KalanSaniye = Math.Max(0, (int)Math.Ceiling((bitisUtc - DateTime.UtcNow).TotalSeconds));
+
+        void Durdur()
+        {
+            zamanlayici?.Dispose();
+            zamanlayici = null;
+        }
+
+        public void Dispose() => Durdur();
     }
 }

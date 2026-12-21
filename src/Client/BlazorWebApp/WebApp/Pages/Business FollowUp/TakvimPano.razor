@@ -1,0 +1,79 @@
+@* Takvim › Pano: GunNotlari mantar panoda (yaklaşan tarih önce). Nota tıklamak o günün gün kartını açar.
+   Filtre (İğneli | Tümü) yalnız görünüm durumu. Stiller CalendarPage.razor.css'te (::deep). *@
+<section class="pn" aria-label="Pano">
+    <header class="pn-baslik">
+        <div class="pn-baslik-sol">
+            <h2 class="pn-baslik-yazi">Pano</h2>
+            <span class="pn-sayi">@Gorunen.Count not</span>
+        </div>
+        <div class="pn-filtre" role="group" aria-label="Filtre">
+            <button type="button" class="pn-hap @(yalnizIgneli ? "secili" : "")" aria-pressed="@(yalnizIgneli ? "true" : "false")"
+                    @onclick="() => yalnizIgneli = true">İğneli</button>
+            <button type="button" class="pn-hap @(!yalnizIgneli ? "secili" : "")" aria-pressed="@(!yalnizIgneli ? "true" : "false")"
+                    @onclick="() => yalnizIgneli = false">Tümü</button>
+        </div>
+    </header>
+
+    <div class="pn-mantar">
+        @if (Yukleniyor && Notlar.Count == 0)
+        {
+            <p class="pn-bos">Notlar yükleniyor…</p>
+        }
+        else if (Hata is not null)
+        {
+            <p class="pn-bos" role="alert">@Hata</p>
+        }
+        else if (Gorunen.Count == 0)
+        {
+            <p class="pn-bos">@(yalnizIgneli ? "İğneli not yok." : "Henüz not yok. Takvimde bir güne tıklayıp not ekleyebilirsiniz.")</p>
+        }
+        else
+        {
+            <div class="pn-izgara">
+                @foreach (var (tarih, not) in Gorunen)
+                {
+                    <button type="button" class="pn-not @(not.Igneli ? "igneli" : "")"
+                            data-gun="@tarih.ToString("yyyy-MM-dd")"
+                            style="--not-renk:@not.Renk; --egim:@Egim(tarih)deg;"
+                            aria-label="@($"{CalendarPage.GunEtiketi(tarih)}{(not.Saat is TimeOnly s ? ", " + s.ToString("HH:mm") : "")}: {not.Metin}. Gün kartını aç")"
+                            @onclick="() => OnNotAc.InvokeAsync(tarih)">
+                        <span class="pn-igne" aria-hidden="true"></span>
+                        <span class="pn-not-ust">
+                            <span class="pn-tarih">@TarihMetni(tarih)</span>
+                            @if (not.Saat is TimeOnly saat)
+                            {
+                                <span class="pn-saat">@saat.ToString("HH:mm")</span>
+                            }
+                        </span>
+                        <span class="pn-metin">@not.Metin</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>Notlar; sıralama sayfada (yaklaşan önce, sonra geçmiş yeniden eskiye).</summary>
+    [Parameter] public IReadOnlyList<(DateTime Tarih, CalendarPage.GunNotuVm Not)> Notlar { get; set; }
+        = Array.Empty<(DateTime, CalendarPage.GunNotuVm)>();
+    [Parameter] public bool Yukleniyor { get; set; }
+    [Parameter] public string? Hata { get; set; }
+    [Parameter] public EventCallback<DateTime> OnNotAc { get; set; }
+
+    bool yalnizIgneli;
+
+    List<(DateTime Tarih, CalendarPage.GunNotuVm Not)> Gorunen
+        => Notlar.Where(x => !yalnizIgneli || x.Not.Igneli).ToList();
+
+    static string TarihMetni(DateTime t)
+    {
+        var bugun = DateTime.Today;
+        if (t.Date == bugun) return "Bugün";
+        var metin = $"{t.Day} {CalendarPage.AyKisaAdlari[t.Month - 1]}";
+        return t.Year == bugun.Year ? metin : $"{metin} {t.Year}";
+    }
+
+    // Tarihe bağlı sabit eğim (-2°..2°): her yenilemede notlar zıplamasın.
+    static int Egim(DateTime t) => (t.DayOfYear * 7 + t.Year) % 5 - 2;
+}

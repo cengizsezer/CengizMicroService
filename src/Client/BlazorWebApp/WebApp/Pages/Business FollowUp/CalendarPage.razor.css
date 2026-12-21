@@ -1,0 +1,1449 @@
+/* =====================================================================
+   Takvim sayfası (Pinvale tarzı). Palet: koyu yeşil #2F5D46, kâğıt #FBF8F2, çizgi #DDD5C6,
+   kiremit #C8553D, metin #1E2A24, ikincil #5C665F. Alt bileşenler (TakvimHafta, TakvimPano,
+   TakvimOdak, TakvimBugunPaneli) kendi kapsamlarında olduğu için ::deep ile seçilir.
+   ===================================================================== */
+
+/* Sayfa kökü: gün kartı katmanı buraya mutlak konumlanır. */
+.takvim-sayfa {
+    position: relative;
+    color: #1E2A24;
+}
+
+/* ---------- Sekmeler (hap) ---------- */
+.tk-sekmeler {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 18px;
+    background: #2F5D46;
+    border-radius: 999px;
+}
+
+.tk-sekme {
+    padding: 7px 18px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #FBF8F2;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .tk-sekme:hover {
+        background: rgba(251, 248, 242, .12);
+    }
+
+    .tk-sekme.secili {
+        background: #FBF8F2;
+        color: #2F5D46;
+    }
+
+    .tk-sekme:focus-visible {
+        outline: 2px solid #C8553D;
+        outline-offset: 2px;
+    }
+
+/* ---------- 1) Takvim: yerleşim ---------- */
+.tk-yerlesim {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 22px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .tk-yerlesim {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Yırtılan klonun kutusu. Kırpma yalnız animasyon süresince (tearSheet.js "yirtiliyor" ekler/kaldırır);
+   kalıcı olsa Radzen'in "+N daha" penceresi kenar günlerde kesilebilirdi. */
+.tk-kagit-alan {
+    position: relative;
+    padding-top: 14px; /* spiral halkalar bandın üstüne taşar */
+}
+
+    .tk-kagit-alan.yirtiliyor {
+        overflow: hidden;
+    }
+
+.takvim-kagit {
+    position: relative;
+    background: #FBF8F2;
+    border: 1px solid #DDD5C6;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(30, 42, 36, .12);
+}
+
+/* Spiral halkalar: bandın üst kenarına dizili kısa, yuvarlak çubuklar */
+.tk-spiral {
+    position: absolute;
+    top: -14px;
+    left: 28px;
+    right: 28px;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+    .tk-spiral span {
+        width: 9px;
+        height: 28px;
+        border-radius: 6px;
+        background: linear-gradient(90deg, #2c2c2c, #5a5a5a 50%, #2c2c2c);
+        box-shadow: 0 2px 2px rgba(0, 0, 0, .25);
+    }
+
+/* Yeşil bant */
+.tk-bant {
+    position: relative;
+    height: 150px;
+    padding: 26px 30px;
+    overflow: hidden;
+    background: #2F5D46;
+    color: #FBF8F2;
+    border-radius: 13px 13px 0 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+}
+
+.tk-bant-yazi {
+    position: relative;
+    z-index: 1;
+}
+
+.tk-yil {
+    font-size: .95rem;
+    letter-spacing: .12em;
+    opacity: .85;
+}
+
+.tk-ay {
+    margin: 2px 0 0;
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1;
+    color: #FBF8F2;
+}
+
+.tk-nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.tk-nav-dugme {
+    min-width: 34px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(251, 248, 242, .55);
+    border-radius: 999px;
+    background: rgba(251, 248, 242, .08);
+    color: #FBF8F2;
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+    .tk-nav-dugme:hover {
+        background: rgba(251, 248, 242, .2);
+    }
+
+    .tk-nav-dugme:focus-visible {
+        outline: 2px solid #F6E27A;
+        outline-offset: 2px;
+    }
+
+.tk-nav-bugun {
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.tk-manzara {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 320px;
+    height: 150px;
+    pointer-events: none;
+}
+
+@media (max-width: 700px) {
+    .tk-manzara {
+        opacity: .45;
+    }
+}
+
+/* ---------- Radzen ay ızgarası: kâğıt zemin, ince çizgiler ---------- */
+.takvim-kagit ::deep .rz-scheduler {
+    background: #FBF8F2;
+    border: none;
+    border-radius: 0 0 13px 13px;
+}
+
+.takvim-kagit ::deep .rz-view-header .rz-slot-header {
+    color: #5C665F;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .06em;
+    border-color: #DDD5C6;
+}
+
+.takvim-kagit ::deep .rz-slot,
+.takvim-kagit ::deep .rz-slot-header {
+    border-color: #DDD5C6;
+    background: transparent;
+}
+
+/* Gün numarası: tüm hücrelerde sol üstte, aynı kutuda (bugün halkası da aynı yerde, numaranın etrafında).
+   .rz-slot satır yönlü flex; başlık içeriği kadar geniş olduğu için solda durur — auto margin YOK. */
+.takvim-kagit ::deep .rz-month-view .rz-slot-title {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: 26px;
+    height: 26px;
+    margin: 5px 0 0 6px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    text-align: center;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #1E2A24;
+}
+
+.takvim-kagit ::deep .rz-slot[data-diger-ay] .rz-slot-title {
+    opacity: .4;
+}
+
+.takvim-kagit ::deep .rz-slot[data-haftasonu] .rz-slot-title {
+    color: #C8553D;
+}
+
+.takvim-kagit ::deep .rz-slot[data-bugun] .rz-slot-title {
+    border-color: #C8553D;
+    color: #C8553D;
+    font-weight: 800;
+}
+
+/* Zemin her durumda kâğıt. Radzen tıklanan/klavyeyle seçilen hücreye "rz-state-focused" ekler;
+   odak yalnız klavyede çerçeveyle gösterilir. Hover'da çok hafif sıcak bir ton. */
+.takvim-kagit ::deep .rz-slot[role="button"] {
+    position: relative;
+    cursor: pointer;
+    background: transparent;
+}
+
+    .takvim-kagit ::deep .rz-slot[role="button"].rz-state-focused,
+    .takvim-kagit ::deep .rz-slot[role="button"]:focus {
+        background: transparent;
+    }
+
+    .takvim-kagit ::deep .rz-slot[role="button"]:hover {
+        background: rgba(200, 85, 61, .035);
+    }
+
+    .takvim-kagit ::deep .rz-slot[role="button"]:focus {
+        outline: none;
+    }
+
+    .takvim-kagit ::deep .rz-slot[role="button"]:focus-visible {
+        outline: 2px solid #2F5D46;
+        outline-offset: -2px;
+    }
+
+/* ---------- Ay hücresindeki notlar (SlotRender: data-not-tur, data-note, data-randevu, --note-color, --not-egim) ----------
+   İğneli not: numaranın hemen altında başlayan, hücre genişliğinde kâğıt (en fazla 2 satır, "…").
+   O günde randevu varsa randevu çubukları numaranın altını kullandığı için not hücrenin DİBİNE iner ve
+   tek satıra küçülür; randevular notun üstünde çizilir (not z-index 0, Radzen olayları DOM'da sonra gelir).
+   ::after = kâğıt, ::before = iğne. */
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"]::after {
+    content: attr(data-note);
+    position: absolute;
+    z-index: 0;
+    top: 38px;
+    left: 8px;
+    right: 8px;
+    max-height: calc(2 * 1.1em + 12px);
+    padding: 7px 8px 5px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    text-overflow: ellipsis;
+    background: var(--note-color, #F6E27A);
+    color: #1E2A24;
+    font-family: 'Caveat', cursive;
+    font-size: 19px;
+    line-height: 1.1;
+    white-space: normal;
+    word-break: break-word;
+    transform: rotate(var(--not-egim, -1deg));
+    transform-origin: 50% 0;
+    box-shadow: 0 3px 6px rgba(30, 42, 36, .2);
+    pointer-events: none;
+}
+
+/* Kiremit iğne: kâğıdın üst ortasında */
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 33px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e98c78, #C8553D 60%, #8f3a29);
+    box-shadow: 0 2px 3px rgba(30, 42, 36, .35);
+    pointer-events: none;
+}
+
+/* Randevulu gün: not, görünen çubukların ALTINDA, tek satır. Çubuklar 33px'te başlar, her biri 18px
+   (aşağıdaki "Ay görünümü iş çubukları"); data-randevu = görünen çubuk sayısı (SlotRender). */
+.takvim-kagit ::deep .rz-slot[data-randevu="1"] { --not-ust: 55px; }
+.takvim-kagit ::deep .rz-slot[data-randevu="2"] { --not-ust: 73px; }
+
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"][data-randevu]::after {
+    top: var(--not-ust);
+    max-height: calc(1.1em + 6px);
+    padding: 3px 8px;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-size: 16px;
+}
+
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"][data-randevu]::before {
+    top: calc(var(--not-ust) - 5px);
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+}
+
+/* 3 çubuklu gün: hücrede kâğıda yer yok; not, numaranın yanında küçük iğneli kâğıt işaretine döner
+   (metin gün kartında). */
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"][data-randevu="3"]::after {
+    content: "";
+    top: 11px;
+    left: 38px;
+    right: auto;
+    width: 18px;
+    height: 14px;
+    padding: 0;
+}
+
+.takvim-kagit ::deep .rz-slot[data-not-tur="igneli"][data-randevu="3"]::before {
+    top: 7px;
+    left: 47px;
+}
+
+/* İğnesiz not: yalnız nokta, numaranın sağında (sağ üst "+N" bağlantısına ayrıldı) */
+.takvim-kagit ::deep .rz-slot[data-not-tur="nokta"]::after {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: 38px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--note-color, #F6E27A);
+    box-shadow: 0 0 0 1px rgba(30, 42, 36, .35);
+    pointer-events: none;
+}
+
+/* ---------- Ay görünümü iş çubukları ----------
+   Radzen çubukları haftanın üstünden (bant+1)*1.5em aşağıya, 1.5em yüksekliğinde koyar (em = .rz-event yazısı).
+   font-size 12px → bant 18px; .rz-events 15px aşağı → çubuklar 33/51/69px'te, numaranın (31px) altında.
+   Hücre ~100px: en çok 3 çubuk (Radzen sınırı) 87px'te biter. Slot position:relative olduğu için çubuklar
+   z-index ile hücrenin (ve not kâğıdının) üstüne alınır; yoksa tıklanamazlar. */
+.takvim-kagit ::deep .rz-month-view .rz-events {
+    top: 15px;
+}
+
+.takvim-kagit ::deep .rz-month-view .rz-event {
+    z-index: 2;
+    font-size: 12px;
+    padding: 1px 6px;
+    box-sizing: border-box;
+}
+
+.takvim-kagit ::deep .rz-month-view .rz-event-content {
+    position: relative;
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0 6px 0 16px;
+    background: #E3ECE5;
+    color: #1E3D2E;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color .12s;
+}
+
+    .takvim-kagit ::deep .rz-month-view .rz-event-content::before {
+        content: "";
+        position: absolute;
+        left: 6px;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: #2F5D46;
+    }
+
+    .takvim-kagit ::deep .rz-month-view .rz-event:hover .rz-event-content {
+        background: #D3E1D6;
+    }
+
+    /* Kendi atamam tamamlandı (AppointmentRender: tk-tamam) */
+    .takvim-kagit ::deep .rz-month-view .rz-event-content.tk-tamam {
+        text-decoration: line-through;
+        color: rgba(30, 61, 46, .55);
+        background: rgba(227, 236, 229, .55);
+    }
+
+        .takvim-kagit ::deep .rz-month-view .rz-event-content.tk-tamam::before {
+            opacity: .45;
+        }
+
+/* "+N" bağlantısı: Radzen hücrenin altına (6rem) koyar, hücre dışına taşar. Hücrenin sağ üstüne,
+   numarayla aynı sıraya alınır: left = gün sütunu başı (Radzen), + sütun genişliği − 6px, sağa yaslı. */
+.takvim-kagit ::deep .rz-month-view a.rz-event-list-btn {
+    z-index: 3;
+    top: -7px !important;
+    margin-inline-start: calc(14.285714% - 6px);
+    transform: translateX(-100%);
+    padding: 1px 4px;
+    color: #2F5D46;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    border-radius: 4px;
+}
+
+    .takvim-kagit ::deep .rz-month-view a.rz-event-list-btn:hover {
+        color: #1E3D2E;
+        background: #E3ECE5;
+        text-decoration: none;
+    }
+
+/* Hücre yüksekliği sabit; içerik dışarı taşmaz */
+.takvim-kagit ::deep .rz-month-view .rz-week {
+    overflow: hidden;
+}
+
+/* ---------- Gün kartı katmanı ---------- */
+.gun-katman {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 6vh;
+    background: rgba(251, 248, 242, .55);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+}
+
+.gun-katman:focus,
+.gun-kart-alan:focus {
+    outline: none; /* yalnız programatik odak (tabindex=-1) */
+}
+
+.gun-kart-alan {
+    /* Uzun sekmelerde (Hafta/Pano) kaydırılmış olsa da kart görünür alanda kalsın. */
+    position: sticky;
+    top: 6vh;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas:
+        "kart not"
+        "arac arac";
+    gap: 22px 28px;
+    align-items: center;
+    justify-items: center;
+    color: #1E2A24;
+    animation: gun-kart-ac 380ms cubic-bezier(.2, .9, .3, 1.15) both;
+}
+
+@keyframes gun-kart-ac {
+    from {
+        opacity: 0;
+        transform: scale(.82) translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gun-kart-alan {
+        animation: none;
+    }
+}
+
+.gun-kart {
+    grid-area: kart;
+    min-width: 230px;
+    padding: 22px 30px 26px;
+    text-align: center;
+    background: #FBF8F2;
+    border: 1px solid rgba(47, 93, 70, .25);
+    border-top: 8px solid #2F5D46;
+    border-radius: 10px;
+    box-shadow: 0 14px 34px rgba(30, 42, 36, .22);
+}
+
+.gun-kart-ay {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: #2F5D46;
+}
+
+.gun-kart-gun {
+    font-size: 110px;
+    font-weight: 800;
+    line-height: 1;
+    margin: 6px 0 4px;
+    color: #1E2A24;
+}
+
+.gun-kart-haftagunu {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.gun-kart-is {
+    margin-top: 10px;
+    font-size: .95rem;
+    color: #C8553D;
+}
+
+/* Not kâğıdı (2° eğik, iğneli) */
+.gun-not {
+    grid-area: not;
+    position: relative;
+    width: 240px;
+    height: 230px;
+    padding: 22px 16px 14px;
+    background: var(--not-renk, #F6E27A);
+    transform: rotate(2deg);
+    box-shadow: 0 12px 26px rgba(30, 42, 36, .22);
+    transition: background-color 120ms linear;
+}
+
+.gun-not-igne {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e98c78, #C8553D 60%, #8f3a29);
+    box-shadow: 0 3px 4px rgba(30, 42, 36, .35);
+}
+
+.gun-not textarea {
+    width: 100%;
+    height: 100%;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #1E2A24;
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+/* Araç çubuğu */
+.gun-arac {
+    grid-area: arac;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #FBF8F2;
+    border: 1px solid rgba(47, 93, 70, .25);
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(30, 42, 36, .18);
+}
+
+.gun-arac button,
+.gun-arac select {
+    font: inherit;
+    color: #1E2A24;
+}
+
+.gun-arac-renk {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(30, 42, 36, .2);
+    background: var(--renk);
+    cursor: pointer;
+}
+
+    .gun-arac-renk.secili {
+        border-color: #2F5D46;
+        box-shadow: 0 0 0 2px #FBF8F2, 0 0 0 4px #2F5D46;
+    }
+
+.gun-arac-saat-grup {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.gun-arac-saat {
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid rgba(47, 93, 70, .35);
+    border-radius: 999px;
+    background: #fff;
+    font-variant-numeric: tabular-nums;
+}
+
+    .gun-arac-saat:disabled {
+        opacity: .5;
+    }
+
+.gun-arac-dugme,
+.gun-arac-ikon,
+.gun-arac-kaydet {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(47, 93, 70, .35);
+    background: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+    .gun-arac-dugme[aria-pressed="true"] {
+        background: #2F5D46;
+        border-color: #2F5D46;
+        color: #FBF8F2;
+    }
+
+.gun-arac-ikon {
+    width: 30px;
+    padding: 0;
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.gun-arac-kaydet {
+    background: #2F5D46;
+    border-color: #2F5D46;
+    color: #FBF8F2;
+    font-weight: 600;
+}
+
+.gun-arac button:focus-visible,
+.gun-arac select:focus-visible {
+    outline: 2px solid #C8553D;
+    outline-offset: 2px;
+}
+
+.gun-kart-hata {
+    grid-column: 1 / -1;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: #FBF8F2;
+    border: 1px solid #C8553D;
+    color: #C8553D;
+    font-size: .9rem;
+}
+
+/* ---------- Bugün paneli (TakvimBugunPaneli) ---------- */
+.takvim-sayfa ::deep .bp-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    background: #FBF8F2;
+    border: 1px solid #DDD5C6;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(30, 42, 36, .1);
+}
+
+.takvim-sayfa ::deep .bp-ust {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.takvim-sayfa ::deep .bp-gun {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: .9;
+    color: #C8553D;
+}
+
+.takvim-sayfa ::deep .bp-bugun {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.takvim-sayfa ::deep .bp-tarih {
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .bp-cubuk {
+    height: 8px;
+    border-radius: 999px;
+    background: #DDD5C6;
+    overflow: hidden;
+}
+
+    .takvim-sayfa ::deep .bp-cubuk span {
+        display: block;
+        height: 100%;
+        background: #2F5D46;
+        border-radius: 999px;
+        transition: width 200ms ease;
+    }
+
+.takvim-sayfa ::deep .bp-ilerleme-yazi {
+    margin-top: 6px;
+    font-size: .85rem;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .bp-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.takvim-sayfa ::deep .bp-bos {
+    color: #5C665F;
+    font-style: italic;
+    padding: 6px 0;
+}
+
+.takvim-sayfa ::deep .bp-is {
+    display: grid;
+    grid-template-columns: 22px 46px 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed #DDD5C6;
+}
+
+.takvim-sayfa ::deep .bp-saat {
+    font-variant-numeric: tabular-nums;
+    color: #5C665F;
+    font-size: .9rem;
+}
+
+.takvim-sayfa ::deep .bp-baslik {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.takvim-sayfa ::deep .bp-is.tamam .bp-baslik {
+    text-decoration: line-through;
+    color: #5C665F;
+}
+
+/* Tik kutusu: gerçek checkbox görünmez ama odaklanabilir; görünen kutu yanında */
+.takvim-sayfa ::deep .bp-tik {
+    position: relative;
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .bp-tik input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+        .takvim-sayfa ::deep .bp-tik input:disabled {
+            cursor: default;
+        }
+
+.takvim-sayfa ::deep .bp-tik-kutu {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #2F5D46;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.takvim-sayfa ::deep .bp-tik input:checked + .bp-tik-kutu {
+    background: #2F5D46 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%23FBF8F2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.takvim-sayfa ::deep .bp-tik input:disabled + .bp-tik-kutu {
+    opacity: .45;
+}
+
+.takvim-sayfa ::deep .bp-tik input:focus-visible + .bp-tik-kutu {
+    outline: 2px solid #C8553D;
+    outline-offset: 2px;
+}
+
+.takvim-sayfa ::deep .bp-ekle {
+    align-self: flex-start;
+    padding: 8px 14px;
+    border: 1px dashed #2F5D46;
+    border-radius: 999px;
+    background: transparent;
+    color: #2F5D46;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .bp-ekle:hover {
+        background: rgba(47, 93, 70, .08);
+    }
+
+/* Küçük Odak kartı */
+.takvim-sayfa ::deep .bp-odak {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #DDD5C6;
+    border-radius: 12px;
+    background: #fff;
+    color: #1E2A24;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .bp-odak:hover {
+        border-color: #C8553D;
+    }
+
+.takvim-sayfa ::deep .bp-odak-dugme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    background: #C8553D;
+    color: #FBF8F2;
+    font-size: .85rem;
+}
+
+.takvim-sayfa ::deep .bp-odak-yazi {
+    display: flex;
+    flex-direction: column;
+}
+
+.takvim-sayfa ::deep .bp-odak-baslik {
+    font-size: .85rem;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .bp-odak-kalan {
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.takvim-sayfa ::deep .bp-ekle:focus-visible,
+.takvim-sayfa ::deep .bp-odak:focus-visible {
+    outline: 2px solid #C8553D;
+    outline-offset: 2px;
+}
+
+/* ---------- 2) Hafta (TakvimHafta): iki sayfalık çizgili defter ---------- */
+.takvim-sayfa ::deep .hf-baslik {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.takvim-sayfa ::deep .hf-baslik-yazi {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #1E2A24;
+}
+
+.takvim-sayfa ::deep .hf-nav {
+    display: flex;
+    gap: 6px;
+}
+
+.takvim-sayfa ::deep .hf-nav-dugme {
+    min-width: 34px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid #2F5D46;
+    border-radius: 999px;
+    background: #FBF8F2;
+    color: #2F5D46;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .hf-nav-dugme:hover {
+        background: #2F5D46;
+        color: #FBF8F2;
+    }
+
+.takvim-sayfa ::deep .hf-defter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    background: #FBF8F2;
+    border: 1px solid #DDD5C6;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(30, 42, 36, .12);
+}
+
+@media (max-width: 900px) {
+    .takvim-sayfa ::deep .hf-defter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .takvim-sayfa ::deep .hf-spiral {
+        display: none !important;
+    }
+}
+
+/* Çizgili kâğıt: 32px satır aralığı */
+.takvim-sayfa ::deep .hf-sayfa {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 22px;
+    background: repeating-linear-gradient(to bottom, transparent 0 31px, #DDD5C6 31px 32px);
+    background-position: 0 18px;
+}
+
+.takvim-sayfa ::deep .hf-sol {
+    border-radius: 14px 0 0 14px;
+}
+
+.takvim-sayfa ::deep .hf-sag {
+    border-radius: 0 14px 14px 0;
+}
+
+/* Ortadaki spiral: halka dizisi */
+.takvim-sayfa ::deep .hf-spiral {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 18px 0;
+    background: linear-gradient(90deg, rgba(30, 42, 36, .08), transparent 30%, transparent 70%, rgba(30, 42, 36, .08));
+}
+
+    .takvim-sayfa ::deep .hf-spiral span {
+        width: 22px;
+        height: 9px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #5a5a5a, #2c2c2c);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    }
+
+.takvim-sayfa ::deep .hf-gun {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+    min-height: 128px;
+    padding: 10px 6px;
+    border: none;
+    border-bottom: 2px solid #DDD5C6;
+    background: transparent;
+    color: #1E2A24;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .hf-gun:hover {
+        background: rgba(47, 93, 70, .04);
+    }
+
+    .takvim-sayfa ::deep .hf-gun:focus-visible {
+        outline: 2px solid #2F5D46;
+        outline-offset: -2px;
+    }
+
+.takvim-sayfa ::deep .hf-gun-sol {
+    display: flex;
+    flex-direction: column;
+}
+
+.takvim-sayfa ::deep .hf-gun-ad {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .hf-gun-no {
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.takvim-sayfa ::deep .hf-gun.bugun .hf-gun-ad,
+.takvim-sayfa ::deep .hf-gun.bugun .hf-gun-no {
+    color: #C8553D;
+}
+
+.takvim-sayfa ::deep .hf-gun-icerik {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.takvim-sayfa ::deep .hf-bos {
+    color: #DDD5C6;
+}
+
+.takvim-sayfa ::deep .hf-oge {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 30px;
+}
+
+.takvim-sayfa ::deep .hf-saat {
+    font-size: .8rem;
+    color: #5C665F;
+    font-variant-numeric: tabular-nums;
+}
+
+.takvim-sayfa ::deep .hf-yazi {
+    font-family: 'Caveat', cursive;
+    font-size: 1.35rem;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.takvim-sayfa ::deep .hf-oge.tamam .hf-yazi {
+    text-decoration: line-through;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .hf-etiket {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--not-renk, #F6E27A);
+    font-size: .72rem;
+    font-weight: 600;
+}
+
+.takvim-sayfa ::deep .hf-ilerleme {
+    margin-top: auto;
+    align-self: flex-end;
+    width: min(260px, 100%);
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #DDD5C6;
+    border-radius: 12px;
+    box-shadow: 0 6px 14px rgba(30, 42, 36, .08);
+}
+
+.takvim-sayfa ::deep .hf-ilerleme-ust {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    color: #5C665F;
+    font-size: .85rem;
+}
+
+    .takvim-sayfa ::deep .hf-ilerleme-ust strong {
+        font-size: 1.6rem;
+        color: #2F5D46;
+    }
+
+.takvim-sayfa ::deep .hf-cubuk {
+    height: 8px;
+    margin: 8px 0 6px;
+    border-radius: 999px;
+    background: #DDD5C6;
+    overflow: hidden;
+}
+
+    .takvim-sayfa ::deep .hf-cubuk span {
+        display: block;
+        height: 100%;
+        background: #2F5D46;
+    }
+
+.takvim-sayfa ::deep .hf-ilerleme-alt {
+    font-size: .8rem;
+    color: #5C665F;
+}
+
+/* ---------- 3) Pano (TakvimPano): mantar pano ---------- */
+.takvim-sayfa ::deep .pn-baslik {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.takvim-sayfa ::deep .pn-baslik-sol {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.takvim-sayfa ::deep .pn-baslik-yazi {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 800;
+}
+
+.takvim-sayfa ::deep .pn-sayi {
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .pn-filtre {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #2F5D46;
+    border-radius: 999px;
+}
+
+.takvim-sayfa ::deep .pn-hap {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #FBF8F2;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .takvim-sayfa ::deep .pn-hap.secili {
+        background: #FBF8F2;
+        color: #2F5D46;
+    }
+
+    .takvim-sayfa ::deep .pn-hap:focus-visible {
+        outline: 2px solid #C8553D;
+        outline-offset: 2px;
+    }
+
+/* Mantar: kahverengi zemin, hafif gözenek dokusu, koyu çerçeve */
+.takvim-sayfa ::deep .pn-mantar {
+    min-height: 420px;
+    padding: 34px 30px;
+    background-color: #A9814F;
+    background-image:
+        radial-gradient(rgba(122, 90, 54, .45) 1px, transparent 1.5px),
+        radial-gradient(rgba(255, 236, 200, .18) 1px, transparent 1.5px);
+    background-size: 9px 9px, 13px 13px;
+    background-position: 0 0, 4px 6px;
+    border: 14px solid #7A5A36;
+    border-radius: 12px;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, .25), 0 10px 26px rgba(30, 42, 36, .18);
+}
+
+.takvim-sayfa ::deep .pn-bos {
+    margin: 0;
+    padding: 30px;
+    text-align: center;
+    color: #FBF8F2;
+    font-size: 1.05rem;
+}
+
+.takvim-sayfa ::deep .pn-izgara {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px 26px;
+}
+
+@media (max-width: 900px) {
+    .takvim-sayfa ::deep .pn-izgara {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.takvim-sayfa ::deep .pn-not {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 150px;
+    padding: 22px 14px 14px;
+    border: none;
+    background: var(--not-renk, #F6E27A);
+    color: #1E2A24;
+    font: inherit;
+    text-align: left;
+    transform: rotate(var(--egim, 0deg));
+    box-shadow: 0 8px 14px rgba(0, 0, 0, .28);
+    cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+    .takvim-sayfa ::deep .pn-not:hover {
+        transform: rotate(0deg) scale(1.03);
+        box-shadow: 0 12px 20px rgba(0, 0, 0, .32);
+    }
+
+    .takvim-sayfa ::deep .pn-not:focus-visible {
+        outline: 3px solid #FBF8F2;
+        outline-offset: 3px;
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .takvim-sayfa ::deep .pn-not {
+        transition: none;
+    }
+}
+
+/* Üstte renkli iğne: iğneli kiremit, iğnesiz koyu yeşil */
+.takvim-sayfa ::deep .pn-igne {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin-left: -8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7fb39a, #2F5D46 60%, #1c3a2b);
+    box-shadow: 0 3px 4px rgba(0, 0, 0, .35);
+}
+
+.takvim-sayfa ::deep .pn-not.igneli .pn-igne {
+    background: radial-gradient(circle at 35% 35%, #e98c78, #C8553D 60%, #8f3a29);
+}
+
+.takvim-sayfa ::deep .pn-not-ust {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #2F5D46;
+}
+
+.takvim-sayfa ::deep .pn-saat {
+    font-variant-numeric: tabular-nums;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .pn-metin {
+    font-family: 'Caveat', cursive;
+    font-size: 1.45rem;
+    line-height: 1.1;
+    white-space: pre-line;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ---------- 4) Odak (TakvimOdak) ---------- */
+.takvim-sayfa ::deep .od {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 34px 20px 44px;
+    background: #FBF8F2;
+    border: 1px solid #DDD5C6;
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(30, 42, 36, .12);
+}
+
+.takvim-sayfa ::deep .od-is {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: min(420px, 100%);
+}
+
+.takvim-sayfa ::deep .od-is-etiket {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #5C665F;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.takvim-sayfa ::deep .od-is-secim {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid #DDD5C6;
+    border-radius: 999px;
+    background: #fff;
+    color: #1E2A24;
+    font: inherit;
+}
+
+    .takvim-sayfa ::deep .od-is-secim:focus-visible {
+        outline: 2px solid #2F5D46;
+        outline-offset: 2px;
+    }
+
+.takvim-sayfa ::deep .od-is-not {
+    font-size: .85rem;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .od-daire {
+    position: relative;
+    width: min(340px, 80vw);
+    aspect-ratio: 1;
+}
+
+    .takvim-sayfa ::deep .od-daire svg {
+        width: 100%;
+        height: 100%;
+    }
+
+.takvim-sayfa ::deep .od-iz {
+    fill: #fff;
+    stroke: #DDD5C6;
+    stroke-width: 10;
+}
+
+.takvim-sayfa ::deep .od-halka {
+    fill: none;
+    stroke: #C8553D;
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 300ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .takvim-sayfa ::deep .od-halka {
+        transition: none;
+    }
+}
+
+.takvim-sayfa ::deep .od-ic {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    padding: 0 40px;
+}
+
+.takvim-sayfa ::deep .od-sure {
+    font-size: clamp(3rem, 9vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #1E2A24;
+}
+
+.takvim-sayfa ::deep .od-durum {
+    font-size: .9rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #5C665F;
+}
+
+.takvim-sayfa ::deep .od-daire.calisiyor .od-durum {
+    color: #C8553D;
+}
+
+.takvim-sayfa ::deep .od-secili {
+    max-width: 100%;
+    margin-top: 4px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem;
+    color: #2F5D46;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.takvim-sayfa ::deep .od-dugmeler {
+    display: flex;
+    gap: 12px;
+}
+
+.takvim-sayfa ::deep .od-ana,
+.takvim-sayfa ::deep .od-ikinci {
+    min-width: 130px;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.takvim-sayfa ::deep .od-ana {
+    border: 1px solid #2F5D46;
+    background: #2F5D46;
+    color: #FBF8F2;
+}
+
+.takvim-sayfa ::deep .od-ikinci {
+    border: 1px solid #2F5D46;
+    background: transparent;
+    color: #2F5D46;
+}
+
+.takvim-sayfa ::deep .od-ana:focus-visible,
+.takvim-sayfa ::deep .od-ikinci:focus-visible {
+    outline: 2px solid #C8553D;
+    outline-offset: 2px;
+}
+

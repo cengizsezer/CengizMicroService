@@ -220,18 +220,6 @@ else
                                          OnOncekiDonemYukle="@(() => OpenMizanUploadDialog(Donem.Onceki))" />
                 }
             </RadzenTabsItem>
-
-            @* Etiketler ve Grup Görünümü EN SONDA. Sekme indeksleri aşağıdaki sabitlerde;
-               sıra değişirse onlar da güncellenmeli. Etiketler hiçbir resmi hesaba girmez. *@
-            <RadzenTabsItem Text="Etiketler" Icon="sell">
-                <EtiketlerTab FirmaId="@FirmaId" Donem="Donem.Cari" />
-            </RadzenTabsItem>
-
-            @* Grup Görünümü EN SONDA: mevcut indeksler kaymasın. Diğer firmaların ağacını
-               okuduğu için veri YALNIZCA sekmeye girildiğinde (Aktif) yüklenir. *@
-            <RadzenTabsItem Text="Grup Görünümü" Icon="hub">
-                <GrupGorunumuTab FirmaId="@FirmaId" Aktif="@(secilenSekme == GrupSekmesiIndeksi)" />
-            </RadzenTabsItem>
         </Tabs>
     </RadzenTabs>
 }
@@ -270,16 +258,16 @@ else
 
     // Sekme indeksi: RadzenTabsItem sırasıyla eşleşir. Sekme sırası değişirse burası da güncellenmeli.
     // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bordro Mutabakatı · 3 Bilanço · 4 Gelir Tablosu ·
-    //       5 Vergi Hesaplaması · 6 Dikey Yüzdeler · 7 Finansal Oranlar · 8 Etiketler · 9 Grup Görünümü
+    //       5 Vergi Hesaplaması · 6 Dikey Yüzdeler · 7 Finansal Oranlar
+    // (Etiketler ve Grup Görünümü sekmeleri 2026-12-22'de kaldırıldı.)
     // (Ayrı Aktif / Pasif sekmeleri kaldırıldı; Bilanço onların yerini aldı.)
     // İndekse bağlı kullanım: ?sekme=vergi derin bağlantısı (VergiKalemleri.razor'dan dönüş),
-    // Finansal Oranlar → "Bilanço'ya git", Grup Görünümü ve Bordro Mutabakatı tembel yüklemesi
+    // Finansal Oranlar → "Bilanço'ya git", Bordro Mutabakatı tembel yüklemesi
     // (Aktif), Bordro Mutabakatı → "Mizan sekmesine git".
     private const int MizanSekmesiIndeksi = 1;
     private const int BordroSekmesiIndeksi = 2;
     private const int BilancoSekmesiIndeksi = 3;
     private const int VergiSekmesiIndeksi = 5;
-    private const int GrupSekmesiIndeksi = 9;
 
     private int secilenSekme;
 
