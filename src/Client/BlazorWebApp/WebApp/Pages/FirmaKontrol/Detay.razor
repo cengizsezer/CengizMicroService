@@ -3,6 +3,7 @@
 @using Radzen
 @using WebApp.Application.RuleEngine
 @using WebApp.Application.Services
+@using WebApp.Application.Services.FirmaKontrol
 @using WebApp.Application.Services.Interfaces
 @using WebApp.Domain.Models.FirmaKontrol
 @using WebApp.Pages.FirmaKontrol.Components
@@ -43,7 +44,7 @@ else
                 <RadzenLabel Text="Hesap Dönemi" Component="fk-donem-secici" />
                 <RadzenDropDown @bind-Value="secilenDonemYili"
                                 Name="fk-donem-secici"
-                                Data="@donemYillari"
+                                Data="@HesapDonemleri.Yillar"
                                 TValue="int"
                                 Change="@(async _ => await DonemDegistiAsync())"
                                 Style="width: 110px;" />
@@ -70,7 +71,7 @@ else
         </RadzenStack>
     </div>
 
-    @* Sekme, kalem yönetiminden "Geri" ile dönüşte ?sekme=vergi ile seçilir. *@
+    @* Sekme, kalem yönetiminden "Geri" ile dönüşte ?sekme=vergi, Bordro Mutabakatı'ndan ?sekme=mizan ile seçilir. *@
     <RadzenTabs RenderMode="TabRenderMode.Client" @bind-SelectedIndex="secilenSekme">
         <Tabs>
             <RadzenTabsItem Text="Firma Kontrol" Icon="fact_check">
@@ -112,15 +113,6 @@ else
                               RawOnceki="rawOncekiValues"
                               RawAdByKod="rawAdValues" />
                 }
-            </RadzenTabsItem>
-
-            @* Bordro Mutabakatı: icmal ↔ Cari mizan. Kendi verisini yalnız sekme açıkken çeker
-               (Aktif); Mizan sekmesine yönlendirme indeksle yapılır. *@
-            <RadzenTabsItem Text="Bordro Mutabakatı" Icon="payments">
-                <BordroMutabakatiTab FirmaId="@FirmaId"
-                                     Yil="@secilenDonemYili"
-                                     Aktif="@(secilenSekme == BordroSekmesiIndeksi)"
-                                     OnMizanaGit="@(() => secilenSekme = MizanSekmesiIndeksi)" />
             </RadzenTabsItem>
 
             @* Bilanço: Aktif ve Pasif'i tek ekranda birleştirir; ayrı Aktif / Pasif
@@ -241,11 +233,6 @@ else
     // Seçili hesap dönemi — tek kaynak servistedir, bu alan onun UI aynasıdır.
     private int secilenDonemYili;
 
-    // Seçilebilir dönemler. DeclarationFollow'daki desenle aynı: birkaç geçmiş yıl +
-    // gelecek yıl (erken kapanış / devir için).
-    private static readonly IReadOnlyList<int> donemYillari =
-        Enumerable.Range(DateTime.Now.Year - 5, 7).Reverse().ToList();
-
     // Vergi beyannamesi dönemi de aynı seçiciden beslenir.
     private short VergiDonemYili => (short)secilenDonemYili;
 
@@ -257,17 +244,15 @@ else
     private IReadOnlyList<UyariSonucu> uyarilar = Array.Empty<UyariSonucu>();
 
     // Sekme indeksi: RadzenTabsItem sırasıyla eşleşir. Sekme sırası değişirse burası da güncellenmeli.
-    // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bordro Mutabakatı · 3 Bilanço · 4 Gelir Tablosu ·
-    //       5 Vergi Hesaplaması · 6 Dikey Yüzdeler · 7 Finansal Oranlar
+    // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bilanço · 3 Gelir Tablosu ·
+    //       4 Vergi Hesaplaması · 5 Dikey Yüzdeler · 6 Finansal Oranlar
     // (Etiketler ve Grup Görünümü sekmeleri 2026-12-22'de kaldırıldı.)
     // (Ayrı Aktif / Pasif sekmeleri kaldırıldı; Bilanço onların yerini aldı.)
     // İndekse bağlı kullanım: ?sekme=vergi derin bağlantısı (VergiKalemleri.razor'dan dönüş),
-    // Finansal Oranlar → "Bilanço'ya git", Bordro Mutabakatı tembel yüklemesi
-    // (Aktif), Bordro Mutabakatı → "Mizan sekmesine git".
+    // ?sekme=mizan (Bordro Mutabakatı sayfası → "Mizan sekmesine git"), Finansal Oranlar → "Bilanço'ya git".
     private const int MizanSekmesiIndeksi = 1;
-    private const int BordroSekmesiIndeksi = 2;
-    private const int BilancoSekmesiIndeksi = 3;
-    private const int VergiSekmesiIndeksi = 5;
+    private const int BilancoSekmesiIndeksi = 2;
+    private const int VergiSekmesiIndeksi = 4;
 
     private int secilenSekme;
 
@@ -282,8 +267,8 @@ else
 
         if (sorgu.TryGetValue("sekme", out var sekme) && sekme == "vergi")
             secilenSekme = VergiSekmesiIndeksi;
-        else if (sekme == "bordro")     // menüdeki Bordro Mutabakatı kısayolu
-            secilenSekme = BordroSekmesiIndeksi;
+        else if (sekme == "mizan")
+            secilenSekme = MizanSekmesiIndeksi;
 
         katalogAnahtari = sorgu.TryGetValue("katalog", out var anahtar) ? anahtar.ToString() : null;
 
@@ -450,9 +435,5 @@ else
         }
     }
 
-    // Bordro Mutabakatı kısayolundan gelindiyse firma seçimi de o kısayolda kalır.
-    private void GoBack() => Navigation.NavigateTo(
-        QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query).TryGetValue("sekme", out var s) && s == "bordro"
-            ? "/firmakontrol?sekme=bordro"
-            : "/firmakontrol");
+    private void GoBack() => Navigation.NavigateTo("/firmakontrol");
 }

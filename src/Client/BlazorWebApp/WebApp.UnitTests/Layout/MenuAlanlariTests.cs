@@ -18,10 +18,11 @@ public class MenuAlanlariTests
     [InlineData("/hesaplamalar/finansman-gider-kisitlamasi", "Hesaplamalar", "Finansman Gider Kısıtlaması")]
     [InlineData("/hesaplamalar", "Personel / SGK", null)]
     [InlineData("/hesaplamalar/bordro", "Personel / SGK", "Bordro Hesaplaması")]
-    [InlineData("/firmakontrol?sekme=bordro", "Personel / SGK", "Bordro Mutabakatı")]
-    [InlineData("/firmakontrol/5?sekme=bordro", "Personel / SGK", "Bordro Mutabakatı")]
+    [InlineData("/bordro-mutabakati", "Personel / SGK", "Bordro Mutabakatı")]
+    [InlineData("/bordro-mutabakati?firma=5&yil=2025", "Personel / SGK", "Bordro Mutabakatı")]
     [InlineData("/firmakontrol", "Raporlar", "Firma Kontrol")]
     [InlineData("/firmakontrol/5?sekme=vergi&katalog=1", "Raporlar", "Firma Kontrol")]
+    [InlineData("/firmakontrol/5?sekme=mizan", "Raporlar", "Firma Kontrol")]
     [InlineData("/firma-kontrol/vergi-kalemleri?firmaId=5", "Raporlar", "Firma Kontrol")]
     [InlineData("/banka-otomasyon/onay/12", "Finans", "Aktar")]
     [InlineData("/finans/banka-tanimlari", "Finans", "Banka Tanımları")]
@@ -65,7 +66,7 @@ public class MenuAlanlariTests
         foreach (var alan in MenuAlanlari.Hepsi)
             foreach (var satir in alan.Sayfalar)
             {
-                var yol = satir.Yol!.Split('?')[0];
+                var yol = satir.Yol!;
                 Assert.Contains(rotalar, r => string.Equals(r, yol, StringComparison.OrdinalIgnoreCase)
                     || (r.EndsWith("/{Slug}") && r[..r.LastIndexOf('/')] == yol[..yol.LastIndexOf('/')] && yol.Count(c => c == '/') > 1));
                 Assert.Equal((alan, satir), MenuAlanlari.Bul(satir.Yol!));

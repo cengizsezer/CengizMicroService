@@ -2,17 +2,19 @@
 @using WebApp.Application.Services.FirmaKontrol
 @using WebApp.Application.Services.Yonetim
 @using WebApp.Domain.Models.FirmaKontrol
+@using WebApp.Pages.FirmaKontrol.Components
 @using WebApp.Shared.Dto.FirmaKontrol
 
 @inject IFirmaKontrolApiClient Api
 @inject DialogService Dialog
 @inject NotificationService Notif
+@implements IDisposable
 
 @*
     Bordro hesap eşleştirmesi — her grup için birden çok mizan kodu. Kodlar Cari mizanın
     kırılım ağacından (HesapSeciciDialog) seçilir ya da elle yazılır. Sunucu kodları normalize
     ederek ("360.01" → "360 01") saklar, boş/yinelenenleri atar. Kaydedilen eşleme dialog
-    sonucu olarak döner; sekme mutabakatı yeniden hesaplatır.
+    sonucu olarak döner; panel mutabakatı yeniden hesaplatır.
 *@
 
 <RadzenStack Gap="0.75rem" class="bm-esleme">
@@ -83,9 +85,14 @@
     private TesvikKayitSekli _tesvik;
     private bool _kaydediliyor;
 
+    /// <summary>Pencere kapandı (örn. sayfadan çıkıldı); sonradan dönen yanıt bildirim üretmez, başka pencereyi kapatmaz.</summary>
+    private bool _kapandi;
+
+    public void Dispose() => _kapandi = true;
+
     protected override void OnInitialized()
     {
-        // Kopya üzerinde çalışılır; Vazgeç sekmedeki eşlemeyi değiştirmez.
+        // Kopya üzerinde çalışılır; Vazgeç paneldeki eşlemeyi değiştirmez.
         _gruplar =
         [
             new() { Baslik = "Personel gider hesapları (7xx)", Not = "Ocak..ay kümülatif maliyetle karşılaştırılır", Kodlar = Esleme.GiderHesaplari.ToList() },
@@ -146,9 +153,11 @@
                 TesvikKayitSekli = _tesvik,
             };
             var kaydedilen = await Api.SaveBordroEslemesiAsync(FirmaId, dto);
+            if (_kapandi) return;
             Notif.Notify(NotificationSeverity.Success, "Hesap eşleştirmesi kaydedildi", null, 3000);
             Dialog.Close(kaydedilen);
         }
+        catch (Exception) when (_kapandi) { }
         catch (ApiClientException ex)
         {
             Notif.Notify(NotificationSeverity.Error, "Kaydedilemedi", ex.Message, 8000);

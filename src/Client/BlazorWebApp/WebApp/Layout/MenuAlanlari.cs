@@ -3,7 +3,7 @@ namespace WebApp.Layout
     /// <summary>
     /// Sol menünün bir satırı. <paramref name="Alt"/> doluysa satır yalnız açılan bir gruptur, adresi yoktur.
     /// </summary>
-    /// <param name="Yol">Sayfa adresi. Sorgu içeriyorsa (<c>?sekme=bordro</c>) o sorgu da tutmalıdır.</param>
+    /// <param name="Yol">Sayfa adresi (sorgusuz).</param>
     /// <param name="Izin">Satırı görmek için gereken izin (<c>perm</c> claim'i).</param>
     /// <param name="Rol">Satırı görmek için gereken rol.</param>
     /// <param name="EkOnekler">Menüde satırı olmayan ama bu satıra ait adresler (detay ve onay ekranları).</param>
@@ -89,8 +89,7 @@ namespace WebApp.Layout
             new MenuAlani("Personel / SGK", new MenuSatiri[]
             {
                 new("Bordro Hesaplaması", "payments", "/hesaplamalar/bordro"),
-                // Firma Kontrol'ün bir sekmesine kısayol: önce firma seçilir, sonra o sekme açılır.
-                new("Bordro Mutabakatı", "rule", "/firmakontrol?sekme=bordro")
+                new("Bordro Mutabakatı", "rule", "/bordro-mutabakati")
             }, "/hesaplamalar"),
 
             new MenuAlani("Raporlar", new MenuSatiri[]
@@ -156,25 +155,20 @@ namespace WebApp.Layout
             Hepsi.SelectMany(a => a.Sayfalar).Select(s => s.Izin).OfType<string>().Distinct().ToList();
 
         /// <summary>
-        /// Adresin ait olduğu alan ve satır. En uzun eşleşen adres kazanır; sorgulu satır, sorgu tutuyorsa sorgusuza
-        /// yeğlenir. Menüde karşılığı olmayan adreste (eski sayfalar, 404) <c>null</c> döner, seçili alan değişmez.
+        /// Adresin ait olduğu alan ve satır. En uzun eşleşen adres kazanır, adresteki sorgu
+        /// dikkate alınmaz. Menüde karşılığı olmayan adreste (eski sayfalar, 404) <c>null</c> döner, seçili alan değişmez.
         /// </summary>
-        /// <param name="adres">Kökten başlayan adres: <c>/firmakontrol/5?sekme=bordro</c>.</param>
+        /// <param name="adres">Kökten başlayan adres: <c>/firmakontrol/5?sekme=vergi</c>.</param>
         public static (MenuAlani Alan, MenuSatiri? Satir)? Bul(string adres)
         {
-            adres = adres.Split('#')[0];
-            var soru = adres.IndexOf('?');
-            var yol = (soru < 0 ? adres : adres[..soru]).TrimEnd('/');
-            var sorgu = soru < 0 ? Array.Empty<string>() : adres[(soru + 1)..].Split('&');
+            var yol = adres.Split('#', '?')[0].TrimEnd('/');
 
             (MenuAlani, MenuSatiri?)? en = null;
             var enPuan = 0;
 
             void Dene(string aday, MenuAlani alan, MenuSatiri? satir)
             {
-                var p = aday.Split('?');
-                if (!Altinda(yol, p[0])) return;
-                if (p.Length > 1 && !sorgu.Contains(p[1], StringComparer.OrdinalIgnoreCase)) return;
+                if (!Altinda(yol, aday)) return;
                 if (aday.Length <= enPuan) return;
                 enPuan = aday.Length;
                 en = (alan, satir);

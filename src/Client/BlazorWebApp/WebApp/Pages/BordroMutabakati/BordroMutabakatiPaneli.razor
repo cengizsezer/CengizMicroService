@@ -9,19 +9,21 @@
 @inject IFirmaKontrolApiClient Api
 @inject DialogService Dialog
 @inject NotificationService Notif
+@implements IDisposable
 
 @*
     BORDRO MUTABAKATI — yüklenen bordro icmali ile kayıtlı Cari mizanın karşılaştırması.
     Yapı: bordro-mutabakat.html mockup'ı (yükleme bandı · özet kartları · mizan karşılaştırması ·
     12 aylık özet · boş durum). Renk/yazı uygulamanın dili: Radzen bileşenleri + --rz-* değişkenleri,
-    tablolar fk-mizan-table, sekmeye özgü ayrıntılar app.css'teki bm- bloğunda (FirmaKontrol'ün
-    diğer sekmeleri gibi global app.css; scoped .razor.css yok).
+    tablolar fk-mizan-table, bu ekrana özgü ayrıntılar app.css'teki bm- bloğunda (global app.css;
+    scoped .razor.css yok).
 
     Mutabakat (beklenen / fark / tutuyor) SUNUCUDA hesaplanır (BordroMutabakatHesaplayici);
-    bu sekme yalnız gösterir. Özet kartları ve aylık tablo icmalden türetilir; formüller
-    BordroIcmalSunumu'nda tek yerde. Mizan bu sekmede yüklenmez: Mizan sekmesindeki Cari
-    mizan kullanılır. Veri yalnız sekme açıkken (Aktif) yüklenir; her girişte tazelenir,
-    çünkü mizan arada yeniden yüklenmiş olabilir.
+    bu panel yalnız gösterir. Özet kartları ve aylık tablo icmalden türetilir; formüller
+    BordroIcmalSunumu'nda tek yerde. Mizan burada yüklenmez: Firma Kontrol'ün
+    Mizan sekmesindeki Cari mizan kullanılır. Panel tek firma ve tek yıl için yaşar: sayfa, seçim
+    değişince @key ile yenisini kurar. Kapanan panelin süren isteği sonuçlanır ama ekrana hata
+    ya da bildirim vermez (_kapandi).
 *@
 
 <div class="bm-kok">
@@ -438,10 +440,10 @@
     [Parameter] public int FirmaId { get; set; }
     [Parameter] public int Yil { get; set; }
 
-    /// <summary>Sekme açık mı; veri yalnız açıkken yüklenir.</summary>
-    [Parameter] public bool Aktif { get; set; }
+    /// <summary>Dosya yüklemesi başladı (true) / bitti (false); sayfa bu sürede firma ve dönem seçimini kilitler.</summary>
+    [Parameter] public EventCallback<bool> DosyaYukleniyorDegisti { get; set; }
 
-    /// <summary>"Mizan sekmesine git" — Detay sekmeyi değiştirir.</summary>
+    /// <summary>"Mizan sekmesine git" — sayfa, firmanın Raporlar'daki detayını Mizan sekmesiyle açar.</summary>
     [Parameter] public EventCallback OnMizanaGit { get; set; }
 
     /// <summary>İcmal dosyası üst sınırı (sunucudaki uç ile aynı: 20 MB).</summary>
@@ -460,35 +462,19 @@
     private bool _dosyaYukleniyor;
     private string? _hata;
 
-    private bool _oncekiAktif;
-    private int _yuklenenYil;
-    private int _yuklenenFirmaId;
+    /// <summary>Panel ekrandan kalktı; sonradan dönen yanıtlar sessizce bırakılır.</summary>
+    private bool _kapandi;
 
     private bool IcmalVar => _icmal is { Aylar.Count: > 0 };
     private TesvikKayitSekli TesvikSekli => _esleme?.TesvikKayitSekli ?? TesvikKayitSekli.GiderdenDusulur;
 
-    protected override async Task OnParametersSetAsync()
-    {
-        var yeniAcildi = Aktif && !_oncekiAktif;
-        _oncekiAktif = Aktif;
-        if (!Aktif) return;
+    protected override Task OnInitializedAsync() => TumunuYukleAsync();
 
-        var degisti = Yil != _yuklenenYil || FirmaId != _yuklenenFirmaId;
-        if (!yeniAcildi && !degisti) return;
-
-        if (degisti)
-        {
-            _secilenAy = null;
-            _yuklemeSonucu = null;
-        }
-        _yuklenenYil = Yil;
-        _yuklenenFirmaId = FirmaId;
-
-        await TumunuYukleAsync();
-    }
+    public void Dispose() => _kapandi = true;
 
     private async Task TumunuYukleAsync()
     {
+        if (_kapandi) return;
         _yukleniyor = true;
         _hata = null;
         StateHasChanged();
@@ -498,6 +484,7 @@
             var eslemeGorevi = Api.GetBordroEslemesiAsync(FirmaId);
             _icmal = await icmalGorevi;
             _esleme = await eslemeGorevi;
+            if (_kapandi) return;
 
             // Seçili ay artık yüklü değilse (yeni icmal) varsayılana (son ay) dön.
             if (_secilenAy is { } a && !_icmal.Aylar.Any(x => x.Ay == a))
@@ -505,6 +492,7 @@
 
             await MutabakatYukleAsync();
         }
+        catch (Exception) when (_kapandi) { }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
             _hata = $"Bordro mutabakatı yüklenemedi: {ex.Message}";
@@ -527,12 +515,14 @@
 
     private async Task YenidenHesaplaAsync()
     {
+        if (_kapandi) return;
         _yukleniyor = true;
         _hata = null;
         try
         {
             await MutabakatYukleAsync();
         }
+        catch (Exception) when (_kapandi) { }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
             _hata = $"Mutabakat hesaplanamadı: {ex.Message}";
@@ -629,11 +619,13 @@
             if (onay != true) return;
         }
 
+        // FirmaId ve Yil bu panelin ömrü boyunca değişmez (@key): dosya, yükleme başlarken seçili olan firma ve yıla gider.
         _dosyaYukleniyor = true;
-        StateHasChanged();
         var akislar = new List<MemoryStream>();
         try
         {
+            await DosyaYukleniyorDegisti.InvokeAsync(true);
+
             var dosyalar = new List<BordroYuklenecekDosya>();
             foreach (var f in gonderilecek)
             {
@@ -646,6 +638,7 @@
             }
 
             var sonuc = await Api.YukleBordroIcmalAsync(FirmaId, Yil, dosyalar);
+            if (_kapandi) return;
 
             // Eski biçim yanıt (dosya listesi yok): üst düzey hata/uyarıyı tek satıra çevir.
             if (sonuc.Dosyalar.Count == 0)
@@ -668,6 +661,7 @@
                 await TumunuYukleAsync();
             }
         }
+        catch (Exception) when (_kapandi) { }
         catch (IOException)
         {
             _hata = "Dosya 20 MB sınırını aşıyor.";
@@ -680,6 +674,7 @@
         {
             foreach (var a in akislar) await a.DisposeAsync();
             _dosyaYukleniyor = false;
+            if (!_kapandi) await DosyaYukleniyorDegisti.InvokeAsync(false);
         }
     }
 
@@ -710,6 +705,7 @@
             _icmal = await Api.BordroYokIsaretleAsync(FirmaId, Yil, ay);
             await YenidenHesaplaAsync();
         }
+        catch (Exception) when (_kapandi) { }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
             _hata = $"İşaretlenemedi: {ex.Message}";
@@ -735,6 +731,7 @@
             await Api.DeleteBordroIcmalAyiAsync(FirmaId, Yil, kayit.Ay);
             await TumunuYukleAsync();
         }
+        catch (Exception) when (_kapandi) { }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
             _hata = $"{ayAdi} silinemedi: {ex.Message}";
@@ -773,11 +770,13 @@
         try
         {
             await Api.DeleteBordroIcmalAsync(FirmaId, Yil);
+            if (_kapandi) return;
             _yuklemeSonucu = null;
             _secilenAy = null;
             Notif.Notify(NotificationSeverity.Info, "İcmal silindi", null, 3000);
             await TumunuYukleAsync();
         }
+        catch (Exception) when (_kapandi) { }
         catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
         {
             _hata = $"İcmal silinemedi: {ex.Message}";
@@ -821,7 +820,6 @@
         "İşsizlik işveren payı", "Gelir vergisi", "Damga vergisi", "Net ödenecek"
     ];
 
-    /// <summary>Sayfada aynı anda iki Detay açık olmaz ama yine de firma bazında tekil.</summary>
     private string DosyaGirdiId => $"bm-icmal-dosya-{FirmaId}";
 
     private static string T(decimal tutar) => tutar.ToString("N2", Tr);

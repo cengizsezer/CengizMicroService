@@ -1,0 +1,99 @@
+@page "/bordro-mutabakati"
+
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Application.Services
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Interfaces
+@using WebApp.Pages.BankaEkstre.Bolumler
+
+@attribute [Authorize]
+
+@inject IFirmaKontrolService FirmaKontrolService
+@inject IFirmaSecenekleri Firmalar
+@inject NavigationManager Nav
+
+@*
+    Personel / SGK → Bordro Mutabakatı. Sayfa yalnız firma ve dönemi seçtirir; işin tamamı BordroMutabakatiPaneli'nde.
+    Seçim adreste durur (BordroMutabakatiAdresi): yenilemede ve Mizan'dan geri dönüşte korunur.
+*@
+
+<PageTitle>Bordro Mutabakatı</PageTitle>
+
+<RadzenStack Orientation="Orientation.Vertical" Gap="1rem" AlignItems="AlignItems.Stretch">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+        <RadzenIcon Icon="rule" Style="font-size:2rem; color: var(--rz-primary);" />
+        <RadzenText TextStyle="TextStyle.H4" class="rz-m-0">Bordro Mutabakatı</RadzenText>
+    </RadzenStack>
+
+    @if (!_hazir)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+    }
+    else
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Firma</RadzenText>
+                <FirmaSecici FirmaId="@_firmaId" FirmaIdChanged="@(f => Git(f, _yil))"
+                             Disabled="@_dosyaYukleniyor" Uyar="false" Style="width:360px; max-width:100%" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenLabel Text="Hesap Dönemi" Component="bm-donem" />
+                <RadzenDropDown TValue="int" Name="bm-donem" Data="@HesapDonemleri.Yillar" Value="@_yil"
+                                ValueChanged="@((int y) => Git(_firmaId, y))"
+                                Disabled="@_dosyaYukleniyor" Style="width:110px" />
+            </RadzenStack>
+        </RadzenStack>
+
+        @if (_firmaId == 0)
+        {
+            <RadzenCard class="rz-p-4">
+                <em>@(_firmaVar ? "Firma seçin." : "Aktif firma bulunamadı ya da firma listesi alınamadı.")</em>
+            </RadzenCard>
+        }
+        else
+        {
+            @* Anahtar değişince panel sıfırdan kurulur: önceki firmanın/yılın verisi ve geç gelen yanıtı taşınmaz. *@
+            <BordroMutabakatiPaneli @key="(_firmaId, _yil)" FirmaId="@_firmaId" Yil="@_yil"
+                                    DosyaYukleniyorDegisti="@(y => _dosyaYukleniyor = y)" OnMizanaGit="MizanaGit" />
+        }
+    }
+</RadzenStack>
+
+@code {
+    // Metin olarak alınır: int parametre, "?yil=abc" gibi bir adreste sayfayı hataya düşürürdü.
+    [SupplyParameterFromQuery(Name = "firma")] public string? FirmaSorgu { get; set; }
+    [SupplyParameterFromQuery(Name = "yil")] public string? YilSorgu { get; set; }
+
+    private bool _hazir;
+    private bool _firmaVar;
+    private int _firmaId;
+    private int _yil;
+
+    /// <summary>Panel bordro dosyası yüklerken firma ve dönem seçimi kilitlidir.</summary>
+    private bool _dosyaYukleniyor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var firmalar = await Firmalar.HepsiAsync();
+
+        // Buradan sonrası bekleme içermez: firma, yıl ve servisin dönemi birlikte değişir.
+        var firmaId = BordroMutabakatiAdresi.FirmaCoz(FirmaSorgu, firmalar);
+        var yil = BordroMutabakatiAdresi.YilCoz(YilSorgu, FirmaKontrolService.AktifDonemYili);
+
+        // Panel çizilmeden ÖNCE: "Hesap seç" penceresi ve Raporlar'daki detay yılı bu servisten okur.
+        FirmaKontrolService.SetDonemYili(yil);
+
+        // Yeni panel kuruluyor; kapanan panel kilidi artık kendisi açamaz.
+        if (firmaId != _firmaId || yil != _yil) _dosyaYukleniyor = false;
+
+        _firmaVar = firmalar.Count > 0;
+        _firmaId = firmaId;
+        _yil = yil;
+        _hazir = true;
+    }
+
+    private void Git(int firmaId, int yil) => Nav.NavigateTo(BordroMutabakatiAdresi.Kur(firmaId, yil), replace: true);
+
+    private void MizanaGit() => Nav.NavigateTo($"/firmakontrol/{_firmaId}?sekme=mizan");
+}

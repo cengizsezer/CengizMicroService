@@ -894,17 +894,47 @@ namespace WebApp.Application.Services
                 var firma = _firms.FirstOrDefault(f => f.Id == firmaId);
                 if (firma is null) return;
 
+                // Dönem, yanıt beklenirken değişebilir (SetDonemYili). Eski yılın yanıtı yeni yılın
+                // önbelleğine yazılmasın diye yıl değiştiyse yeniden okunur; önbellek ancak iki
+                // yanıt da geldikten sonra, araya bekleme girmeden doldurulur.
+                int yil;
                 List<FirmaKontrolMizanSatirDto> rows;
-                try
+                var agaclar = new List<(Donem Donem, List<HesapDugumu> Dugumler)>();
+                do
                 {
-                    rows = await _kontrolApiClient.GetMizanAsync(firmaId, CurrentYil);
-                }
-                catch (Exception ex)
-                {
-                    // API başarısız: bayrağı YAKMA, sonraki erişimde tekrar denensin.
-                    Console.WriteLine($"[MizanLoad HATA] {ex}");
-                    return;
-                }
+                    yil = CurrentYil;
+                    agaclar.Clear();
+
+                    try
+                    {
+                        rows = await _kontrolApiClient.GetMizanAsync(firmaId, yil);
+                    }
+                    catch (Exception ex)
+                    {
+                        // API başarısız: bayrağı YAKMA, sonraki erişimde tekrar denensin.
+                        Console.WriteLine($"[MizanLoad HATA] {ex}");
+                        return;
+                    }
+
+                    // Kırılım ağacı ham değerlerin yanında saklanır; aynı hidrasyonda geri okunur.
+                    // Ayrı try: eski kayıtlarda ya da uç yoksa ağaç gelmez — bu HATA DEĞİL, ağaç
+                    // boş kalır ve seçici "bu dönemin mizanını yeniden yükleyin" der.
+                    try
+                    {
+                        foreach (var a in await _kontrolApiClient.GetMizanAgacAsync(firmaId, yil))
+                        {
+                            agaclar.Add(((Donem)a.Donem, a.Dugumler
+                                .Select(d => HesapDugumu.Olustur(d.Kod, d.Ad, d.BorcBakiye, d.AlacakBakiye, d.Bakiye))
+                                .Where(d => d is not null)
+                                .Select(d => d!)
+                                .ToList()));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[MizanAgacLoad HATA] {ex.Message}");
+                    }
+                } while (yil != CurrentYil);
 
                 var rawCari = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
                 var rawOnceki = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
@@ -929,28 +959,8 @@ namespace WebApp.Application.Services
                 _rawCariByFirm[firmaId] = rawCari;
                 _rawAdByFirm[firmaId] = adMap;
 
-                // Kırılım ağacı ham değerlerin yanında saklanır; aynı hidrasyonda geri okunur.
-                // Ayrı try: eski kayıtlarda ya da uç yoksa ağaç gelmez — bu HATA DEĞİL, ağaç
-                // boş kalır ve seçici "bu dönemin mizanını yeniden yükleyin" der.
-                try
-                {
-                    var agaclar = await _kontrolApiClient.GetMizanAgacAsync(firmaId, CurrentYil);
-
-                    foreach (var a in agaclar)
-                    {
-                        var hedef = (Donem)a.Donem == Donem.Cari ? _agacCariByFirm : _agacOncekiByFirm;
-
-                        hedef[firmaId] = a.Dugumler
-                            .Select(d => HesapDugumu.Olustur(d.Kod, d.Ad, d.BorcBakiye, d.AlacakBakiye, d.Bakiye))
-                            .Where(d => d is not null)
-                            .Select(d => d!)
-                            .ToList();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[MizanAgacLoad HATA] {ex.Message}");
-                }
+                foreach (var (donem, dugumler) in agaclar)
+                    (donem == Donem.Cari ? _agacCariByFirm : _agacOncekiByFirm)[firmaId] = dugumler;
 
                 _mizanHydratedFirms.Add(firmaId);
             }
