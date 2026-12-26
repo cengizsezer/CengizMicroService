@@ -24,6 +24,9 @@ public class MenuAlanlariTests
     [InlineData("/firmakontrol/5?sekme=vergi&katalog=1", "Raporlar", "Firma Kontrol")]
     [InlineData("/firmakontrol/5?sekme=mizan", "Raporlar", "Firma Kontrol")]
     [InlineData("/firma-kontrol/vergi-kalemleri?firmaId=5", "Raporlar", "Firma Kontrol")]
+    [InlineData("/analiz/dikey-yuzdeler?firma=5&yil=2025", "Analiz", "Dikey Yüzdeler")]
+    [InlineData("/analiz/yatay-yuzdeler", "Analiz", "Yatay Yüzdeler")]
+    [InlineData("/analiz/finansal-oranlar", "Analiz", "Finansal Oranlar")]
     [InlineData("/banka-otomasyon/onay/12", "Finans", "Aktar")]
     [InlineData("/finans/banka-tanimlari", "Finans", "Banka Tanımları")]
     [InlineData("/ticaret-sicil/duzenle/4", "Bilgi", "Ticaret Sicil İşlemleri")]
@@ -53,7 +56,7 @@ public class MenuAlanlariTests
     [Fact]
     public void Ust_bant_sirasi_Hesaplamalar_Finans_ile_Bilgi_arasinda()
         => Assert.Equal(
-            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Personel / SGK", "Raporlar", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
+            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Personel / SGK", "Raporlar", "Analiz", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
             MenuAlanlari.Hepsi.Select(a => a.Ad));
 
     [Fact]
@@ -91,6 +94,19 @@ public class MenuAlanlariTests
         Assert.Equal("/beyannameler/ozet", b.IlkGorunenYol(_ => false, _ => false));
         Assert.Equal("/beyannameler/takip", b.IlkGorunenYol(i => i == "BeyannameTakip.View", _ => false));
         Assert.Equal("/yonetim/firmalar", MenuAlanlari.Hepsi.Single(a => a.Ad == "Ayarlar").IlkGorunenYol(_ => true, _ => true));
+    }
+
+    [Fact]
+    public void Analiz_menusu_firma_ve_yili_tasir()
+    {
+        var analiz = MenuAlanlari.Hepsi.Single(a => a.Ad == "Analiz");
+        var oranlar = analiz.Sayfalar.Single(s => s.Ad == "Finansal Oranlar");
+        Assert.Equal("/analiz/finansal-oranlar?firma=5&yil=2025", analiz.Baglanti(oranlar, "/analiz/dikey-yuzdeler?firma=5&yil=2025"));
+        Assert.Equal("/analiz/finansal-oranlar", analiz.Baglanti(oranlar, "/analiz/dikey-yuzdeler"));
+        Assert.Equal("/analiz/finansal-oranlar", analiz.Baglanti(oranlar, "/bordro-mutabakati?firma=5&yil=2025"));
+
+        var sgk = MenuAlanlari.Hepsi.Single(a => a.Ad == "Personel / SGK");
+        Assert.Equal("/hesaplamalar/bordro", sgk.Baglanti(sgk.Satirlar[0], "/bordro-mutabakati?firma=5"));
     }
 
     [Fact]

@@ -57,60 +57,6 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Finansal Oranlar ekranı (FinansalOranlarGrid.razor) — renk ve ölçü değişkenleri.
-   Kuralların tamamı bu dosyanın sonundaki "FİNANSAL ORANLAR EKRANI" bölümündedir;
-   tüm sınıflar or- önekiyle yazılır, bl- ve fk-mizan-* sınıflarına dokunulmaz.
-   ───────────────────────────────────────────────────────────────────────────── */
-:root {
-    /* Yüzeyler ve çizgiler */
-    --or-zemin: var(--dm-kagit-golge);
-    --or-kenar: var(--dm-cizgi);
-    --or-kenar-koyu: var(--dm-ikincil-cerceve);
-    --or-secili-zemin: var(--dm-mat-acik);
-
-    /* Metin */
-    --or-metin: var(--dm-murekkep);
-    --or-metin-soluk: var(--dm-soluk);
-    --or-metin-silik: var(--dm-soluk);
-    --or-metin-pasif: var(--dm-soluk);
-
-    /* Durum — dolgu (nokta/çubuk) */
-    --or-olumlu: #0ca30c;
-    --or-sinirda: #fab219;
-    --or-olumsuz: #d03b3b;
-    --or-refsiz: #CBD5E1;
-
-    /* Durum — metin (açık zeminde okunabilirlik) */
-    --or-olumlu-metin: var(--dm-iyi);
-    --or-sinirda-metin: var(--dm-uyari);
-    --or-olumsuz-metin: var(--dm-hata);
-    --or-refsiz-metin: var(--dm-soluk);
-
-    /* Vurgu ve grafik renkleri */
-    --or-vurgu: var(--dm-mat);
-    --or-duz-cubuk: #2a78d6;
-    --or-kvyk: #eb6834;
-    --or-uvyk: #1baf7a;
-    --or-ozkaynak: #2a78d6;
-
-    /* Denklik uyarısı */
-    --or-uyari-zemin: var(--dm-uyari-acik);
-    --or-uyari-kenar: var(--dm-uyari-cizgi);
-    --or-uyari-metin: var(--dm-uyari);
-
-    /* Ölçüler */
-    --or-sol-genislik: 600px;
-    --or-deger-genislik: 96px;
-    --or-ref-genislik: 68px;
-    --or-durum-genislik: 76px;
-    --or-kolon-yukseklik: 28px;
-    --or-govde-yukseklik: 640px;
-    --or-satir-yatay: 14px;
-
-    --or-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
    Bilanço paneli (BilancoPanel.razor) — renk ve ölçü değişkenleri.
    Kuralların tamamı bu dosyanın sonundaki "BİLANÇO PANELİ" bölümündedir; tüm
    sınıflar bl- önekiyle yazılır ve mevcut fk- / vb- sınıflarıyla çakışmaz.
@@ -3199,397 +3145,6 @@ code {
 .bl-fark-toplam .bl-tutar { font-weight: 700; }
 
 /* ═════════════════════════════════════════════════════════════════════════════
-   FİNANSAL ORANLAR EKRANI (FinansalOranlarGrid.razor)
-   Değişkenler bu dosyanın başındaki :root bloğundadır.
-   ═════════════════════════════════════════════════════════════════════════════ */
-
-.or-ekran {
-    border: 1px solid var(--or-kenar);
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--dm-kagit);
-    color: var(--or-metin);
-}
-
-/* ── Üst şerit ── */
-.or-serit {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-wrap: wrap;
-    padding: 14px var(--or-satir-yatay);
-    background: var(--or-zemin);
-    border-bottom: 1px solid var(--or-kenar);
-}
-
-.or-serit-sayi { font-size: 13px; font-weight: 700; }
-
-.or-serit-bosluk { flex: 1 1 auto; }
-
-.or-sayac {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .08em;
-}
-
-.or-nokta {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex: 0 0 8px;
-}
-
-.or-n-olumlu { background: var(--or-olumlu); }
-.or-n-sinirda { background: var(--or-sinirda); }
-.or-n-olumsuz { background: var(--or-olumsuz); }
-.or-n-refsiz { background: var(--or-refsiz); }
-
-.or-s-olumlu { color: var(--or-olumlu-metin); }
-.or-s-sinirda { color: var(--or-sinirda-metin); }
-.or-s-olumsuz { color: var(--or-olumsuz-metin); }
-.or-s-refsiz { color: var(--or-refsiz-metin); }
-
-.or-ref-dugme {
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--or-kenar-koyu);
-    border-radius: 6px;
-    background: var(--dm-kagit);
-    font: inherit;
-    font-size: 12px;
-    color: var(--or-metin-soluk);
-    cursor: pointer;
-}
-
-.or-ref-dugme:disabled { opacity: .55; cursor: default; }
-
-/* ── Bilanço denklik uyarısı ── */
-.or-denklik {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 9px var(--or-satir-yatay);
-    background: var(--or-uyari-zemin);
-    border-bottom: 1px solid var(--or-uyari-kenar);
-    color: var(--or-uyari-metin);
-    font-size: 13px;
-}
-
-.or-bag {
-    border: none;
-    background: none;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: var(--or-vurgu);
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-/* ── Gövde ── */
-.or-govde {
-    display: flex;
-    height: var(--or-govde-yukseklik);
-    min-height: 420px;
-}
-
-/* ── Sol sütun ── */
-.or-sol {
-    flex: 0 0 var(--or-sol-genislik);
-    width: var(--or-sol-genislik);
-    border-right: 1px solid var(--or-kenar);
-    overflow-y: auto;
-    position: relative;
-}
-
-.or-kolon-basligi,
-.or-satir,
-.or-alan-basligi {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 var(--or-satir-yatay);
-}
-
-.or-kolon-basligi {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    height: var(--or-kolon-yukseklik);
-    background: var(--dm-kagit);
-    border-bottom: 2px solid var(--or-kenar-koyu);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: .1em;
-    color: var(--or-metin-soluk);
-}
-
-.or-k-ad { flex: 1 1 auto; min-width: 0; }
-.or-k-deger { flex: 0 0 var(--or-deger-genislik); width: var(--or-deger-genislik); text-align: right; }
-.or-k-ref { flex: 0 0 var(--or-ref-genislik); width: var(--or-ref-genislik); }
-.or-k-durum { flex: 0 0 var(--or-durum-genislik); width: var(--or-durum-genislik); }
-
-.or-alan-basligi {
-    position: sticky;
-    top: var(--or-kolon-yukseklik);
-    z-index: 2;
-    justify-content: space-between;
-    min-height: 26px;
-    background: var(--or-zemin);
-    border-top: 1px solid var(--or-kenar);
-    border-bottom: 1px solid var(--or-kenar);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .1em;
-    color: var(--or-metin-soluk);
-    cursor: pointer;
-}
-
-.or-alan-basligi:hover { background: var(--or-secili-zemin); }
-
-.or-alan-adet { font-weight: 600; letter-spacing: normal; color: var(--or-metin-silik); }
-
-.or-alan-not {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 8px var(--or-satir-yatay);
-    font-size: 12px;
-    color: var(--or-metin-soluk);
-}
-
-.or-satir {
-    min-height: 28px;
-    border-bottom: 1px solid var(--dm-cizgi-ince);
-    font-size: 12px;
-}
-
-.or-satir-secili {
-    background: var(--or-secili-zemin);
-    box-shadow: inset 3px 0 0 var(--or-vurgu);
-}
-
-.or-satir .or-k-deger {
-    font-family: var(--or-mono);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-
-.or-satir .or-k-ref {
-    font-size: 10px;
-    color: var(--or-metin-silik);
-    /* Referans metni tek satıra sığar, sarmaz. */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Yüzde ekseninde (0-100) yeri olmayan oran: çubuk yerine sebebi yazılır. */
-.or-olcek-disi {
-    font-size: 10px;
-    color: var(--or-metin-silik);
-    line-height: 16px;
-}
-
-/* Hesaplanamayan oran: ad ve değer soluk, durum yerine sebep. */
-.or-satir-bos .or-k-ad { color: var(--or-metin-silik); }
-.or-satir-bos .or-k-deger { color: var(--or-metin-pasif); }
-
-.or-sebep {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .04em;
-    color: var(--or-metin-silik);
-}
-
-.or-durum {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .04em;
-}
-
-/* ── Sağ sütun ── */
-.or-sag {
-    flex: 1 1 auto;
-    min-width: 0;
-    background: var(--or-zemin);
-    padding: 14px 24px;
-    overflow-y: auto;
-}
-
-.or-sekmeler {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-}
-
-.or-sekme {
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--or-kenar);
-    border-radius: 999px;
-    background: var(--dm-kagit);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .04em;
-    color: var(--or-metin-soluk);
-    cursor: pointer;
-}
-
-.or-sekme:hover { border-color: var(--or-kenar-koyu); }
-
-.or-sekme-secili {
-    background: var(--or-vurgu);
-    border-color: var(--or-vurgu);
-    color: var(--dm-kagit);
-}
-
-.or-sekme-soluk { color: var(--dm-soluk); }
-
-/* ── Grafik kartları ── */
-.or-kart {
-    background: var(--dm-kagit);
-    border: 1px solid var(--or-kenar);
-    border-radius: 10px;
-    padding: 16px 18px;
-    margin-bottom: 14px;
-}
-
-.or-kart-baslik { font-size: 13px; font-weight: 700; }
-
-.or-kart-alt { font-size: 11px; color: var(--or-metin-silik); margin-top: 2px; margin-bottom: 10px; }
-
-.or-kart-bos { font-size: 13px; color: var(--or-metin-silik); }
-
-.or-kart-dipnot {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--or-kenar);
-    font-size: 12px;
-    color: var(--or-metin-soluk);
-}
-
-.or-kart-dipnot strong { font-family: var(--or-mono); font-variant-numeric: tabular-nums; }
-
-/* ── Bant / çubuk satırı ── */
-.or-bant {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 5px 0;
-}
-
-.or-bant-ad {
-    flex: 0 0 210px;
-    width: 210px;
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.or-bant-ray {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 16px;
-    background: var(--dm-kagit-golge);
-    border-radius: 3px;
-    overflow: hidden;
-}
-
-.or-bant-ray-bos { background: transparent; }
-
-.or-bant-cubuk {
-    display: block;
-    height: 100%;
-    border-radius: 3px 0 0 3px;
-}
-
-/* Bant grafikte çubuk rengi = durumun rengi */
-.or-bant-cubuk.or-n-olumlu { background: var(--or-olumlu); }
-.or-bant-cubuk.or-n-sinirda { background: var(--or-sinirda); }
-.or-bant-cubuk.or-n-olumsuz { background: var(--or-olumsuz); }
-.or-bant-cubuk.or-n-refsiz { background: var(--or-refsiz); }
-
-.or-cubuk-duz { background: var(--or-duz-cubuk); }
-.or-cubuk-kvyk { background: var(--or-kvyk); }
-
-/* 1,00x işareti — eksen 0-2,0x olduğu için tam orta */
-.or-bant-ref {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--dm-mat-koyu);
-}
-
-.or-bant-kirpik {
-    position: absolute;
-    top: 0;
-    right: 3px;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 16px;
-    color: var(--dm-kagit);
-}
-
-.or-bant-deger {
-    flex: 0 0 var(--or-deger-genislik);
-    width: var(--or-deger-genislik);
-    text-align: right;
-    font-family: var(--or-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-/* ── Kaynak yapısı yığın çubuğu ── */
-.or-yigin {
-    display: flex;
-    gap: 2px;
-    height: 22px;
-    margin-bottom: 10px;
-}
-
-.or-yigin-p { display: block; height: 100%; border-radius: 2px; }
-
-.or-p-kvyk { background: var(--or-kvyk); }
-.or-p-uvyk { background: var(--or-uvyk); }
-.or-p-ozk { background: var(--or-ozkaynak); }
-
-.or-lejant { display: flex; flex-wrap: wrap; gap: 14px; }
-
-.or-lejant-oge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    color: var(--or-metin-soluk);
-}
-
-.or-kare {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    flex: 0 0 10px;
-}
-
-/* ═════════════════════════════════════════════════════════════════════════════
    HESAP SEÇİCİ (HesapSeciciDialog.razor)
    Değişkenler bu dosyanın başındaki :root bloğundadır.
    ═════════════════════════════════════════════════════════════════════════════ */
@@ -4546,9 +4101,9 @@ code {
     --dy-amber-metin: var(--dm-uyari);
 
     --dy-c-kod: 58px;
-    --dy-c-onceki: 116px;
-    --dy-c-cari: 140px;
-    --dy-c-yuzde: 62px;
+    --dy-c-onceki: 142px;
+    --dy-c-cari: 142px;
+    --dy-c-yuzde: 112px;   /* "(%12.345,67)" sığar */
     --dy-c-cubuk: 156px;
 
     --dy-satir-roma: 34px;
@@ -4733,6 +4288,22 @@ code {
 }
 
 .dy-cubuk-eksi { background: var(--dy-eksi); }
+
+/* %100'ü aşan yüzde: çubuk dolu kalır, sağ ucunda » işareti */
+.dy-cubuk-tasan { position: relative; }
+.dy-cubuk-tasan::after {
+    content: "»";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0 3px;
+    background: var(--dm-kagit);
+    color: var(--dm-hata);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 14px;
+}
 
 .dy-bos { padding: 14px; font-size: 13px; color: var(--dy-metin-silik); }
 
@@ -5210,4 +4781,86 @@ button.bm-ay-ad:hover { color: var(--rz-primary); }
     .bt-suzgec.rz-row { flex-wrap: nowrap; }
     .bt-suzgec.rz-row > [class*=rz-col-] { flex-shrink: 1; min-width: 0; }
     .bt-suzgec.rz-row > .bt-getir[class*=rz-col-] { flex-shrink: 0; min-width: 130px; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   ANALİZ — /analiz/... sayfaları: kontrol şeridi, oran listesi ve açılımı, satır formülü.
+   Tüm sınıflar an- önekiyle; Dikey ve Yatay tablolar dy- sınıflarını kullanır.
+   ───────────────────────────────────────────────────────────────────────────── */
+.an-serit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; font-size: 12px; }
+.an-kontrol { padding: 6px 10px; border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit); }
+.an-kontrol.an-iyi { color: var(--dm-iyi); background: var(--dm-iyi-acik); }
+.an-kontrol.an-kotu { color: var(--dm-hata); background: var(--dm-hata-acik); }
+.an-kontrol.an-uyari { color: var(--dm-uyari); background: var(--dm-uyari-acik); }
+.an-kontrol b { margin-right: 4px; }
+.an-kontrol summary { cursor: pointer; }
+.an-kontrol ul { margin: 6px 0 0; padding-left: 18px; }
+.an-serit-not { flex-basis: 100%; color: var(--dm-soluk); }
+.an-bag { border: 0; padding: 0; background: none; font: inherit; color: var(--dm-mat); text-decoration: underline; cursor: pointer; }
+
+.an-sayaclar { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 12px; color: var(--dm-soluk); }
+.an-nokta { display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+.an-n-iyi { background: var(--dm-iyi); }
+.an-n-kotu { background: var(--dm-hata); }
+.an-n-uyari { background: var(--dm-uyari); }
+.an-n-notr { background: var(--dm-cizgi); }
+
+.an-oranlar { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 14px; align-items: start; }
+.an-liste, .an-detay { border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit); }
+.an-liste { overflow: hidden; }
+.an-grup { display: flex; justify-content: space-between; padding: 7px 12px; background: var(--dm-mat); color: var(--dm-kagit); font-size: 12px; font-weight: 700; }
+.an-oran {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 7px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--dm-kagit-golge);
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.an-oran:hover { background: var(--dm-kagit-golge); }
+.an-oran.an-secili { background: var(--dm-mat-acik); box-shadow: inset 3px 0 0 var(--dm-mat); font-weight: 600; }
+.an-oran-ad { flex: 1; min-width: 0; }
+.an-oran-deger { margin-left: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-ters-rozet { padding: 0 6px; border-radius: 8px; background: var(--dm-uyari-acik); color: var(--dm-uyari); font-size: 11px; font-weight: 700; }
+
+.an-detay { padding: 16px 18px; }
+.an-detay h3 { margin: 0; font-size: 18px; }
+.an-detay h4 { margin: 16px 0 6px; font-size: 13px; }
+.an-detay-bas span { font-size: 12px; color: var(--dm-soluk); }
+.an-kesir { display: inline-grid; grid-template-columns: auto auto; column-gap: 18px; align-items: center; margin: 14px 0; }
+.an-kesir-parca { display: flex; justify-content: space-between; gap: 24px; padding: 6px 4px; font-size: 13px; }
+.an-kesir-parca strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-payda { grid-row: 2; border-top: 2px solid var(--dm-murekkep); }
+.an-kesir-sonuc { grid-column: 2; grid-row: 1 / span 2; font-size: 22px; font-weight: 700; white-space: nowrap; }
+.an-ters { margin: 6px 0; padding: 7px 10px; border: 1px solid var(--dm-uyari-cizgi); border-radius: 4px; background: var(--dm-uyari-acik); color: var(--dm-uyari); font-size: 13px; }
+.an-olcutler { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+.an-olcutler dt { font-size: 11px; color: var(--dm-soluk); }
+.an-olcutler dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.an-yorum { margin: 8px 0; }
+.an-not { margin: 4px 0; font-size: 12px; color: var(--dm-soluk); }
+.an-tablo-not { padding: 6px 14px; }
+.an-kaynak { margin-bottom: 6px; border: 1px solid var(--dm-cizgi); border-radius: 4px; }
+.an-kaynak summary { display: flex; justify-content: space-between; padding: 6px 10px; cursor: pointer; background: var(--dm-kagit-golge); font-size: 13px; }
+.an-kaynak table, .an-kirilim { width: 100%; border-collapse: collapse; font-size: 12px; }
+.an-kaynak td, .an-kirilim td, .an-kirilim th { padding: 4px 10px; text-align: left; }
+.an-kaynak td:last-child, .an-kirilim :is(td, th):nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-ters-satir { color: var(--dm-uyari); font-weight: 600; }
+
+.an-formul { flex: 0 0 auto; max-height: 45%; overflow: auto; padding: 10px 14px; border-bottom: 1px solid var(--dm-cizgi); background: var(--dm-mat-acik); }
+.an-formul-bas { display: flex; justify-content: space-between; gap: 12px; }
+.an-formul-satir { margin-top: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.an-tiklanir { cursor: pointer; }
+.an-tr-secili td { box-shadow: inset 0 2px 0 var(--dm-vurgu), inset 0 -2px 0 var(--dm-vurgu); }
+.an-satir-dugme { width: 100%; overflow: hidden; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+/* Yatay gelir tablosu: uzun ad kesilmez, sondaki "(-)" görünür */
+.an-ad-sar { white-space: normal; line-height: 1.3; }
+
+@media (max-width: 900px) {
+    .an-oranlar { grid-template-columns: minmax(0, 1fr); }
 }

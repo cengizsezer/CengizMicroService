@@ -124,7 +124,7 @@
                 {
                     if (satir.Alt is null)
                     {
-                        <RadzenPanelMenuItem @key="satir" Text="@satir.Ad" Icon="@satir.Ikon" Path="@satir.Yol" class="@SatirSinifi(satir)" />
+                        <RadzenPanelMenuItem @key="satir" Text="@satir.Ad" Icon="@satir.Ikon" Path="@Baglanti(satir)" class="@SatirSinifi(satir)" />
                     }
                     else
                     {
@@ -132,7 +132,7 @@
                         <RadzenPanelMenuItem @key="satir" Text="@satir.Ad" Icon="@satir.Ikon" Expanded="@satir.Alt.Contains(seciliSatir)">
                             @foreach (var alt in satir.Alt.Where(Gorunur))
                             {
-                                <RadzenPanelMenuItem @key="alt" Text="@alt.Ad" Icon="@alt.Ikon" Path="@alt.Yol" class="@SatirSinifi(alt)" />
+                                <RadzenPanelMenuItem @key="alt" Text="@alt.Ad" Icon="@alt.Ikon" Path="@Baglanti(alt)" class="@SatirSinifi(alt)" />
                             }
                         </RadzenPanelMenuItem>
                     }
@@ -215,13 +215,15 @@
     private bool IzinVar(string izin) => izinler.Contains(izin);
     private bool RolVar(string rol) => kullanici?.IsInRole(rol) == true;
     private bool Gorunur(MenuSatiri satir) => satir.Gorunur(IzinVar, RolVar);
+    private string? Baglanti(MenuSatiri satir) => seciliAlan.Baglanti(satir, SuankiAdres);
+    private string SuankiAdres => "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
     private string? SatirSinifi(MenuSatiri satir) => satir == seciliSatir ? "menu-aktif" : null;
 
     /// <summary>Router her adres değişiminde (yalnız sorgu değişse de) Body'yi yeniler; ayrıca dinlemek gerekmez.</summary>
     protected override async Task OnParametersSetAsync()
     {
         mobilAcik = false;   // sayfa seçildi
-        var bulunan = MenuAlanlari.Bul("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+        var bulunan = MenuAlanlari.Bul(SuankiAdres);
         if (bulunan is { } b) seciliAlan = b.Alan;
         seciliSatir = bulunan?.Satir;
 

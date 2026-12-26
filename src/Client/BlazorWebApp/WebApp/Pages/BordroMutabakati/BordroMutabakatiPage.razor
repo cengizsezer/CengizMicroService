@@ -14,7 +14,7 @@
 
 @*
     Personel / SGK → Bordro Mutabakatı. Sayfa yalnız firma ve dönemi seçtirir; işin tamamı BordroMutabakatiPaneli'nde.
-    Seçim adreste durur (BordroMutabakatiAdresi): yenilemede ve Mizan'dan geri dönüşte korunur.
+    Seçim adreste durur (FirmaYilAdresi): yenilemede ve Mizan'dan geri dönüşte korunur.
 *@
 
 <PageTitle>Bordro Mutabakatı</PageTitle>
@@ -78,8 +78,8 @@
         var firmalar = await Firmalar.HepsiAsync();
 
         // Buradan sonrası bekleme içermez: firma, yıl ve servisin dönemi birlikte değişir.
-        var firmaId = BordroMutabakatiAdresi.FirmaCoz(FirmaSorgu, firmalar);
-        var yil = BordroMutabakatiAdresi.YilCoz(YilSorgu, FirmaKontrolService.AktifDonemYili);
+        var firmaId = FirmaYilAdresi.FirmaCoz(FirmaSorgu, firmalar);
+        var yil = FirmaYilAdresi.YilCoz(YilSorgu, FirmaKontrolService.AktifDonemYili);
 
         // Panel çizilmeden ÖNCE: "Hesap seç" penceresi ve Raporlar'daki detay yılı bu servisten okur.
         FirmaKontrolService.SetDonemYili(yil);
@@ -93,7 +93,7 @@
         _hazir = true;
     }
 
-    private void Git(int firmaId, int yil) => Nav.NavigateTo(BordroMutabakatiAdresi.Kur(firmaId, yil), replace: true);
+    private void Git(int firmaId, int yil) => Nav.NavigateTo(FirmaYilAdresi.Kur("/bordro-mutabakati", firmaId, yil), replace: true);
 
     private void MizanaGit() => Nav.NavigateTo($"/firmakontrol/{_firmaId}?sekme=mizan");
 }

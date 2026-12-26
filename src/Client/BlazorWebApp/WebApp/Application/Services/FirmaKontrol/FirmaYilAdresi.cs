@@ -1,19 +1,16 @@
 using System.Globalization;
-using WebApp.Application.Services;
-using WebApp.Application.Services.FirmaKontrol;
 
-namespace WebApp.Pages.BordroMutabakati
+namespace WebApp.Application.Services.FirmaKontrol
 {
     /// <summary>
-    /// Sayfanın adresi: <c>/bordro-mutabakati?firma=5&amp;yil=2025</c>. Sorgu değerleri elle yazılmış olabilir;
+    /// Firma ve hesap dönemi seçimini adreste taşıyan sayfalar (Bordro Mutabakatı, Analiz):
+    /// <c>/bordro-mutabakati?firma=5&amp;yil=2025</c>. Sorgu değerleri elle yazılmış olabilir;
     /// geçersiz değer hata vermez, varsayılana düşer.
     /// </summary>
-    public static class BordroMutabakatiAdresi
+    public static class FirmaYilAdresi
     {
-        public const string Yol = "/bordro-mutabakati";
-
-        public static string Kur(int firmaId, int yil)
-            => firmaId > 0 ? $"{Yol}?firma={firmaId}&yil={yil}" : $"{Yol}?yil={yil}";
+        public static string Kur(string yol, int firmaId, int yil)
+            => firmaId > 0 ? $"{yol}?firma={firmaId}&yil={yil}" : $"{yol}?yil={yil}";
 
         /// <summary>Adresteki yıl; yoksa ya da seçilebilir dönemlerden değilse <paramref name="aktifYil"/>.</summary>
         public static int YilCoz(string? yil, int aktifYil)

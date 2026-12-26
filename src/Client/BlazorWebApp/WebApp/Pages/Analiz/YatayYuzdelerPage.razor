@@ -1,0 +1,15 @@
+@page "/analiz/yatay-yuzdeler"
+
+@using Microsoft.AspNetCore.Authorization
+
+@attribute [Authorize]
+
+<AnalizSayfasi Yol="/analiz/yatay-yuzdeler" Baslik="Yatay Yüzdeler" Ikon="compare_arrows" FirmaSorgu="@FirmaSorgu" YilSorgu="@YilSorgu">
+    <YatayYuzdelerPaneli Baglam="@context" />
+</AnalizSayfasi>
+
+@code {
+    // Metin olarak alınır: int parametre, "?yil=abc" gibi bir adreste sayfayı hataya düşürürdü.
+    [SupplyParameterFromQuery(Name = "firma")] public string? FirmaSorgu { get; set; }
+    [SupplyParameterFromQuery(Name = "yil")] public string? YilSorgu { get; set; }
+}

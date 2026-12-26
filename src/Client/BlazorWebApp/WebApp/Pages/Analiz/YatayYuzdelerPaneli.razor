@@ -1,0 +1,112 @@
+@using WebApp.Application.Services.Analiz
+@using static WebApp.Application.Services.DikeyYuzdeSunumu
+
+@* Cari dönemin öncekine göre değişimi. Satırlar Dikey Yüzdeler ile aynı kaynaktan (DikeyYuzdeSunumu). *@
+
+@if (Baglam.Onceki is null)
+{
+    <RadzenCard class="rz-p-4">
+        <em>Yatay yüzde için önceki dönem mizanı gerekir. Yukarıdaki "Mizan'a git" ile Raporlar'dan yükleyebilirsiniz.</em>
+    </RadzenCard>
+}
+else
+{
+    <div class="dy-ekran">
+        <aside class="dy-sol">
+            <div class="dy-baslik">GÖRÜNÜM</div>
+            @foreach (var (gelir, ad) in new[] { (false, "Bilanço"), (true, "Gelir Tablosu") })
+            {
+                <button type="button" class="dy-gorunum @(gelir == _gelirTablosu ? "dy-gorunum-secili" : null)"
+                        aria-pressed="@(gelir == _gelirTablosu ? "true" : "false")" @onclick="@(() => GorunumSec(gelir))">
+                    <span class="dy-gorunum-ad">@ad</span>
+                </button>
+            }
+            <div class="dy-ayirici"></div>
+            <label class="dy-onay"><input type="checkbox" @bind="_hareket" /><span>Sadece hareket görenler</span></label>
+            <label class="dy-onay"><input type="checkbox" @bind="_anaKalem" /><span>Sadece ana kalemler</span></label>
+        </aside>
+
+        <section class="dy-sag">
+            <div class="dy-arac">
+                <span class="dy-arac-baslik">@(_gelirTablosu ? "GELİR TABLOSU" : "BİLANÇO") · YATAY YÜZDELER</span>
+                <span class="dy-bosluk"></span>
+                <span class="dy-arac-not">Formül için satıra tıklayın</span>
+            </div>
+
+            @if (_gelirTablosu && Baglam.Onceki.NetKarVergiOncesi)
+            {
+                <div class="an-not an-tablo-not">Önceki dönemin net kârı (692) vergi öncesi: önceki mizanda 691/692 yok.</div>
+            }
+
+            @if (_secili is not null)
+            {
+                <HesapFormulu Satir="_secili" Veri="Baglam.Veri" Yatay="true" Kapat="@(() => _secili = null)" />
+            }
+
+            <div class="dy-govde">
+                <table class="dy-tablo">
+                    <colgroup>
+                        <col class="dy-c-kod" /><col /><col class="dy-c-cari" /><col class="dy-c-cari" /><col class="dy-c-cari" /><col class="dy-c-yuzde" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>KOD</th><th>HESAP ADI</th><th class="dy-sag-hiza">ÖNCEKİ</th><th class="dy-sag-hiza">CARİ</th>
+                            <th class="dy-sag-hiza">FARK</th><th class="dy-sag-hiza">DEĞİŞİM %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Gorunen(_gelirTablosu ? _gelir : _bilanco, _hareket, _anaKalem))
+                        {
+                            @if (s.Tur == SatirTuru.Bolum)
+                            {
+                                <tr class="dy-r-bolum"><td colspan="6">@s.Ad</td></tr>
+                            }
+                            else
+                            {
+                                var yuzde = YatayYuzde.Hesapla(s.Cari, s.Onceki);
+                                var ters = AnalizMetni.GiderTersUyarisi(s);
+                                <tr class="@SatirSinifi(s.Tur) an-tiklanir @(ReferenceEquals(s, _secili) ? "an-tr-secili" : null)" @onclick="@(() => _secili = s)">
+                                    <td class="dy-kod">@s.Kod</td>
+                                    <td class="dy-ad"><button type="button" class="an-satir-dugme @(_gelirTablosu ? "an-ad-sar" : null)" title="@(ters ?? s.Ad)">
+                                        @if (ters is not null)
+                                        {
+                                            <span class="an-ters-rozet">ters</span>
+                                        }
+                                        @s.Ad</button></td>
+                                    <td class="dy-num @Eksi(s.Onceki)">@AnalizMetni.Tutar(s.Onceki)</td>
+                                    <td class="dy-num @Eksi(s.Cari)">@AnalizMetni.Tutar(s.Cari)</td>
+                                    <td class="dy-num @Eksi(s.Fark)">@AnalizMetni.Tutar(s.Fark)</td>
+                                    <td class="dy-num @Eksi(yuzde.Yuzde)">@yuzde.Metin</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public AnalizBaglami Baglam { get; set; } = default!;
+
+    private bool _gelirTablosu, _anaKalem;
+    private bool _hareket = true;
+    private Satir? _secili;
+    private List<Satir> _bilanco = new(), _gelir = new();
+
+    protected override void OnInitialized()
+    {
+        var v = Baglam.Veri;
+        _bilanco = Bilanco(v.Mizan.Aktif, v.Mizan.Pasif).Satirlar;
+        _gelir = YatayGelirTablosu(v.Mizan.GelirTablosu, v.HamCari, v.HamOnceki, v.HesaplananVergi691);
+    }
+
+    private void GorunumSec(bool gelir)
+    {
+        _gelirTablosu = gelir;
+        _secili = null;
+    }
+
+    private static string? Eksi(decimal? d) => d < 0m ? "dy-eksi" : null;
+}

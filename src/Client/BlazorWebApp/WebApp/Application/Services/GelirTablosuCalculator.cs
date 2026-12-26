@@ -39,8 +39,8 @@ namespace WebApp.Application.Services
         //  • 690/691/692 — kendileri sonuç satırıdır, alt kalemlerden türetilir.
         //  • 740/750/760/770/780 — yansıtma; tutarları zaten 6'lı hesaba taşındı,
         //    tekrar toplanırsa çifte sayım olur.
-        private static readonly HashSet<string> ToplamaGirmeyenKodlar =
-            new(new[] { "690", "691", "692", "740", "750", "760", "770", "780" },
+        public static readonly IReadOnlySet<string> ToplamaGirmeyenKodlar =
+            new HashSet<string>(new[] { "690", "691", "692", "740", "750", "760", "770", "780" },
                 StringComparer.OrdinalIgnoreCase);
 
         public class ComputedRow

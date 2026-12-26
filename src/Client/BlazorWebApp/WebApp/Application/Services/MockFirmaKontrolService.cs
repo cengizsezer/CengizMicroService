@@ -49,6 +49,9 @@ namespace WebApp.Application.Services
         private readonly Dictionary<int, List<HesapDugumu>> _agacCariByFirm = new();
         private readonly Dictionary<int, List<HesapDugumu>> _agacOncekiByFirm = new();
 
+        // Mizanın yüklenme zamanı (UTC), firma + dönem bazında; ham değerlerle birlikte dolar ve düşer.
+        private readonly Dictionary<(int FirmaId, Donem Donem), DateTime> _yuklenme = new();
+
         private readonly SemaphoreSlim _initLock = new(1, 1);
         private readonly SemaphoreSlim _firmsLock = new(1, 1);
 
@@ -450,6 +453,7 @@ namespace WebApp.Application.Services
                     }).ToList()
                 };
                 await _kontrolApiClient.SaveMizanAsync(firmaId, req);
+                _yuklenme[(firmaId, donem)] = DateTime.UtcNow;
 
                 // Bu scope'ta bellek artık DB ile aynı — gereksiz yeniden fetch etme.
                 _mizanHydratedFirms.Add(firmaId);
@@ -556,6 +560,14 @@ namespace WebApp.Application.Services
                 return map;
 
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public async Task<(DateTime? Onceki, DateTime? Cari)> GetMizanYuklenmeTarihleriAsync(int firmaId)
+        {
+            await EnsureFirmMizanHydratedAsync(firmaId);
+            return (Tarih(Donem.Onceki), Tarih(Donem.Cari));
+
+            DateTime? Tarih(Donem d) => _yuklenme.TryGetValue((firmaId, d), out var t) ? t : null;
         }
 
         public async Task<VergiHesaplama> GetVergiBilgisiAsync(int firmaId)
@@ -692,6 +704,7 @@ namespace WebApp.Application.Services
             _rawAdByFirm.Clear();
             _agacCariByFirm.Clear();
             _agacOncekiByFirm.Clear();
+            _yuklenme.Clear();
 
             _notHydratedFirms.Clear();
             _notlarByFirm.Clear();
@@ -846,6 +859,8 @@ namespace WebApp.Application.Services
             try
             {
                 await _kontrolApiClient.DeleteMizanAsync(firmaId, CurrentYil);
+                _yuklenme.Remove((firmaId, Donem.Cari));
+                _yuklenme.Remove((firmaId, Donem.Onceki));
                 _mizanHydratedFirms.Add(firmaId);
             }
             catch (Exception ex)
@@ -958,6 +973,9 @@ namespace WebApp.Application.Services
                 _rawOncekiByFirm[firmaId] = rawOnceki;
                 _rawCariByFirm[firmaId] = rawCari;
                 _rawAdByFirm[firmaId] = adMap;
+
+                foreach (var g in rows.Where(r => r.YuklenmeTarihi.HasValue).GroupBy(r => (Donem)r.Donem))
+                    _yuklenme[(firmaId, g.Key)] = g.Max(r => r.YuklenmeTarihi!.Value);
 
                 foreach (var (donem, dugumler) in agaclar)
                     (donem == Donem.Cari ? _agacCariByFirm : _agacOncekiByFirm)[firmaId] = dugumler;

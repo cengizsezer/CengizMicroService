@@ -38,7 +38,8 @@ namespace CatalogService.Api.Features.FirmaKontrol.Services
                     Yil = m.Yil,
                     Kod = m.Kod,
                     Ad = m.Ad,
-                    Bakiye = m.Bakiye
+                    Bakiye = m.Bakiye,
+                    YuklenmeTarihi = m.UploadedAt
                 })
                 .ToListAsync(ct);
         }

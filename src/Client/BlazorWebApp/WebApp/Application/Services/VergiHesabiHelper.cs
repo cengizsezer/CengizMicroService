@@ -38,6 +38,10 @@ namespace WebApp.Application.Services
             return v > 0 ? v : 0m;
         }
 
+        /// <summary>690 ticari kârından 691'e yazılacak vergi (Raporlar ve Analiz'de aynı).</summary>
+        public static decimal? HesaplananVergi691Kardan(decimal? ticariKar, VergiHesaplama m)
+            => HesaplananVergi691(HesaplananKv25(MaliKar(ticariKar, m)), m);
+
         public static decimal ToplamTevkifat(VergiHesaplama m)
             => m.GeciciVergi + m.BankaStopaji + m.DigerTevkifat;
 

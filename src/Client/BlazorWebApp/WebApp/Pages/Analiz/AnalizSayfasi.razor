@@ -1,0 +1,132 @@
+@using WebApp.Application.Services
+@using WebApp.Application.Services.Analiz
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Interfaces
+@using WebApp.Domain.Models.FirmaKontrol
+@using WebApp.Pages.BankaEkstre.Bolumler
+
+@inject IFirmaKontrolService FirmaKontrolService
+@inject IFirmaSecenekleri Firmalar
+@inject NavigationManager Nav
+
+@*
+    Üç analiz sayfasının ortak çerçevesi: başlık, firma/dönem seçimi, kontrol şeridi ve yükleme durumları.
+    Veri yalnız Raporlar'da yüklü mizandan okunur; burada yükleme yoktur. Seçim adreste durur (FirmaYilAdresi),
+    yan menü bağlantıları aynı sorguyu taşır (MenuAlani.SorguyuTasir).
+*@
+
+<PageTitle>@Baslik</PageTitle>
+
+<RadzenStack Orientation="Orientation.Vertical" Gap="1rem" AlignItems="AlignItems.Stretch">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+        <RadzenIcon Icon="@Ikon" Style="font-size:2rem; color: var(--rz-primary);" />
+        <RadzenText TextStyle="TextStyle.H4" class="rz-m-0">@Baslik</RadzenText>
+    </RadzenStack>
+
+    @if (_hazir)
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Firma</RadzenText>
+                <FirmaSecici FirmaId="@_firmaId" FirmaIdChanged="@(f => Git(f, _yil))" Uyar="false" Style="width:360px; max-width:100%" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenLabel Text="Hesap Dönemi" Component="an-donem" />
+                <RadzenDropDown TValue="int" Name="an-donem" Data="@HesapDonemleri.Yillar" Value="@_yil"
+                                ValueChanged="@((int y) => Git(_firmaId, y))" Style="width:110px" />
+            </RadzenStack>
+        </RadzenStack>
+    }
+
+    @if (_hazir && _firmaId == 0)
+    {
+        <RadzenCard class="rz-p-4">
+            <em>@(_firmaVar ? "Firma seçin." : "Aktif firma bulunamadı ya da firma listesi alınamadı.")</em>
+        </RadzenCard>
+    }
+    else if (_hata is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">@_hata</RadzenAlert>
+    }
+    else if (_baglam is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+    }
+    else if (!_baglam.Veri.CariVar)
+    {
+        <RadzenCard class="rz-p-4">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap">
+                <span>@_yil Cari mizanı yüklenmemiş. Analiz, Raporlar'da yüklü mizanı kullanır.</span>
+                <RadzenButton Icon="rule" Text="Raporlar > Mizan'a git" Click="MizanaGit" />
+            </RadzenStack>
+        </RadzenCard>
+    }
+    else
+    {
+        <AnalizKontrolSeridi Baglam="@_baglam" OnMizanaGit="MizanaGit" />
+        <div @key="_baglam">@ChildContent(_baglam)</div>
+    }
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired] public string Yol { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Baslik { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Ikon { get; set; } = string.Empty;
+    [Parameter] public string? FirmaSorgu { get; set; }
+    [Parameter] public string? YilSorgu { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<AnalizBaglami> ChildContent { get; set; } = default!;
+
+    private bool _hazir;
+    private bool _firmaVar;
+    private int _firmaId;
+    private int _yil;
+    private AnalizBaglami? _baglam;
+    private string? _hata;
+
+    /// <summary>Her seçimde artar; geç dönen eski yükleme ekrana yazmaz.</summary>
+    private int _surum;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var firmalar = await Firmalar.HepsiAsync();
+        var firmaId = FirmaYilAdresi.FirmaCoz(FirmaSorgu, firmalar);
+        var yil = FirmaYilAdresi.YilCoz(YilSorgu, FirmaKontrolService.AktifDonemYili);
+        if (_hazir && firmaId == _firmaId && yil == _yil) return;
+
+        // Mizan servisi yılı buradan okur; veri istenmeden önce yazılır.
+        FirmaKontrolService.SetDonemYili(yil);
+
+        _firmaVar = firmalar.Count > 0;
+        _firmaId = firmaId;
+        _yil = yil;
+        _baglam = null;
+        _hata = null;
+        _hazir = true;
+        var surum = ++_surum;
+        if (firmaId == 0) return;
+
+        AnalizBaglami? baglam = null;
+        string? hata = null;
+        try
+        {
+            var veri = await AnalizVerisi.YukleAsync(FirmaKontrolService, firmaId);
+            if (veri.Ulasilamadi)
+                hata = "Mizan okunamadı. Bağlantıyı kontrol edip sayfayı yenileyin.";
+            else
+                baglam = new AnalizBaglami(firmaId, veri, new DonemKalemleri(veri, Donem.Cari),
+                    veri.OncekiVar ? new DonemKalemleri(veri, Donem.Onceki) : null);
+        }
+        catch (HttpRequestException ex)
+        {
+            hata = $"Mizan okunamadı: {ex.Message}";
+        }
+
+        if (surum != _surum) return;
+        _baglam = baglam;
+        _hata = hata;
+    }
+
+    private void Git(int firmaId, int yil) => Nav.NavigateTo(FirmaYilAdresi.Kur(Yol, firmaId, yil), replace: true);
+
+    private void MizanaGit() => Nav.NavigateTo($"/firmakontrol/{_firmaId}?sekme=mizan");
+}

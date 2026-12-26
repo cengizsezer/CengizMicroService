@@ -34,13 +34,48 @@ namespace WebApp.Application.Services
         {
             /// <summary>Tutar ya da önceki dönem hareketi var mı ("Sadece hareket görenler").</summary>
             public bool HareketVar => (Cari ?? 0m) != 0m || (Onceki ?? 0m) != 0m;
+
+            /// <summary>Gösterilen Cari − gösterilen Önceki; hareketsiz satırda null.</summary>
+            public decimal? Fark => HareketVar ? (Cari ?? 0m) - (Onceki ?? 0m) : null;
+
+            /// <summary>Yüzdenin paydası ve adı; satır formülünde gösterilir.</summary>
+            public decimal? Payda { get; init; }
+            public string PaydaAd { get; init; } = string.Empty;
+
+            /// <summary>Gelir tablosunun gider/indirim satırı (691 ve 7'li yansıtma dahil).</summary>
+            public bool Gider { get; init; }
         }
+
+        /// <summary>
+        /// Tabloda gösterilecek satırlar. "Sadece ana kalemler": hesap satırları gizlenir, grup ve alt grup kalır.
+        /// </summary>
+        public static List<Satir> Gorunen(IEnumerable<Satir> satirlar, bool hareket, bool anaKalem) =>
+            satirlar.Where(s => s.Tur switch
+            {
+                SatirTuru.Hesap => !anaKalem && (!hareket || s.HareketVar),
+                SatirTuru.AltGrup => !hareket || s.HareketVar,
+                _ => true
+            }).ToList();
+
+        public static string SatirSinifi(SatirTuru tur) => tur switch
+        {
+            SatirTuru.Roma => "dy-r-roma",
+            SatirTuru.AltGrup => "dy-r-alt",
+            SatirTuru.Toplam => "dy-r-toplam",
+            SatirTuru.AraToplam => "dy-r-ara",
+            SatirTuru.TicariKar => "dy-r-690",
+            SatirTuru.DonemNetKari => "dy-r-692",
+            _ => "dy-r-hesap"
+        };
 
         // ── Çubuk kuralları ──
 
         /// <summary>Görünüm 1-2: genişlik yüzdesi = |dikey %|, en fazla 100.</summary>
         public static decimal CubukDikey(decimal? yuzde) =>
             yuzde is decimal y ? Math.Min(Math.Abs(y), 100m) : 0m;
+
+        /// <summary>Çubuk %100'de kesildi mi; ekranda taşma işareti konur.</summary>
+        public static bool CubukTasti(decimal? yuzde) => yuzde is decimal y && Math.Abs(y) > 100m;
 
         /// <summary>Özet Grafik: genişlik yüzdesi = |tutar| / bölümün en büyük |kalemi|.</summary>
         public static decimal CubukBolumEnBuyugu(decimal tutar, decimal enBuyuk) =>
@@ -86,6 +121,9 @@ namespace WebApp.Application.Services
             var toplamCari = computed.Where(r => r.Source.Tip == SatirTipi.Total).Select(r => r.Cari).LastOrDefault(v => v.HasValue);
             var toplamOnceki = computed.Where(r => r.Source.Tip == SatirTipi.Total).Select(r => r.Onceki).LastOrDefault(v => v.HasValue);
 
+            void Ekle(SatirTuru tur, string kod, string ad, decimal? onceki, decimal? cari) =>
+                hedef.Add(new Satir(tur, kod, ad, onceki, cari, Oran(cari, toplamCari)) { Payda = toplamCari, PaydaAd = toplamAdi });
+
             hedef.Add(new Satir(SatirTuru.Bolum, string.Empty, bolumAdi, null, null, null));
 
             for (int i = 0; i < computed.Count; i++)
@@ -98,24 +136,24 @@ namespace WebApp.Application.Services
 
                 if (tip == SatirTipi.MainGroup && MizanHesaplayici.UstDuzeyMainGroupMu(ad))
                 {
-                    hedef.Add(new Satir(SatirTuru.Roma, string.Empty, ad, r.Onceki, r.Cari, Oran(r.Cari, toplamCari)));
+                    Ekle(SatirTuru.Roma, string.Empty, ad, r.Onceki, r.Cari);
                 }
                 else if (tip is SatirTipi.SubGroup or SatirTipi.MainGroup)
                 {
-                    hedef.Add(new Satir(SatirTuru.AltGrup, string.Empty, ad, r.Onceki, r.Cari, Oran(r.Cari, toplamCari)));
+                    Ekle(SatirTuru.AltGrup, string.Empty, ad, r.Onceki, r.Cari);
                 }
                 else if (tip == SatirTipi.Other)
                 {
                     var (onceki, cari) = AltHesapToplami(computed, i);
-                    hedef.Add(new Satir(SatirTuru.AltGrup, string.Empty, ad, onceki, cari, Oran(cari, toplamCari)));
+                    Ekle(SatirTuru.AltGrup, string.Empty, ad, onceki, cari);
                 }
                 else if (tip == SatirTipi.Account)
                 {
-                    hedef.Add(new Satir(SatirTuru.Hesap, r.Source.Kod ?? string.Empty, ad, r.Onceki, r.Cari, Oran(r.Cari, toplamCari)));
+                    Ekle(SatirTuru.Hesap, r.Source.Kod ?? string.Empty, ad, r.Onceki, r.Cari);
                 }
             }
 
-            hedef.Add(new Satir(SatirTuru.Toplam, string.Empty, toplamAdi, toplamOnceki, toplamCari, Oran(toplamCari, toplamCari)));
+            Ekle(SatirTuru.Toplam, string.Empty, toplamAdi, toplamOnceki, toplamCari);
             return toplamCari;
         }
 
@@ -156,8 +194,12 @@ namespace WebApp.Application.Services
                 DonemNetKari = computed.FirstOrDefault(r => r.Source.Kod == "692")?.Cari
             };
 
+            var giderGrubu = false;
             foreach (var r in computed)
             {
+                if (r.Source.Tip is SatirTipi.SubGroup or SatirTipi.MainGroup)
+                    giderGrubu = Analiz.TersBakiye.GiderGrubuMu(r.Source.Ad) || r.Source.Ad.TrimStart().StartsWith("YANSITMA");
+
                 var kod = r.Source.Kod ?? string.Empty;
                 var tur = kod switch
                 {
@@ -173,11 +215,28 @@ namespace WebApp.Application.Services
                 };
 
                 sonuc.Satirlar.Add(new Satir(tur, kod, r.Source.Ad?.Trim() ?? string.Empty,
-                    r.OncekiCari, r.Cari, Oran(r.Cari, sonuc.NetSatislar)));
+                    r.OncekiCari, r.Cari, Oran(r.Cari, sonuc.NetSatislar)) { Payda = sonuc.NetSatislar, PaydaAd = "NET SATIŞLAR", Gider = giderGrubu && r.Source.Tip != SatirTipi.Total });
             }
 
             return sonuc;
         }
+
+        /// <summary>
+        /// Yatay Yüzdeler'in gelir tablosu: aynı satırlar, yalnız gösterim farklı. Gider ve indirimler artı tutar
+        /// ve adında "(-)" ile durur; ters bakiyeli gider eksi kalır (mutlak değer alınmaz). Gelir ve sonuç satırları aynıdır.
+        /// </summary>
+        public static List<Satir> YatayGelirTablosu(
+            List<MizanSatir> rows,
+            IReadOnlyDictionary<string, decimal?> rawCari,
+            IReadOnlyDictionary<string, decimal?> rawOnceki,
+            decimal? hesaplananVergi691Cari) =>
+            GelirTablosu(rows, rawCari, rawOnceki, hesaplananVergi691Cari).Satirlar
+                .Select(s => !s.Gider ? s : s with
+                {
+                    Ad = s.Ad.Contains("(-)") ? s.Ad : s.Ad + " (-)",
+                    Onceki = -s.Onceki,
+                    Cari = -s.Cari
+                }).ToList();
 
         private static bool NetSatisSatiriMi(GelirTablosuCalculator.ComputedRow r) =>
             r.Source.Tip == SatirTipi.Total && EtiketMotoru.Sadelestir(r.Source.Ad).Contains("net satis");

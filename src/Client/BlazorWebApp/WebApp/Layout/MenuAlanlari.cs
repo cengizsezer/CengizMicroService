@@ -36,6 +36,18 @@ namespace WebApp.Layout
         /// </summary>
         public bool YanMenuYok { get; init; }
 
+        /// <summary>Alanın sayfaları aynı seçimi adreste taşır (Analiz: firma ve yıl); menüden geçişte sorgu korunur.</summary>
+        public bool SorguyuTasir { get; init; }
+
+        /// <summary>Satırın menü bağlantısı. <paramref name="suankiAdres"/> bu alandaysa ve alan sorguyu taşıyorsa sorgusu eklenir.</summary>
+        public string? Baglanti(MenuSatiri satir, string suankiAdres)
+        {
+            var soru = suankiAdres.IndexOf('?');
+            return SorguyuTasir && satir.Yol is not null && soru >= 0 && MenuAlanlari.Bul(suankiAdres)?.Alan == this
+                ? satir.Yol + suankiAdres[soru..].Split('#')[0]
+                : satir.Yol;
+        }
+
         /// <summary>Kullanıcının göreceği tek sayfa varsa sol menü kendiliğinden daralır: seçilecek bir şey yok.</summary>
         public bool TekSayfali(Func<string, bool> izinVar, Func<string, bool> rolVar)
             => Sayfalar.Count(s => s.Gorunur(izinVar, rolVar)) == 1;
@@ -96,6 +108,14 @@ namespace WebApp.Layout
             {
                 new("Firma Kontrol", "fact_check", "/firmakontrol", EkOnekler: "/firma-kontrol")
             }),
+
+            // Raporlar'da yüklü mizanı okur; kendi yüklemesi yoktur.
+            new MenuAlani("Analiz", new MenuSatiri[]
+            {
+                new("Dikey Yüzdeler", "percent", "/analiz/dikey-yuzdeler"),
+                new("Yatay Yüzdeler", "compare_arrows", "/analiz/yatay-yuzdeler"),
+                new("Finansal Oranlar", "water_drop", "/analiz/finansal-oranlar")
+            }) { SorguyuTasir = true },
 
             new MenuAlani("Finans", new MenuSatiri[]
             {

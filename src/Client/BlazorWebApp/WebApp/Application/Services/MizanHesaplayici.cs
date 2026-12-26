@@ -14,10 +14,11 @@ namespace WebApp.Application.Services
     //     toplamları bu işaretli değerler üzerinden alınır; Dikey % pay ve payda
     //     birlikte döndüğü için değişmez.
     //  2) SubGroup — kendisinden sonraki ilk SubGroup/MainGroup/Total'a kadarki hesaplar.
-    //  3) MainGroup — bir sonraki Total veya GERÇEK üst düzey MainGroup'a kadar. Hesap
+    //  3) Üst düzey MainGroup — bir sonraki Total veya GERÇEK üst düzey MainGroup'a kadar. Hesap
     //     planında bazı alt bölüm başlıkları (H-Diğer Dönen Varlıklar=190-199, C-Mali
     //     Duran Varlıklar, Pasif'te I-Diğer Kısa Vadeli Yabancı Kaynaklar ...) yanlışlıkla
     //     MainGroup etiketlidir; bunlarda kesilmez, hesapları üst gruba emilir.
+    //     Böyle bir alt bölümün KENDİ toplamı ise SubGroup gibi bir sonraki başlıkta biter.
     //  4) Total — KÜMÜLATİF: tablonun başından o satıra kadarki tüm hesaplar. Bilanço'da
     //     tek Total (genel toplam) bulunduğundan sonuç değişmez; gelir tablosunda ara
     //     toplamların birikmesini sağlar (net satışlar → brüt kâr → ... → 690).
@@ -70,30 +71,12 @@ namespace WebApp.Application.Services
                 decimal? sumOnceki = null;
                 decimal? sumCari = null;
 
-                for (int j = i + 1; j < rows.Count; j++)
+                foreach (var j in GrupHesaplari(rows, i))
                 {
-                    var jt = rows[j].Tip;
-
-                    if (t == SatirTipi.SubGroup)
-                    {
-                        if (jt == SatirTipi.SubGroup || jt == SatirTipi.MainGroup || jt == SatirTipi.Total)
-                            break;
-                    }
-                    else // MainGroup
-                    {
-                        // Sadece Total'da veya gerçek üst düzey (tamamı büyük harf) MainGroup'ta kes.
-                        if (jt == SatirTipi.Total ||
-                            (jt == SatirTipi.MainGroup && UstDuzeyMainGroupMu(rows[j].Ad)))
-                            break;
-                    }
-
-                    if (jt == SatirTipi.Account)
-                    {
-                        if (oncekiVals[j].HasValue)
-                            sumOnceki = (sumOnceki ?? 0m) + oncekiVals[j]!.Value;
-                        if (cariVals[j].HasValue)
-                            sumCari = (sumCari ?? 0m) + cariVals[j]!.Value;
-                    }
+                    if (oncekiVals[j].HasValue)
+                        sumOnceki = (sumOnceki ?? 0m) + oncekiVals[j]!.Value;
+                    if (cariVals[j].HasValue)
+                        sumCari = (sumCari ?? 0m) + cariVals[j]!.Value;
                 }
 
                 oncekiVals[i] = sumOnceki;
@@ -129,6 +112,24 @@ namespace WebApp.Application.Services
                 result.Add(new ComputedRow(rows[i], oncekiVals[i], cariVals[i]));
             }
             return result;
+        }
+
+        /// <summary>
+        /// SubGroup/MainGroup başlığının kapsadığı Account satırlarının sıraları (kural 2 ve 3).
+        /// Üst düzey MainGroup alt grupları aşar; diğer her başlık bir sonraki başlıkta biter.
+        /// </summary>
+        public static IEnumerable<int> GrupHesaplari(IReadOnlyList<MizanSatir> rows, int baslik)
+        {
+            var ustDuzey = rows[baslik].Tip == SatirTipi.MainGroup && UstDuzeyMainGroupMu(rows[baslik].Ad);
+
+            for (int j = baslik + 1; j < rows.Count; j++)
+            {
+                var tip = rows[j].Tip;
+                if (tip == SatirTipi.Total) yield break;
+                if (tip == SatirTipi.MainGroup && (!ustDuzey || UstDuzeyMainGroupMu(rows[j].Ad))) yield break;
+                if (tip == SatirTipi.SubGroup && !ustDuzey) yield break;
+                if (tip == SatirTipi.Account) yield return j;
+            }
         }
 
         // Gerçek üst düzey bilanço başlıkları TAMAMEN BÜYÜK HARF (örn "I -DÖNEN VARLIKLAR",

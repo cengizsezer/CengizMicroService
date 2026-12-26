@@ -126,7 +126,7 @@ else
                 else
                 {
                     @* Özkaynak düzeltmesi tek yerden gelir (OzkaynakDonemKariDuzeltmesi);
-                       aynı değer Finansal Oranlar paneline de geçer, kural kopyalanmaz. *@
+                       Analiz de aynı kuralı kullanır, kural kopyalanmaz. *@
                     <BilancoPanel Aktif="mizan.Aktif"
                                   Pasif="mizan.Pasif"
                                   GelirTablosu="mizan.GelirTablosu"
@@ -175,43 +175,6 @@ else
                                          KatalogAnahtari="@katalogAnahtari" />
                 }
             </RadzenTabsItem>
-
-            <RadzenTabsItem Text="Dikey Yüzdeler Analizi" Icon="percent">
-                @if (mizan is null)
-                {
-                    <em>Hesap planı yükleniyor...</em>
-                }
-                else
-                {
-                    @* Eski dört alt sekme (Bilanço · Bilanço Özet · Gelir Tablosu · Gelir Tablosu
-                       Özet) yerine solda üç görünüm. Özetler "Sadece ana kalemler" ile karşılanır.
-                       Sunum katmanı: aynı tutarlar, aynı paydalar. *@
-                    <DikeyYuzdelerTab FirmaId="@FirmaId"
-                                      Mizan="mizan"
-                                      CariRawValues="rawCariValues"
-                                      OncekiRawValues="rawOncekiValues"
-                                      RawAdlar="rawAdValues"
-                                      HesaplananVergi691Cari="@hesaplananVergi691" />
-                }
-            </RadzenTabsItem>
-
-            <RadzenTabsItem Text="Finansal Oranlar" Icon="water_drop">
-                @if (mizan is null)
-                {
-                    <em>Hesap planı yükleniyor...</em>
-                }
-                else
-                {
-                    <FinansalOranlarGrid Aktif="mizan.Aktif"
-                                         Pasif="mizan.Pasif"
-                                         GelirTablosu="mizan.GelirTablosu"
-                                         CariRawValues="rawCariValues"
-                                         OncekiRawValues="rawOncekiValues"
-                                         DonemKariDuzeltmesi="@OzkaynakDonemKariDuzeltmesi"
-                                         OnBilancoyaGit="@(() => secilenSekme = BilancoSekmesiIndeksi)"
-                                         OnOncekiDonemYukle="@(() => OpenMizanUploadDialog(Donem.Onceki))" />
-                }
-            </RadzenTabsItem>
         </Tabs>
     </RadzenTabs>
 }
@@ -245,13 +208,13 @@ else
 
     // Sekme indeksi: RadzenTabsItem sırasıyla eşleşir. Sekme sırası değişirse burası da güncellenmeli.
     // Sıra: 0 Firma Kontrol · 1 Mizan · 2 Bilanço · 3 Gelir Tablosu ·
-    //       4 Vergi Hesaplaması · 5 Dikey Yüzdeler · 6 Finansal Oranlar
+    //       4 Vergi Hesaplaması
+    // (Dikey Yüzdeler ve Finansal Oranlar Analiz alanına taşındı: /analiz/...)
     // (Etiketler ve Grup Görünümü sekmeleri 2026-12-22'de kaldırıldı.)
     // (Ayrı Aktif / Pasif sekmeleri kaldırıldı; Bilanço onların yerini aldı.)
     // İndekse bağlı kullanım: ?sekme=vergi derin bağlantısı (VergiKalemleri.razor'dan dönüş),
-    // ?sekme=mizan (Bordro Mutabakatı sayfası → "Mizan sekmesine git"), Finansal Oranlar → "Bilanço'ya git".
+    // ?sekme=mizan (Bordro Mutabakatı sayfası ve Analiz → "Mizan'a git").
     private const int MizanSekmesiIndeksi = 1;
-    private const int BilancoSekmesiIndeksi = 2;
     private const int VergiSekmesiIndeksi = 4;
 
     private int secilenSekme;
@@ -316,9 +279,7 @@ else
             hesaplananVergi691 = null;
             return;
         }
-        var maliKar = VergiHesabiHelper.MaliKar(cariDonemKari, vergiBilgisi);
-        var kv25 = VergiHesabiHelper.HesaplananKv25(maliKar);
-        hesaplananVergi691 = VergiHesabiHelper.HesaplananVergi691(kv25, vergiBilgisi);
+        hesaplananVergi691 = VergiHesabiHelper.HesaplananVergi691Kardan(cariDonemKari, vergiBilgisi);
     }
 
     private async Task OnVergiPanelChanged()
@@ -377,32 +338,9 @@ else
     private int TotalChecked => items?.Count(i => i.IsChecked) ?? 0;
     private int TotalIssues => items?.Count(i => i.Status == ControlStatus.HasIssue) ?? 0;
 
-    /// <summary>
-    /// Dönem net kârının özkaynağa eklenecek tutarı — TEK KAYNAK, kural burada bir kez yazılır.
-    ///
-    /// 590/591'in mizanda bakiyesi varsa kapanış kaydı atılmıştır, kâr zaten özkaynakta:
-    /// düzeltme 0'dır. Bakiye yoksa kâr hâlâ 6/7 gruplarında durur; gelir tablosunun dönem
-    /// kârı (<see cref="GelirTablosuCalculator.GetDonemKari"/> → 690, <c>cariDonemKari</c>)
-    /// özkaynağa eklenecek tutardır.
-    ///
-    /// Bilanço ve Finansal Oranlar panelleri bu TEK değeri parametre olarak alır; kural
-    /// hiçbir panelde tekrar yazılmaz. Bakiye kontrolü ham (işaretsiz) değer üzerindedir,
-    /// sıfırdan farklı olması yeterlidir.
-    /// </summary>
-    private decimal OzkaynakDonemKariDuzeltmesi
-    {
-        get
-        {
-            if (mizan is null) return 0m;
-
-            var kapanisAtilmis = mizan.Pasif.Any(s =>
-                s.Tip == SatirTipi.Account
-                && (s.Kod == "590" || s.Kod == "591")
-                && s.CariDonem.HasValue && s.CariDonem.Value != 0m);
-
-            return kapanisAtilmis ? 0m : (cariDonemKari ?? 0m);
-        }
-    }
+    /// <summary>Dönem net kârının özkaynağa eklenecek tutarı; kural <see cref="OzkaynakDuzeltmesi"/>'nde.</summary>
+    private decimal OzkaynakDonemKariDuzeltmesi =>
+        mizan is null ? 0m : OzkaynakDuzeltmesi.DonemKari(mizan.Pasif, cariDonemKari, Donem.Cari);
 
     // Mizan'dan 690 / 691 cari raw değerleri — vergi paneline pass edilir.
     private bool TicariKar690FromMizan =>

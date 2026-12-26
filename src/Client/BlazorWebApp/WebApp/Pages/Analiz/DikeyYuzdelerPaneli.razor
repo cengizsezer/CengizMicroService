@@ -1,10 +1,6 @@
 @using System.Globalization
 @using WebApp.Application.Services
-@using WebApp.Application.Services.Interfaces
-@using WebApp.Domain.Models.FirmaKontrol
 @using static WebApp.Application.Services.DikeyYuzdeSunumu
-
-@inject IFirmaKontrolService FirmaKontrolService
 
 @*
     Dikey Yüzdeler (PROMPT 4) — eski dört alt sekmenin (Bilanço · Bilanço Özet · Gelir Tablosu ·
@@ -27,7 +23,7 @@
             <button type="button"
                     class="dy-gorunum @(g == _gorunum ? "dy-gorunum-secili" : null)"
                     aria-pressed="@(g == _gorunum ? "true" : "false")"
-                    @onclick="@(() => _gorunum = g)">
+                    @onclick="@(() => GorunumSec(g))">
                 <span class="dy-gorunum-ad">@ad</span>
                 <span class="dy-gorunum-alt">@alt</span>
             </button>
@@ -50,7 +46,7 @@
                     @* Zorunlu: fark varken iki bölümün yüzdeleri farklı tabanlara göredir. *@
                     <div class="dy-fark" role="alert">
                         <strong>FARK @Tutar(_bilanco.Fark)</strong>
-                        <span>Aktif ve pasif ayrı tabanlara oranlandı</span>
+                        <span>@(FarkDonemKari ? "Henüz özkaynağa aktarılmamış dönem kârı/zararı. " : "")Aktif ve pasif ayrı tabanlara oranlandı</span>
                     </div>
                 }
             </div>
@@ -98,9 +94,14 @@
                 <span class="dy-bosluk"></span>
                 @if (cubuk)
                 {
-                    <span class="dy-arac-not">Çubuklar dikey yüzdeyi gösterir · tam genişlik = %100</span>
+                    <span class="dy-arac-not">Tam genişlik = %100 · » %100'ü aşan satır</span>
                 }
             </div>
+
+            @if (_secili is not null)
+            {
+                <HesapFormulu Satir="_secili" Veri="Baglam.Veri" Kapat="@(() => _secili = null)" />
+            }
 
             <div class="dy-govde">
                 <table class="dy-tablo">
@@ -145,9 +146,9 @@
                             }
                             else
                             {
-                            <tr class="@SatirSinifi(s.Tur)">
+                            <tr class="@SatirSinifi(s.Tur) an-tiklanir @(ReferenceEquals(s, _secili) ? "an-tr-secili" : null)" @onclick="@(() => _secili = s)">
                                 <td class="dy-kod">@s.Kod</td>
-                                <td class="dy-ad">@s.Ad</td>
+                                <td class="dy-ad"><button type="button" class="an-satir-dugme" title="@s.Ad">@s.Ad</button></td>
                                 <td class="dy-num @EksiSinif(s.Onceki)">@TutarN(s.Onceki)</td>
                                 <td class="dy-num @EksiSinif(s.Cari)">@TutarN(s.Cari)</td>
                                 <td class="dy-num @EksiSinif(s.Yuzde)">@Yuzde(s.Yuzde)</td>
@@ -156,7 +157,8 @@
                                     <td class="dy-cubuk-hucre">
                                         @if (s.Yuzde is decimal y && y != 0m)
                                         {
-                                            <span class="dy-cubuk @(y < 0m ? "dy-cubuk-eksi" : null)"
+                                            <span class="dy-cubuk @(y < 0m ? "dy-cubuk-eksi" : null) @(CubukTasti(y) ? "dy-cubuk-tasan" : null)"
+                                                  title="@(CubukTasti(y) ? $"%100'ü aşıyor: {Yuzde(y)}" : null)"
                                                   style="@Genislik(CubukDikey(y))"></span>
                                         }
                                     </td>
@@ -198,16 +200,7 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public int FirmaId { get; set; }
-    [Parameter, EditorRequired] public HesapPlani Mizan { get; set; } = new();
-
-    [Parameter] public IReadOnlyDictionary<string, decimal?> CariRawValues { get; set; } =
-        new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
-    [Parameter] public IReadOnlyDictionary<string, decimal?> OncekiRawValues { get; set; } =
-        new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
-    [Parameter] public IReadOnlyDictionary<string, string> RawAdlar { get; set; } =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-    [Parameter] public decimal? HesaplananVergi691Cari { get; set; }
+    [Parameter, EditorRequired] public AnalizBaglami Baglam { get; set; } = default!;
 
     private enum Gorunum { Bilanco, GelirTablosu, Ozet }
 
@@ -233,65 +226,39 @@
     private GelirTablosuSonucu _gelir = new();
     private OzetGrafikSonucu _ozet = new();
 
-    private IReadOnlyList<HesapDugumu> _agac = Array.Empty<HesapDugumu>();
-    private int _agacYili;
-    private int _agacFirmaId;
+    /// <summary>Formülü tablonun üstünde açık olan satır.</summary>
+    private Satir? _secili;
 
-    protected override async Task OnParametersSetAsync()
+    /// <summary>Fark tam olarak özkaynağa aktarılmamış dönem kârı mı (kapanış kaydı atılmamış).</summary>
+    private bool FarkDonemKari => Math.Abs((Baglam.Cari.AktifToplam.Tutar ?? 0m) - (Baglam.Cari.PasifToplam.Tutar ?? 0m)) <= Tolerans;
+
+    // Çerçeve her veri setinde paneli yeniden kurar (@key).
+    protected override void OnInitialized()
     {
-        // Ağaç yalnızca firma/dönem değişince okunur; yoksa alt kırılım çizilmez, hata verilmez.
-        var yil = FirmaKontrolService.AktifDonemYili;
-        if (yil != _agacYili || FirmaId != _agacFirmaId)
-        {
-            _agacYili = yil;
-            _agacFirmaId = FirmaId;
-            try
-            {
-                _agac = await FirmaKontrolService.GetHesapAgaciAsync(FirmaId, Donem.Cari);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[DikeyYuzdeler agac HATA] {ex.Message}");
-                _agac = Array.Empty<HesapDugumu>();
-            }
-        }
-
-        _bilanco = DikeyYuzdeSunumu.Bilanco(Mizan.Aktif, Mizan.Pasif);
-        _gelir = DikeyYuzdeSunumu.GelirTablosu(Mizan.GelirTablosu, CariRawValues, OncekiRawValues, HesaplananVergi691Cari);
+        var v = Baglam.Veri;
+        _bilanco = DikeyYuzdeSunumu.Bilanco(v.Mizan.Aktif, v.Mizan.Pasif);
+        _gelir = DikeyYuzdeSunumu.GelirTablosu(v.Mizan.GelirTablosu, v.HamCari, v.HamOnceki, v.HesaplananVergi691);
         OzetHesapla();
     }
 
-    private void OzetHesapla() =>
-        _ozet = DikeyYuzdeSunumu.OzetGrafik(
-            Mizan.GelirTablosu, Mizan.Aktif, Mizan.Pasif,
-            CariRawValues, OncekiRawValues, RawAdlar, _agac,
-            altKirilim: _oAltKirilim, sifirlar: _oSifir);
-
-    private List<Satir> GorunenSatirlar()
+    private void OzetHesapla()
     {
-        var (liste, hareket, anaKalem) = _gorunum == Gorunum.Bilanco
-            ? (_bilanco.Satirlar, _bHareket, _bAnaKalem)
-            : (_gelir.Satirlar, _gHareket, _gAnaKalem);
-
-        return liste.Where(s => s.Tur switch
-        {
-            // "Sadece ana kalemler": hesap satırları gizlenir, grup ve alt grup kalır.
-            SatirTuru.Hesap => !anaKalem && (!hareket || s.HareketVar),
-            SatirTuru.AltGrup => !hareket || s.HareketVar,
-            _ => true
-        }).ToList();
+        var v = Baglam.Veri;
+        _ozet = DikeyYuzdeSunumu.OzetGrafik(
+            v.Mizan.GelirTablosu, v.Mizan.Aktif, v.Mizan.Pasif,
+            v.HamCari, v.HamOnceki, v.Adlar, v.AgacCari,
+            altKirilim: _oAltKirilim, sifirlar: _oSifir);
     }
 
-    private static string SatirSinifi(SatirTuru tur) => tur switch
+    private void GorunumSec(Gorunum g)
     {
-        SatirTuru.Roma => "dy-r-roma",
-        SatirTuru.AltGrup => "dy-r-alt",
-        SatirTuru.Toplam => "dy-r-toplam",
-        SatirTuru.AraToplam => "dy-r-ara",
-        SatirTuru.TicariKar => "dy-r-690",
-        SatirTuru.DonemNetKari => "dy-r-692",
-        _ => "dy-r-hesap"
-    };
+        _gorunum = g;
+        _secili = null;
+    }
+
+    private List<Satir> GorunenSatirlar() => _gorunum == Gorunum.Bilanco
+        ? Gorunen(_bilanco.Satirlar, _bHareket, _bAnaKalem)
+        : Gorunen(_gelir.Satirlar, _gHareket, _gAnaKalem);
 
     // ── Parçalar ──
 

@@ -105,6 +105,9 @@ namespace WebApp.Application.Services.Interfaces
         /// </summary>
         Task<IReadOnlyDictionary<string, string>> GetRawMizanAdlarAsync(int firmaId);
 
+        /// <summary>Aktif yıldaki önceki ve cari mizanın yüklenme zamanı (UTC); yüklenmemişse null.</summary>
+        Task<(DateTime? Onceki, DateTime? Cari)> GetMizanYuklenmeTarihleriAsync(int firmaId);
+
         Task<VergiHesaplama> GetVergiBilgisiAsync(int firmaId);
 
         /// <summary>Vergi paneli girdilerini (VergiHesaplama) DB'ye kalıcı kaydeder.</summary>

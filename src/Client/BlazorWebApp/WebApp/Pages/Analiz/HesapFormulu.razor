@@ -1,0 +1,90 @@
+@using WebApp.Application.Services
+@using WebApp.Application.Services.Analiz
+@using WebApp.Domain.Models.FirmaKontrol
+@using static WebApp.Application.Services.DikeyYuzdeSunumu
+
+@* Tablonun üstünde açılan satır: önce formül, altında hesabın alt kırılımları (bilgi; toplama girmez). *@
+
+<div class="an-formul" aria-live="polite">
+    <div class="an-formul-bas">
+        <strong>@Satir.Kod @Satir.Ad</strong>
+        <button type="button" class="an-bag" @onclick="Kapat">Kapat</button>
+    </div>
+    @if (Yatay)
+    {
+        <div class="an-formul-satir">@AnalizMetni.YatayFormul(Satir.Cari, Satir.Onceki)</div>
+        <div class="an-not">(cari − önceki) ÷ |önceki| × 100</div>
+        @if (AnalizMetni.GiderTersUyarisi(Satir) is { } uyari)
+        {
+            <div class="an-ters" role="alert">@uyari</div>
+        }
+    }
+    else
+    {
+        <div class="an-formul-satir">@AnalizMetni.DikeyFormul(Satir.Cari, Satir.Payda)</div>
+        <div class="an-not">Payda: @Satir.PaydaAd</div>
+    }
+
+    @if (Satir.Tur == SatirTuru.Hesap)
+    {
+        @if (_kirilim.Count > 0)
+        {
+            <table class="an-kirilim">
+                <thead><tr><th>Kod</th><th>Alt hesap</th><th>Önceki</th><th>Cari</th></tr></thead>
+                <tbody>
+                    @foreach (var k in _kirilim)
+                    {
+                        <tr>
+                            <td>@k.Kod</td>
+                            <td style="padding-left:@((k.Seviye - 1) * 14)px">@k.Ad</td>
+                            <td>@AnalizMetni.Tutar(k.Onceki)</td>
+                            <td>@AnalizMetni.Tutar(k.Cari)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="an-not">
+                @(Veri.AgacCari.Count == 0
+                    ? "Alt kırılım kaydı yok; mizanı Raporlar'da yeniden yükleyince gelir."
+                    : "Bu hesabın alt kırılımı yok.")
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Satir Satir { get; set; } = default!;
+    [Parameter, EditorRequired] public AnalizVerisi Veri { get; set; } = default!;
+    [Parameter] public bool Yatay { get; set; }
+    [Parameter] public EventCallback Kapat { get; set; }
+
+    private sealed record Kirilim(string Kod, string Ad, int Seviye, decimal? Onceki, decimal? Cari);
+    private List<Kirilim> _kirilim = new();
+
+    protected override void OnParametersSet()
+    {
+        var cari = Altlar(Donem.Cari);
+        var onceki = Altlar(Donem.Onceki);
+        _kirilim = cari.Values.Concat(onceki.Values.Where(d => !cari.ContainsKey(d.Kod)))
+            .OrderBy(d => d.Kod, StringComparer.Ordinal)
+            .Select(d => new Kirilim(d.Kod, d.Ad, d.Seviye - 1, Tutar(onceki, d.Kod), Tutar(cari, d.Kod)))
+            .Where(k => (k.Onceki ?? 0m) != 0m || (k.Cari ?? 0m) != 0m)
+            .ToList();
+    }
+
+    private Dictionary<string, HesapDugumu> Altlar(Donem donem)
+    {
+        var kod = Veri.KaynakKod(Satir.Kod, donem);
+        return Veri.Agac(donem).Where(d => d.AnaHesapKodu == kod && d.Seviye > 1)
+            .GroupBy(d => d.Kod, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Alt hesap, üstündeki satırla aynı yönde görünür (Yatay'da gider artı).</summary>
+    private decimal? Tutar(Dictionary<string, HesapDugumu> l, string kod) =>
+        !l.TryGetValue(kod, out var d) ? null
+        : Yatay && Satir.Gider ? -HesapDugumSunumu.Sunum(d) : HesapDugumSunumu.Sunum(d);
+}

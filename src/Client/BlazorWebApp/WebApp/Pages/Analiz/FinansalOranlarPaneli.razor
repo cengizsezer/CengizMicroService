@@ -1,0 +1,138 @@
+@using WebApp.Application.Services.Analiz
+@using WebApp.Domain.Models.FirmaKontrol
+
+@* Solda gruplu oran listesi, sağda seçili oranın açılımı. Hesap yok: hepsi OranHesaplayici'den okunur. *@
+
+<div class="an-sayaclar">
+    <span>@_oranlar.Count oran</span>
+    @foreach (var (durum, ad) in Durumlar)
+    {
+        <span><i class="an-nokta an-n-@Sinif(durum)"></i>@ad @_oranlar.Count(o => o.Durum == durum)</span>
+    }
+</div>
+
+<div class="an-oranlar">
+    <nav class="an-liste" aria-label="Oranlar">
+        @foreach (var grup in _oranlar.GroupBy(o => o.Tanim.Alan))
+        {
+            <div class="an-grup">@grup.Key <span>@grup.Count()</span></div>
+            @foreach (var o in grup)
+            {
+                <button type="button" class="an-oran @(o == _secili ? "an-secili" : null)"
+                        aria-pressed="@(o == _secili ? "true" : "false")" @onclick="@(() => _secili = o)">
+                    <i class="an-nokta an-n-@Sinif(o.Durum)" title="@DurumAdi(o.Durum)"></i>
+                    <span class="an-oran-ad">@o.Tanim.Ad</span>
+                    @if (o.TersHesaplar.Count > 0)
+                    {
+                        <span class="an-ters-rozet" title="Orana ters bakiyeli hesap giriyor">ters</span>
+                    }
+                    <span class="an-oran-deger">@o.Tanim.Bicim(o.Deger)</span>
+                </button>
+            }
+        }
+    </nav>
+
+    <section class="an-detay" aria-live="polite">
+        <div class="an-detay-bas">
+            <h3>@_secili.Tanim.Ad</h3>
+            <span>@_secili.Tanim.Formul</span>
+        </div>
+
+        @if (_secili is { Pay: { } pay, Payda: { } payda })
+        {
+            <div class="an-kesir">
+                <div class="an-kesir-parca">
+                    <span>@pay.Ad</span>
+                    <strong>@AnalizMetni.Tutar(pay.Deger)</strong>
+                </div>
+                <div class="an-kesir-parca an-payda">
+                    <span>@payda.Ad</span>
+                    <strong>@AnalizMetni.Tutar(payda.Deger)</strong>
+                </div>
+                <div class="an-kesir-sonuc">= @_secili.Tanim.Bicim(_secili.Deger)</div>
+            </div>
+        }
+
+        @foreach (var h in _secili.TersHesaplar)
+        {
+            <div class="an-ters" role="alert">Ters bakiye: @AnalizMetni.Ters(h)</div>
+        }
+
+        <dl class="an-olcutler">
+            <div><dt>Sonuç</dt><dd>@_secili.Tanim.Bicim(_secili.Deger)</dd></div>
+            <div><dt>Referans</dt><dd>@_secili.Tanim.ReferansMetni</dd></div>
+            <div><dt>Önceki dönem</dt><dd title="@_secili.OncekiSebep">@_secili.Tanim.Bicim(_secili.Onceki)</dd></div>
+            <div><dt>Değişim</dt><dd>@Degisim(_secili)</dd></div>
+        </dl>
+
+        <p class="an-yorum">@_secili.Yorum</p>
+        @if (_secili.Onceki is null && _secili.OncekiSebep is not null)
+        {
+            <p class="an-not">Önceki dönem değeri yok: @_secili.OncekiSebep.</p>
+        }
+        @if (_secili.Not is not null)
+        {
+            <p class="an-not">@_secili.Not</p>
+        }
+
+        @if (_secili.Kaynaklar.Count > 0)
+        {
+            <h4>Tutarların geldiği hesaplar</h4>
+            @foreach (var k in _secili.Kaynaklar)
+            {
+                <details class="an-kaynak" open="@(k.Hesaplar.Count <= 12)" @key="(_secili.Tanim.Ad, k.Ad)">
+                    <summary><span>@k.Ad</span><b>@AnalizMetni.Tutar(k.Tutar)</b></summary>
+                    <table>
+                        <tbody>
+                            @foreach (var h in k.Hesaplar)
+                            {
+                                <tr class="@(h.Ters ? "an-ters-satir" : null)">
+                                    <td>@h.Kod</td>
+                                    <td>@h.Ad@(h.Donem == Donem.Onceki ? " (önceki)" : "")@(h.Ters ? " · ters bakiye" : "")</td>
+                                    <td>@AnalizMetni.Tutar(h.Tutar)</td>
+                                </tr>
+                            }
+                            @if (k.Hesaplar.Count == 0)
+                            {
+                                <tr><td colspan="3">Bakiyeli hesap yok.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AnalizBaglami Baglam { get; set; } = default!;
+
+    private IReadOnlyList<OranSonucu> _oranlar = Array.Empty<OranSonucu>();
+    private OranSonucu _secili = default!;
+
+    private static readonly (OranDurumu Durum, string Ad)[] Durumlar =
+    {
+        (OranDurumu.Olumlu, "Olumlu"), (OranDurumu.Olumsuz, "Olumsuz"), (OranDurumu.TersBakiye, "Ters bakiyeli"),
+        (OranDurumu.Referanssiz, "Referanssız"), (OranDurumu.Hesaplanamadi, "Hesaplanmadı")
+    };
+
+    // Çerçeve her veri setinde paneli yeniden kurar (@key); bir kez hesaplamak yeterli.
+    protected override void OnInitialized()
+    {
+        _oranlar = OranHesaplayici.Hesapla(Baglam.Cari, Baglam.Onceki);
+        _secili = _oranlar[0];
+    }
+
+    private static string DurumAdi(OranDurumu d) => Durumlar.First(x => x.Durum == d).Ad;
+
+    private static string Sinif(OranDurumu d) => d switch
+    {
+        OranDurumu.Olumlu => "iyi",
+        OranDurumu.Olumsuz => "kotu",
+        OranDurumu.TersBakiye => "uyari",
+        _ => "notr"
+    };
+
+    private static string Degisim(OranSonucu o) => o.Degisim is not { } d ? "—"
+        : (d > 0m ? "+" : "") + (o.Tanim.Yuzde ? AnalizMetni.Tutar(d * 100m) + " puan" : o.Tanim.Bicim(d));
+}

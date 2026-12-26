@@ -1,0 +1,58 @@
+@using WebApp.Application.Services.Analiz
+
+@* Mizanın analize elverişli olup olmadığı: denklik, ters bakiyeler, önceki mizan, yüklenme tarihleri. *@
+
+<div class="an-serit">
+    <span class="an-kontrol @(Denk ? "an-iyi" : "an-kotu")">
+        <b>Aktif = Pasif</b>
+        @(Denk ? "tutuyor" : $"tutmuyor, fark {AnalizMetni.Tutar(Fark)}")
+    </span>
+
+    @if (Ters.Count == 0)
+    {
+        <span class="an-kontrol an-iyi"><b>Ters bakiye</b> yok</span>
+    }
+    else
+    {
+        <details class="an-kontrol an-uyari">
+            <summary><b>Ters bakiye</b> @Ters.Count hesap</summary>
+            <ul>
+                @foreach (var h in Ters)
+                {
+                    <li>@AnalizMetni.Ters(h)</li>
+                }
+            </ul>
+        </details>
+    }
+
+    <span class="an-kontrol @(Baglam.Onceki is null ? "an-uyari" : "an-iyi")">
+        <b>Önceki mizan</b>
+        @if (Baglam.Onceki is null)
+        {
+            <text>yüklü değil</text>
+            <button type="button" class="an-bag" @onclick="OnMizanaGit">Mizan'a git</button>
+        }
+        else
+        {
+            <text>yüklü</text>
+        }
+    </span>
+
+    <span class="an-kontrol">
+        <b>Yüklenme</b>
+        cari @AnalizMetni.Tarih(Baglam.Veri.CariYuklenme)@(Baglam.Onceki is null ? "" : $" · önceki {AnalizMetni.Tarih(Baglam.Veri.OncekiYuklenme)}")
+    </span>
+
+    <span class="an-serit-not">Mizanın hangi aya ait olduğu kayıtlı değil; iki dönemin aynı süreyi kapsadığını kontrol edin.</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AnalizBaglami Baglam { get; set; } = default!;
+    [Parameter] public EventCallback OnMizanaGit { get; set; }
+
+    private decimal Fark => (Baglam.Cari.AktifToplam.Tutar ?? 0m) - (Baglam.Cari.PasifToplam.Tutar ?? 0m);
+    private bool Denk => Math.Abs(Fark) <= 0.01m;
+
+    private List<KalemHesabi> Ters => Baglam.Cari.TersHesaplar
+        .Concat(Baglam.Onceki?.TersHesaplar ?? Array.Empty<KalemHesabi>()).ToList();
+}

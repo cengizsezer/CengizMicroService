@@ -8,5 +8,8 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public string Kod { get; set; } = string.Empty;
         public string Ad { get; set; } = string.Empty;
         public decimal? Bakiye { get; set; }
+
+        /// <summary>Satırın yüklendiği zaman (UTC).</summary>
+        public DateTime? YuklenmeTarihi { get; set; }
     }
 }

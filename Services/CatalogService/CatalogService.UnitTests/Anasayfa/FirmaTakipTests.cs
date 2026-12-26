@@ -208,6 +208,24 @@ namespace CatalogService.UnitTests.Anasayfa
         }
 
         [Fact]
+        public async Task Mizan_satirlari_yuklenme_zamanini_doner()
+        {
+            using var db = Context();
+            var servis = new FirmaKontrolMizanService(db, Yazici(db));
+            var once = DateTime.UtcNow;
+
+            await servis.KaydetAsync(Dgr, new MizanKaydetRequest
+            {
+                Donem = 1, Yil = 2026,
+                Satirlar = { new MizanHamSatirDto { Kod = "100", Bakiye = 1 } },
+                Dugumler = { new MizanHamDugumDto { Kod = "100", BorcBakiye = 1 } }
+            });
+
+            var satir = Assert.Single(await servis.GetSatirlarAsync(Dgr, 2026));
+            Assert.InRange(satir.YuklenmeTarihi!.Value, once, DateTime.UtcNow);
+        }
+
+        [Fact]
         public async Task Sicil_kaydi_mukellefiyet_ve_sicil_olaylarini_ayri_yaziyor()
         {
             using var db = Context();
