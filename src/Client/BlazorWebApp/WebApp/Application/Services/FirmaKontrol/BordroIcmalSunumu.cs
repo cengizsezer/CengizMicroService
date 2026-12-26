@@ -2,6 +2,9 @@ using WebApp.Shared.Dto.FirmaKontrol;
 
 namespace WebApp.Application.Services.FirmaKontrol
 {
+    /// <summary>Genel durum rozetinin rengi: yeşil / sarı / kırmızı.</summary>
+    public enum MutabakatDurumu { Iyi, Uyari, Fark }
+
     /// <summary>
     /// Bordro Mutabakatı ekranının icmal türetmeleri — istemcide TEK yer. Yalnız gösterim
     /// içindir (aylık tablo, özet kartları). Mutabakatın kendisi (beklenen/fark/tutuyor)
@@ -28,6 +31,48 @@ namespace WebApp.Application.Services.FirmaKontrol
         /// <summary>Ocak..ay arası aylar (ay null ise hepsi).</summary>
         public static IEnumerable<BordroIcmalAyDto> AyaKadar(IEnumerable<BordroIcmalAyDto> aylar, int? ay) =>
             ay is { } a ? aylar.Where(x => x.Ay <= a) : aylar;
+
+        /// <summary>Ocak'tan seçilen aya kadar kaydı olmayan aylar; "bordro yok" işaretli ay eksik değildir.</summary>
+        public static IReadOnlyList<int> EksikAylar(IEnumerable<BordroIcmalAyDto> aylar, int ay)
+        {
+            var kayitli = aylar.Select(a => a.Ay).ToHashSet();
+            return Enumerable.Range(1, ay).Where(m => !kayitli.Contains(m)).ToList();
+        }
+
+        /// <summary>Özet kartlarının dönemi: "Ocak–Kasım kümülatif", "Yalnız Kasım", "3 ay yüklü, 2 ay bordro yok, 6 ay eksik".</summary>
+        public static string DonemMetni(IReadOnlyCollection<BordroIcmalAyDto> aylar, int ay)
+        {
+            var eksik = EksikAylar(aylar, ay).Count;
+            if (eksik == 0) return ay == 1 ? "Ocak" : $"Ocak–{AyAdi(ay)} kümülatif";
+
+            var donem = AyaKadar(aylar, ay).ToList();
+            var yuklu = donem.Where(a => !a.BordroYok).ToList();
+            var bordroYok = donem.Count - yuklu.Count;
+            if (yuklu.Count == 1 && bordroYok == 0) return $"Yalnız {AyAdi(yuklu[0].Ay)}";
+            return $"{yuklu.Count} ay yüklü, {(bordroYok > 0 ? $"{bordroYok} ay bordro yok, " : "")}{eksik} ay eksik";
+        }
+
+        /// <summary>
+        /// Karşılaştırmanın genel durumu. İyi yalnız her satır hesaplanıp tutuyorsa; mizanda olmayan ama
+        /// bakiye de beklenmeyen satır sorun sayılmaz.
+        /// </summary>
+        public static (string Metin, MutabakatDurumu Durum) GenelDurum(IReadOnlyCollection<MutabakatSatiriDto> satirlar)
+        {
+            var bekleyen = satirlar.Count(s => s.EksikAyVar);
+            var hesaplanan = satirlar.Where(s => !s.EksikAyVar).ToList();
+            var yok = hesaplanan.Count(s => s.MizanBakiyesi is null && s.Beklenen != 0m);
+            var farkli = hesaplanan.Count(s => s.MizanBakiyesi is not null && !s.Tutuyor);
+            var tutan = hesaplanan.Count - yok - farkli;
+
+            if (bekleyen + yok + farkli == 0) return ("Tüm hesaplar tutuyor", MutabakatDurumu.Iyi);
+
+            var parcalar = new List<string>();
+            if (farkli > 0) parcalar.Add($"{farkli} hesapta fark");
+            else if (yok == 0 && tutan > 0) parcalar.Add($"Hesaplanan {tutan} hesap tutuyor");
+            if (yok > 0) parcalar.Add($"{yok} hesap mizanda yok, eşleştirmeyi kontrol edin");
+            if (bekleyen > 0) parcalar.Add($"{bekleyen} hesap eksik ay bekliyor");
+            return (string.Join(" · ", parcalar), farkli > 0 ? MutabakatDurumu.Fark : MutabakatDurumu.Uyari);
+        }
 
         public static readonly string[] AyAdlari =
         [

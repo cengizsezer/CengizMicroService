@@ -130,7 +130,10 @@
         }
         else
         {
-            var ayAdi = BordroIcmalSunumu.AyAdi(_secilenAy ?? 12);
+            var ayNo = _secilenAy ?? 12;
+            var ayAdi = BordroIcmalSunumu.AyAdi(ayNo);
+            var donemMetni = BordroIcmalSunumu.DonemMetni(_icmal!.Aylar, ayNo);
+            var eksikAyVar = BordroIcmalSunumu.EksikAylar(_icmal.Aylar, ayNo).Count > 0;
 
             @* ── 1. Yükleme bandı ── *@
             <div class="bm-yukleme">
@@ -153,7 +156,7 @@
                                     var kritik = _secilenAy is { } ka && ay < ka;
                                     <div class="bm-ay bm-ay-eksik @(kritik ? "bm-ay-kritik" : "")">
                                         <button type="button" class="bm-ay-ad" disabled="@_dosyaYukleniyor"
-                                                title="@(kritik ? $"Eksik — {BordroIcmalSunumu.AyAdi(_secilenAy!.Value)} karşılaştırması için gerekli" : "Eksik ay")"
+                                                title="@(kritik ? $"Eksik — {BordroIcmalSunumu.AyAdi(_secilenAy!.Value)} karşılaştırmasında 7'li gider için gerekli" : "Eksik ay")"
                                                 @onclick="() => MenuAc(ay)">@KisaAy(ay)</button>
                                         @if (_menuAy == ay)
                                         {
@@ -198,6 +201,7 @@
                         {
                             <span class="bm-yukle-ok">Firma Kontrol'de kayıtlı Cari mizan</span>
                             <span>yüklenme @Tarih(mt)</span>
+                            <span>Mizanın ayı kayıtlı değil; karşılaştırma ayıyla aynı aya ait olduğundan emin olun.</span>
                         }
                         else
                         {
@@ -246,14 +250,14 @@
                 </RadzenAlert>
             }
 
-            @* ── 2. Özet kartları (Ocak..karşılaştırma ayı) ── *@
+            @* ── 2. Özet kartları (karşılaştırma ayına kadar yüklü aylar) ── *@
             <div class="bm-kpi">
                 @foreach (var k in OzetKartlari())
                 {
                     <div class="bm-kpi-kart @k.Sinif">
                         <span class="bm-kpi-baslik">@k.Baslik</span>
                         <strong class="bm-kpi-tutar">@T(k.Tutar)</strong>
-                        <span class="bm-kpi-not">Ocak–@ayAdi kümülatif</span>
+                        <span class="bm-kpi-not">@donemMetni</span>
                     </div>
                 }
             </div>
@@ -264,16 +268,22 @@
                     <div>
                         <h3 class="bm-bolum-baslik">Mizan karşılaştırması</h3>
                         <p class="bm-bolum-aciklama">
-                            Borç hesapları (335, 360, 361) yalnız @ayAdi tahakkukunu taşımalı; 7'li gider hesapları
-                            Ocak–@ayAdi toplamını. Tolerans ±1,00 TL.
+                            Borç hesapları (335, 360, 361) yalnız @ayAdi tahakkukunu taşımalı.
+                            @if (eksikAyVar)
+                            {
+                                <text>7'li gider@(TesvikSekli == TesvikKayitSekli.Gelir602 ? " ve 602" : "") karşılaştırılmadı: Ocak'tan @ayAdi ayına kadar eksik ay var (@donemMetni).</text>
+                            }
+                            else
+                            {
+                                <text>7'li gider hesapları @(ayNo == 1 ? "Ocak" : $"Ocak–{ayAdi}") toplamını taşımalı.</text>
+                            }
+                            Tolerans ±1,00 TL.
                         </p>
                     </div>
                     @if (_mutabakat is { Satirlar.Count: > 0 } ms)
                     {
-                        var farkli = ms.Satirlar.Count(s => !s.Tutuyor);
-                        <span class="bm-durum-buyuk @(farkli == 0 ? "bm-iyi" : "bm-kotu")">
-                            @(farkli == 0 ? "Tüm hesaplar tutuyor" : $"{farkli} hesapta fark")
-                        </span>
+                        var (durumMetni, durum) = BordroIcmalSunumu.GenelDurum(ms.Satirlar);
+                        <span class="bm-durum-buyuk @(durum switch { MutabakatDurumu.Iyi => "bm-iyi", MutabakatDurumu.Uyari => "bm-uyari", _ => "bm-kotu" })">@durumMetni</span>
                     }
                 </div>
 
@@ -294,7 +304,8 @@
                                 @foreach (var s in m.Satirlar)
                                 {
                                     var yok = s.MizanBakiyesi is null;
-                                    <tr class="@(!s.Tutuyor && !yok ? "bm-satir-fark" : "")">
+                                    var fark = !s.Tutuyor && !yok && !s.EksikAyVar;
+                                    <tr class="@(fark ? "bm-satir-fark" : "")">
                                         <td class="bm-hesap">
                                             <b>@BordroIcmalSunumu.GrupEtiketi(s.HesapGrubu)</b>
                                             <small>@s.Aciklama</small>
@@ -303,11 +314,15 @@
                                                 <small class="bm-hesap-kod">@KodMetni(BordroIcmalSunumu.GrupKodlari(_esleme, s.HesapGrubu))</small>
                                             }
                                         </td>
-                                        <td class="fk-mizan-col-num">@T(s.Beklenen)</td>
+                                        <td class="fk-mizan-col-num">@(s.EksikAyVar ? "—" : T(s.Beklenen))</td>
                                         <td class="fk-mizan-col-num">@T(s.MizanBakiyesi)</td>
-                                        <td class="fk-mizan-col-num @(!s.Tutuyor && !yok ? "bm-fark-var" : "")">@T(s.Fark)</td>
+                                        <td class="fk-mizan-col-num @(fark ? "bm-fark-var" : "")">@T(s.Fark)</td>
                                         <td>
-                                            @if (yok)
+                                            @if (s.EksikAyVar)
+                                            {
+                                                <span class="bm-hap bm-hap-uyari">Eksik ay var</span>
+                                            }
+                                            else if (yok)
                                             {
                                                 <span class="bm-hap bm-hap-yok">Mizanda yok</span>
                                             }
@@ -790,7 +805,7 @@
         var sonuc = await Dialog.OpenAsync<BordroHesapEslemesiDialog>(
             "Hesap eşleştirmesi",
             new() { ["FirmaId"] = FirmaId, ["Esleme"] = _esleme },
-            new DialogOptions { Width = "760px", CloseDialogOnOverlayClick = false });
+            new DialogOptions { Width = "min(760px, 96vw)", ShowTitle = false, CloseDialogOnEsc = false, CloseDialogOnOverlayClick = false });
 
         if (sonuc is BordroHesapEslemesiDto kaydedilen)
         {

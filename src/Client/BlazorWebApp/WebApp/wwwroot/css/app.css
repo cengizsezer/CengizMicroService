@@ -337,11 +337,12 @@ code {
         outline-color: var(--dm-kagit);
     }
 
-/* Dialog: iç scroll yok, yuvarlak dış hat */
+/* Dialog: uzun içerik pencerenin içinde kayar; yuvarlak dış hattı .rz-dialog keser */
 .rz-dialog .rz-dialog-content {
     padding: 0 !important;
     max-height: 88vh;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 .rz-dialog {
@@ -4426,6 +4427,8 @@ code {
     --bm-silik: var(--dm-soluk);
     --bm-iyi: var(--dm-iyi);
     --bm-iyi-zemin: var(--dm-iyi-acik);
+    --bm-uyari: var(--dm-uyari);
+    --bm-uyari-zemin: var(--dm-uyari-acik);
     --bm-kotu: var(--dm-hata);
     --bm-kotu-zemin: var(--dm-hata-acik);
     --bm-amber: var(--dm-uyari);
@@ -4531,8 +4534,9 @@ code {
 .bm-bolum-baslik { margin: 0 0 0.35rem; font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
 .bm-bolum-aciklama { margin: 0; max-width: 680px; color: var(--bm-silik); font-size: 0.9rem; }
 
-.bm-durum-buyuk { font-weight: 700; font-size: 1.05rem; padding: 0.35rem 0.9rem; border-radius: 99px; white-space: nowrap; }
+.bm-durum-buyuk { font-weight: 700; font-size: 1.05rem; padding: 0.35rem 0.9rem; border-radius: 18px; }
 .bm-durum-buyuk.bm-iyi { background: var(--bm-iyi-zemin); color: var(--bm-iyi); }
+.bm-durum-buyuk.bm-uyari { background: var(--bm-uyari-zemin); color: var(--bm-uyari); }
 .bm-durum-buyuk.bm-kotu { background: var(--bm-kotu-zemin); color: var(--bm-kotu); }
 
 .bm-tablo-kap { overflow-x: auto; border: 1px solid var(--bm-cizgi); border-radius: 10px; background: var(--rz-base-background-color, var(--dm-kagit)); }
@@ -4549,6 +4553,7 @@ code {
 
 .bm-hap { display: inline-block; padding: 0.15rem 0.65rem; border-radius: 99px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .bm-hap-iyi { background: var(--bm-iyi-zemin); color: var(--bm-iyi); }
+.bm-hap-uyari { background: var(--bm-uyari-zemin); color: var(--bm-uyari); }
 .bm-hap-kotu { background: var(--bm-kotu-zemin); color: var(--bm-kotu); }
 .bm-hap-yok { background: var(--rz-base-200, var(--dm-kagit-golge)); color: var(--bm-silik); }
 
@@ -4634,7 +4639,7 @@ code {
 }
 .bm-ay-secili { box-shadow: 0 0 0 2px var(--rz-base-background-color, var(--dm-kagit)), 0 0 0 4px var(--rz-primary); }
 .bm-ay-eksik { border-style: dashed; background: var(--rz-base-background-color, var(--dm-kagit)); }
-.bm-ay-kritik { border: 2px solid var(--bm-kotu); }
+.bm-ay-kritik { border: 2px solid var(--bm-uyari); }
 
 .bm-ay-ad { padding: 0.2rem 0; }
 button.bm-ay-ad {
@@ -4647,7 +4652,7 @@ button.bm-ay-ad {
     cursor: pointer;
 }
 button.bm-ay-ad:hover { color: var(--rz-primary); }
-.bm-ay-kritik button.bm-ay-ad { color: var(--bm-kotu); font-weight: 600; }
+.bm-ay-kritik button.bm-ay-ad { color: var(--bm-uyari); font-weight: 600; }
 
 .bm-ay-sil {
     position: absolute;
@@ -4761,20 +4766,30 @@ button.bm-ay-ad:hover { color: var(--rz-primary); }
 .bm-bos-mizan { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem; color: var(--bm-silik); font-size: 0.85rem; }
 .bm-bos-mizan .rzi { font-size: 18px; }
 
-/* ── Hesap eşleştirme dialog'u: seçili kod çipleri ── */
-.bm-esleme-kodlar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-height: 28px; }
+/* ── Hesap eşleştirme penceresi: başlık ve düğmeler sabit, yalnız gövde kayar.
+   88vh ortak .rz-dialog-content sınırıdır; başlık bu yüksekliğin içindedir. ── */
+.bm-esleme { display: flex; flex-direction: column; max-height: 88vh; }
+.bm-esleme > .rz-dialog-titlebar, .bm-esleme-alt { flex: 0 0 auto; }
+.bm-esleme-kapat { border: 0; background: none; cursor: pointer; }
+.bm-esleme-govde { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.5rem; }
+.bm-esleme-alt { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1.5rem; border-top: 1px solid var(--dm-cizgi); }
 
-.bm-kod-cip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-    padding: 0 0 0 0.6rem;
-    border-radius: 14px;
-    background: var(--rz-base-100, var(--dm-kagit-golge));
-    border: 1px solid var(--rz-base-300, var(--dm-cizgi));
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85rem;
-}
+.bm-esleme-bolum { padding: 0.9rem 0; border-top: 1px solid var(--dm-cizgi); }
+.bm-esleme-bolum:first-child { padding-top: 0; border-top: 0; }
+.bm-esleme-bolum h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.bm-esleme-bolum p, .bm-esleme-bos { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--dm-soluk); }
+.bm-esleme-not, .bm-esleme-uyari { padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.85rem; }
+.bm-esleme-not { margin-bottom: 0.9rem; background: var(--dm-kagit-golge); }
+/* Yalnız bu pencerenin "Kaydedilmedi" sorusu: ortak kural iç boşluğu sıfırlıyor. */
+.bm-esleme-soru .rz-dialog-content > * { margin-inline: 1.5rem; }
+.bm-esleme-uyari { margin-top: 0.4rem; background: var(--dm-uyari-acik); color: var(--dm-uyari); }
+
+.bm-kod-satir { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.3rem; padding: 0.15rem 0.3rem 0.15rem 0.75rem; border: 1px solid var(--dm-cizgi); border-radius: 6px; background: var(--dm-kagit-golge); font-size: 0.85rem; }
+.bm-kod-varsayilan { border-style: dashed; background: none; }
+.bm-kod { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; white-space: nowrap; }
+.bm-kod-etiket { padding: 0 0.45rem; border-radius: 8px; background: var(--dm-kagit-golge); color: var(--dm-soluk); font-size: 0.72rem; }
+.bm-kod-ad { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-kod-bakiye { color: var(--dm-soluk); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Beyanname Takip süzgeci: "Getir" kolonu yazısından dar kalmasın, farkı öteki kolonlar versin. */
 @media (min-width: 1024px) {

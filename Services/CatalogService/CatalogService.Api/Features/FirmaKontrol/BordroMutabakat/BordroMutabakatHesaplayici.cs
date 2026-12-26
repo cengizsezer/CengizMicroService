@@ -9,6 +9,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
     /// - 602 (yalnız teşvik gelir yazılıyorsa): Ocak..karşılaştırma ayı kümülatif teşvik.
     /// - 335 / 360 / 361: karşılaştırma ayının tahakkuku.
     ///
+    /// Ocak..karşılaştırma ayı arasında eksik ay varsa yalnız kümülatif satırlar (7'li gider, 602)
+    /// hesaplanmaz (<see cref="MutabakatSatiri.EksikAyVar"/>); 335 / 360 / 361 yine hesaplanır.
+    ///
     /// İşaret mantığı yalnız buradadır: mizan bakiyesi borç − alacak gelir; alacak karakterli
     /// hesaplarda (335, 360, 361, 602) işaret çevrilerek beklenenle karşılaştırılır.
     /// </summary>
@@ -49,8 +52,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
 
             var hatalar = new List<string>();
             var uyarilar = new List<string>();
+            var gelir602 = tesvikKayitSekli == TesvikKayitSekli.Gelir602;
 
-            IcmaliDogrula(aylar, karsilastirmaAyi, hatalar, uyarilar);
+            IcmaliDogrula(aylar, karsilastirmaAyi, gelir602, hatalar, uyarilar);
             if (hatalar.Count > 0)
                 return new BordroMutabakatSonucu(karsilastirmaAyi, [], hatalar, uyarilar);
 
@@ -58,27 +62,27 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             var donem = karsilastirmaAyi == 1 ? "Ocak" : $"Ocak–{ay}";
             var kumulatif = aylar.Where(a => a.Ay <= karsilastirmaAyi).ToList();
             var secilen = aylar.Single(a => a.Ay == karsilastirmaAyi);
-            var gelir602 = tesvikKayitSekli == TesvikKayitSekli.Gelir602;
+            var eksikAylar = EksikAylar(aylar, karsilastirmaAyi);
 
             var satirlar = new List<MutabakatSatiri>();
 
             // 7'li gider: brüt + işveren SGK (teşvik öncesi) + işveren işsizlik − (giderden düşülüyorsa) teşvik.
             var gider = kumulatif.Sum(a =>
                 a.Brut + a.SgkIsveren + a.IssizlikIsveren - (gelir602 ? 0m : a.TesvikIndirimi));
-            satirlar.Add(Satir(
+            satirlar.Add(KumulatifSatir(
                 MutabakatHesapGrubu.PersonelGideri,
                 gelir602
                     ? $"7'li personel giderleri — {donem} kümülatif (brüt + işveren SGK + işveren işsizlik; teşvik 602'de)"
                     : $"7'li personel giderleri — {donem} kümülatif (brüt + işveren SGK + işveren işsizlik − teşvik)",
-                gider, esleme.GiderHesaplari, alacakKarakterli: false, mizanBakiyesi, uyarilar));
+                gider, esleme.GiderHesaplari, alacakKarakterli: false));
 
             if (gelir602)
             {
-                satirlar.Add(Satir(
+                satirlar.Add(KumulatifSatir(
                     MutabakatHesapGrubu.TesvikGeliri602,
                     $"Teşvik geliri (602) — {donem} kümülatif teşvik indirimi",
                     kumulatif.Sum(a => a.TesvikIndirimi),
-                    esleme.TesvikGelirHesaplari, alacakKarakterli: true, mizanBakiyesi, uyarilar));
+                    esleme.TesvikGelirHesaplari, alacakKarakterli: true));
             }
 
             satirlar.Add(Satir(
@@ -103,11 +107,28 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 esleme.SgkHesaplari, alacakKarakterli: true, mizanBakiyesi, uyarilar));
 
             return new BordroMutabakatSonucu(karsilastirmaAyi, satirlar, hatalar, uyarilar);
+
+            // Eksik ay varken beklenen tutar yarım toplam olur: satır yalnız mizan bakiyesini taşır.
+            MutabakatSatiri KumulatifSatir(
+                MutabakatHesapGrubu grup, string aciklama, decimal beklenen, IReadOnlyList<string> kodlar, bool alacakKarakterli)
+            {
+                if (eksikAylar.Count == 0)
+                    return Satir(grup, aciklama, beklenen, kodlar, alacakKarakterli, mizanBakiyesi, uyarilar);
+
+                var metin = $"{aciklama.Split(" — ")[0]} — {donem} toplamı hesaplanmadı, eksik ay: {AyListesi(eksikAylar)}";
+                return Satir(grup, metin, 0m, kodlar, alacakKarakterli, mizanBakiyesi, uyarilar)
+                    with { Fark = null, Tutuyor = false, EksikAyVar = true };
+            }
         }
+
+        /// <summary>Ocak'tan karşılaştırma ayının bir öncesine kadar icmalde kaydı olmayan aylar ("bordro yok" işareti kayıttır).</summary>
+        private static List<int> EksikAylar(IReadOnlyCollection<BordroIcmalAySatiri> aylar, int karsilastirmaAyi) =>
+            Enumerable.Range(1, karsilastirmaAyi - 1).Where(m => aylar.All(a => a.Ay != m)).ToList();
 
         private static void IcmaliDogrula(
             IReadOnlyCollection<BordroIcmalAySatiri> aylar,
             int karsilastirmaAyi,
+            bool gelir602,
             List<string> hatalar,
             List<string> uyarilar)
         {
@@ -138,11 +159,12 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             if (!mevcut.Contains(karsilastirmaAyi))
                 hatalar.Add($"Karşılaştırma ayı ({ayAdi}) icmalde yok.");
 
-            // Karşılaştırma ayına kadar eksik ay kümülatif gideri eksik gösterir: hata.
-            var eksikOnce = Enumerable.Range(1, karsilastirmaAyi - 1).Where(m => !mevcut.Contains(m)).ToList();
+            // Karşılaştırma ayına kadar eksik ay yalnız kümülatif satırları durdurur: uyarı.
+            var eksikOnce = EksikAylar(aylar, karsilastirmaAyi);
             if (eksikOnce.Count > 0)
-                hatalar.Add(
-                    $"İcmalde eksik ay var: {AyListesi(eksikOnce)}. Ocak–{ayAdi} kümülatif gider hesaplanamaz; eksik ayları yükleyin.");
+                uyarilar.Add(
+                    $"İcmalde eksik ay var: {AyListesi(eksikOnce)}. 7'li gider{(gelir602 ? " ve 602 teşvik" : "")} karşılaştırması için " +
+                    "bu ayları yükleyin ya da \"bordro yok\" işaretleyin; 335, 360 ve 361 bundan etkilenmez.");
 
             // Karşılaştırma ayından sonraki boşluklar sonucu etkilemez: yalnız uyarı.
             var sonAy = mevcut.Where(m => m is >= 1 and <= 12).DefaultIfEmpty(0).Max();
@@ -177,13 +199,22 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 return new MutabakatSatiri(grup, aciklama, beklenen, null, null, false);
             }
 
+            // Üst hesabın bakiyesi alt hesabını zaten içerir. Üstü mizanda bulunan alt hesap toplanmaz;
+            // üstü mizanda yoksa alt hesap sayılır.
+            var bakiyeler = normalKodlar.ToDictionary(k => k, mizanBakiyesi, StringComparer.Ordinal);
+            var ustundeSayilan = normalKodlar
+                .Where(alt => normalKodlar.Any(ust => bakiyeler[ust] is not null && alt.StartsWith(ust + " ", StringComparison.Ordinal)))
+                .ToList();
+            if (ustundeSayilan.Count > 0)
+                uyarilar.Add(
+                    $"{grupAdi}: ana hesap ve alt hesabı birlikte eşli; {string.Join(", ", ustundeSayilan)} ana hesabın içinde olduğu için ayrıca toplanmadı.");
+
             decimal? toplam = null;
             var bulunamayan = new List<string>();
-            foreach (var kod in normalKodlar)
+            foreach (var kod in normalKodlar.Except(ustundeSayilan))
             {
-                var b = mizanBakiyesi(kod);
-                if (b is null) bulunamayan.Add(kod);
-                else toplam = (toplam ?? 0m) + b.Value;
+                if (bakiyeler[kod] is { } b) toplam = (toplam ?? 0m) + b;
+                else bulunamayan.Add(kod);
             }
 
             if (bulunamayan.Count > 0)

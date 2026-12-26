@@ -294,7 +294,7 @@ namespace CatalogService.UnitTests.FirmaKontrol
 
         // (f)
         [Fact]
-        public void Mart_eksikse_aralik_karsilastirmasi_hata_verir()
+        public void Mart_eksikse_yalniz_gider_bekler_335_360_361_hesaplanir()
         {
             var eksik = Icmal2026.Where(a => a.Ay != 3).ToList();
             var mizan = Mizan(BrutYil, SgkIsverenYil, Net335, Gv, Dv, Sgk361);
@@ -302,9 +302,71 @@ namespace CatalogService.UnitTests.FirmaKontrol
             var s = BordroMutabakatHesaplayici.Hesapla(
                 eksik, Esleme, 12, TesvikKayitSekli.GiderdenDusulur, false, mizan);
 
-            Assert.False(s.Gecerli);
-            Assert.Empty(s.Satirlar);
-            Assert.Contains(s.Hatalar, h => h.Contains("Mart"));
+            Assert.True(s.Gecerli);
+            Assert.Contains("eksik ay var: Mart.", Assert.Single(s.Uyarilar));
+            GiderBekliyor(s, "Mart");
+            Assert.All(s.Satirlar.Where(x => x.HesapGrubu != MutabakatHesapGrubu.PersonelGideri),
+                x => { Assert.True(x.Tutuyor); Assert.False(x.EksikAyVar); });
+        }
+
+        private static void GiderBekliyor(BordroMutabakatSonucu s, string eksikAy)
+        {
+            var g = Grup(s, MutabakatHesapGrubu.PersonelGideri);
+            Assert.True(g.EksikAyVar);
+            Assert.Null(g.Fark);
+            Assert.False(g.Tutuyor);
+            Assert.Equal(BrutYil + SgkIsverenYil, g.MizanBakiyesi); // bilgi olarak durur
+            Assert.Contains(eksikAy, g.Aciklama);
+        }
+
+        [Fact]
+        public void Yalniz_kasim_yuklu_gider_ve_602_bekler_digerleri_kasimdan_hesaplanir()
+        {
+            var kasim = Icmal2026.Where(a => a.Ay == 11).ToList();
+            var mizan = Mizan(BrutYil, SgkIsverenYil, Net335, Gv, Dv, Sgk361 + 100m, tesvik602: TesvikYil);
+
+            var s = BordroMutabakatHesaplayici.Hesapla(kasim, Esleme, 11, TesvikKayitSekli.Gelir602, false, mizan);
+
+            Assert.True(s.Gecerli);
+            Assert.Equal(5, s.Satirlar.Count);
+            GiderBekliyor(s, "Ocak");
+            var t = Grup(s, MutabakatHesapGrubu.TesvikGeliri602);
+            Assert.True(t.EksikAyVar);
+            Assert.Null(t.Fark);
+            Assert.Contains("602", Assert.Single(s.Uyarilar));
+
+            Assert.Equal(Net335, Grup(s, MutabakatHesapGrubu.PersoneleBorclar335).Beklenen);
+            Assert.True(Grup(s, MutabakatHesapGrubu.OdenecekVergiler360).Tutuyor);
+            Assert.Equal(100m, Grup(s, MutabakatHesapGrubu.OdenecekSgk361).Fark); // fark yine yakalanır
+        }
+
+        // ---- Ana hesap ve alt hesabı birlikte ----
+
+        [Fact]
+        public void Ana_ve_alt_hesap_birlikteyse_bakiye_bir_kez_sayilir()
+        {
+            var mizan = Mizan(BrutYil, SgkIsverenYil, Net335, Gv, Dv, Sgk361);
+            var s = BordroMutabakatHesaplayici.Hesapla(
+                Icmal2026, Esleme with { GiderHesaplari = ["770.01", "770"], GvHesaplari = ["360"], DvHesaplari = ["360 02"] },
+                12, TesvikKayitSekli.GiderdenDusulur, false, mizan);
+
+            Assert.Equal(GiderYil, Grup(s, MutabakatHesapGrubu.PersonelGideri).MizanBakiyesi);
+            Assert.Equal(Vergi360, Grup(s, MutabakatHesapGrubu.OdenecekVergiler360).MizanBakiyesi);
+            Assert.All(s.Satirlar, x => Assert.True(x.Tutuyor));
+            Assert.Contains(s.Uyarilar, u => u.Contains("770 01") && u.Contains("ayrıca toplanmadı"));
+            Assert.Contains(s.Uyarilar, u => u.Contains("360 02") && u.Contains("ayrıca toplanmadı"));
+        }
+
+        [Fact]
+        public void Ana_hesap_mizanda_yoksa_alt_hesap_sayilir()
+        {
+            var mizan = MizanBakiyeOkuyucu.Olustur([], [new() { Kod = "361 01", Bakiye = -Sgk361 }]);
+            var s = BordroMutabakatHesaplayici.Hesapla(
+                Icmal2026, Esleme with { SgkHesaplari = ["361", "361.01"] },
+                12, TesvikKayitSekli.GiderdenDusulur, false, mizan);
+
+            Assert.True(Grup(s, MutabakatHesapGrubu.OdenecekSgk361).Tutuyor);
+            Assert.DoesNotContain(s.Uyarilar, u => u.Contains("ayrıca toplanmadı"));
         }
 
         [Fact]
@@ -332,6 +394,7 @@ namespace CatalogService.UnitTests.FirmaKontrol
                 dokuzAy, Esleme, 12, TesvikKayitSekli.GiderdenDusulur, false, mizan);
 
             Assert.False(s.Gecerli);
+            Assert.Empty(s.Satirlar);
             Assert.Contains(s.Hatalar, h => h.Contains("Aralık") && h.Contains("icmalde yok"));
         }
 

@@ -354,6 +354,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 MizanBakiyesi = s.MizanBakiyesi,
                 Fark = s.Fark,
                 Tutuyor = s.Tutuyor,
+                EksikAyVar = s.EksikAyVar,
             }).ToList();
 
             return sonuc;

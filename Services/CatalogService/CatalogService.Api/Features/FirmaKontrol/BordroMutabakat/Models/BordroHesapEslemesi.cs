@@ -3,7 +3,8 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Models
     /// <summary>
     /// Firmanın bordro hesaplarının mizan kodları. Kodlar "360.01", "360 01" ya da
     /// "360-01" biçiminde yazılabilir (<see cref="MizanBakiyeOkuyucu.Normalize"/>).
-    /// Bir grupta birden çok kod varsa mizan bakiyeleri toplanır.
+    /// Bir grupta birden çok kod varsa mizan bakiyeleri toplanır; ana hesap ile alt
+    /// hesabı birlikteyse yalnız ana hesap sayılır.
     /// </summary>
     public sealed record BordroHesapEslemesi
     {

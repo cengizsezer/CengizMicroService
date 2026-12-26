@@ -181,16 +181,19 @@ namespace CatalogService.UnitTests.FirmaKontrol
         }
 
         [Fact]
-        public async Task Bordro_yok_aylari_eklenince_mutabakat_eksik_ay_hatasi_vermez()
+        public async Task Bordro_yok_aylari_eksik_sayilmaz()
         {
             var (s, db) = await HazirAsync();
             await CariMizanEkleAsync(db);
             await using (var aralik = File.OpenRead(LucaDosya))
                 await s.IcmalYukleAsync(FirmaId, Yil, aralik, "aralik.xls");
 
-            // Önce: Ocak–Kasım eksik → hesaplayıcı kümülatif gideri hesaplayamaz.
+            // Önce: Ocak–Kasım eksik → yalnız kümülatif gider bekler.
             var once = await s.MutabakatHesaplaAsync(FirmaId, Yil, null, false);
-            Assert.Contains(once.Hatalar, h => h.Contains("eksik ay"));
+            Assert.Empty(once.Hatalar);
+            Assert.Contains(once.Uyarilar, u => u.Contains("eksik ay"));
+            Assert.Equal(MutabakatHesapGrubu.PersonelGideri, Assert.Single(once.Satirlar, x => x.EksikAyVar).HesapGrubu);
+            Assert.All(once.Satirlar.Where(x => !x.EksikAyVar), x => Assert.True(x.Tutuyor, x.Aciklama));
 
             BordroIcmalDto icmal = null!;
             for (var ay = 1; ay <= 11; ay++)
@@ -209,6 +212,8 @@ namespace CatalogService.UnitTests.FirmaKontrol
 
             var sonra = await s.MutabakatHesaplaAsync(FirmaId, Yil, null, false);
             Assert.Empty(sonra.Hatalar);
+            Assert.DoesNotContain(sonra.Uyarilar, u => u.Contains("eksik ay"));
+            Assert.DoesNotContain(sonra.Satirlar, x => x.EksikAyVar);
             Assert.Equal(12, sonra.KarsilastirmaAyi);
             Assert.All(sonra.Satirlar, x => Assert.True(x.Tutuyor, x.Aciklama));
             Assert.Equal(917_723.45m, sonra.Satirlar.Single(x => x.HesapGrubu == MutabakatHesapGrubu.PersonelGideri).Beklenen);

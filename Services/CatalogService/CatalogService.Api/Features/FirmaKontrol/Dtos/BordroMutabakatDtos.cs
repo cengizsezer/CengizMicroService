@@ -115,6 +115,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public decimal? Fark { get; set; }
 
         public bool Tutuyor { get; set; }
+
+        /// <summary>Eksik ay yüzünden hesaplanmadı (7'li gider, 602): <see cref="Beklenen"/> anlamsız (0), <see cref="Fark"/> null.</summary>
+        public bool EksikAyVar { get; set; }
     }
 
     public class BordroMutabakatDto

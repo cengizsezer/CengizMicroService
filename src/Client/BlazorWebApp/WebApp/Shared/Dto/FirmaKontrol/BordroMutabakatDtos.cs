@@ -108,6 +108,9 @@ namespace WebApp.Shared.Dto.FirmaKontrol
 
         public decimal? Fark { get; set; }
         public bool Tutuyor { get; set; }
+
+        /// <summary>Eksik ay yüzünden hesaplanmadı; <see cref="Beklenen"/> anlamsız, gösterilmez.</summary>
+        public bool EksikAyVar { get; set; }
     }
 
     public class BordroMutabakatDto
