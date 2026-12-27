@@ -18,7 +18,10 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         Bakilacak = 2,
 
         /// <summary>Gri: belge ya da kayıt yok, vadesi gelmedi, kontrol edilemiyor.</summary>
-        Belirsiz = 3
+        Belirsiz = 3,
+
+        /// <summary>Turuncu: kullanıcı bakmalı ama hata denemez (sınıflama farkı, eksik eşleştirme, terkin …).</summary>
+        Uyari = 4
     }
 
     public class AylikMutabakatDto
@@ -55,6 +58,12 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
 
         /// <summary>Ayrıntının altındaki tek cümle.</summary>
         public string Aciklama { get; set; } = string.Empty;
+
+        /// <summary>KDV'de ve MUHSGK'lı muhtasarda beyanname ile defterin karşılaştırması; <see cref="Tablo"/>'nun üstünde durur.</summary>
+        public DetayTablosuDto? BeyanTablosu { get; set; }
+
+        /// <summary>MUHSGK ile bordronun karşılaştırması.</summary>
+        public DetayTablosuDto? BordroTablosu { get; set; }
         public DetayTablosuDto? Tablo { get; set; }
 
         /// <summary>Tablonun altındaki açıklamalar ve uyarılar.</summary>
@@ -92,6 +101,15 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public string? HesapKodu { get; set; }
         public string Etiket { get; set; } = string.Empty;
         public decimal? Tutar { get; set; }
+
+        /// <summary>"PDF'ten" ya da "elle"; yalnız PDF okunabilen beyanlarda ve tutar varken.</summary>
+        public string? Kaynak { get; set; }
+
+        /// <summary>Elle girilen tutar PDF'tekinden farklı.</summary>
+        public string? Uyari { get; set; }
+
+        /// <summary>Bu kutuyu boşaltmak ayın PDF'ten okunan beyannamesini de siler; önce sorulur.</summary>
+        public bool BosaltmakBeyaniSiler { get; set; }
     }
 
     public class MutabakatKonusuDto
@@ -107,6 +125,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
     {
         public string Alan { get; set; } = string.Empty;
         public decimal? Tutar { get; set; }
+
+        /// <summary>PDF'ten okunan beyannamenin silinmesi onaylandı.</summary>
+        public bool BeyaniSil { get; set; }
     }
 
     public class EkstreBakiyesiKaydetDto

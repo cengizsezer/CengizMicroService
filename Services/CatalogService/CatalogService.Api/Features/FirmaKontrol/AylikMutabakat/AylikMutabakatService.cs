@@ -15,6 +15,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
         /// <summary>Tek beyan tutarı; null girişi siler. Alan ya da tutar geçersizse <see cref="ArgumentException"/>.</summary>
         Task BeyanKaydetAsync(int firmaId, int yil, int ay, BeyanTutariKaydetDto istek, CancellationToken ct = default);
 
+        /// <summary>Firmanın MUHSGK'larında geçen ve eşleştirilmiş tür kodları, muavinden hesap önerileriyle.</summary>
+        Task<List<TurKoduEslemesiDto>> TurKoduOnerileriAsync(int firmaId, MuavinDefteri? defter, CancellationToken ct = default);
+
         /// <summary>Tek banka hesabının ay sonu ekstre bakiyesi; null girişi siler.</summary>
         Task EkstreKaydetAsync(int firmaId, int yil, int ay, EkstreBakiyesiKaydetDto istek, CancellationToken ct = default);
     }
@@ -46,9 +49,18 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
                 await _bordro.EslemeGetirAsync(firmaId, ct),
                 firma.MuhtasarDonemi,
                 await _db.AylikBeyanTutarlari.AsNoTracking().Where(b => b.FirmaId == firmaId && b.Yil == yil).ToListAsync(ct),
-                await _db.AylikEkstreBakiyeleri.AsNoTracking().Where(e => e.FirmaId == firmaId && e.Yil == yil).ToListAsync(ct)));
+                await _db.AylikEkstreBakiyeleri.AsNoTracking().Where(e => e.FirmaId == firmaId && e.Yil == yil).ToListAsync(ct),
+                await _db.MuhtasarBeyanlari.AsNoTracking().Include(b => b.Satirlar).Where(b => b.FirmaId == firmaId && b.Yil == yil).ToListAsync(ct)));
             sonuc.Muavin = await _muavin.OzetAsync(firmaId, yil, ct);
             return sonuc;
+        }
+
+        public async Task<List<TurKoduEslemesiDto>> TurKoduOnerileriAsync(int firmaId, MuavinDefteri? defter, CancellationToken ct = default)
+        {
+            var esleme = await _bordro.EslemeGetirAsync(firmaId, ct);
+            var kodlar = await _db.MuhtasarBeyanlari.Where(b => b.FirmaId == firmaId).SelectMany(b => b.Satirlar).Select(s => s.TurKodu).Distinct().ToListAsync(ct);
+            return kodlar.Union((esleme.MuhtasarTurKodlari ?? []).Select(t => t.Kod)).Order(StringComparer.Ordinal)
+                .Select(k => new TurKoduEslemesiDto { Kod = k, Hesaplar = defter is null ? [] : VergiHesaplari.TurKoduOnerisi(defter, esleme, k).ToList() }).ToList();
         }
 
         public async Task BeyanKaydetAsync(int firmaId, int yil, int ay, BeyanTutariKaydetDto istek, CancellationToken ct = default)
@@ -62,11 +74,30 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
 
             switch (istek.Alan)
             {
-                case nameof(AylikBeyanTutari.KdvDevreden): kayit.KdvDevreden = tutar; break;
-                case nameof(AylikBeyanTutari.KdvOdenecek): kayit.KdvOdenecek = tutar; break;
-                case nameof(AylikBeyanTutari.MuhtasarToplam): kayit.MuhtasarToplam = tutar; break;
+                case nameof(AylikBeyanTutari.KdvDevreden):
+                    if (kayit.KdvDevreden != tutar) (kayit.KdvDevreden, kayit.KdvDevredenKaynak) = (tutar, null);
+                    break;
+                case nameof(AylikBeyanTutari.KdvOdenecek):
+                    if (kayit.KdvOdenecek != tutar) (kayit.KdvOdenecek, kayit.KdvOdenecekKaynak) = (tutar, null);
+                    break;
+                case nameof(AylikBeyanTutari.MuhtasarToplam):
+                    var pdf = await _db.MuhtasarBeyanlari.FirstOrDefaultAsync(b => b.FirmaId == firmaId && b.Yil == yil && b.Ay == ay, ct);
+                    if (pdf is not null && tutar is null && kayit.MuhtasarToplam is null)
+                    {
+                        // Kutuda PDF tutarı vardı ve boşaltıldı: MUHSGK kaydı silinir; kullanıcı açıkça onaylamalı.
+                        if (!istek.BeyaniSil) throw new ArgumentException("Bu ayın PDF'ten okunan MUHSGK bilgileri de silinecek; onay gerekli.");
+                        _db.MuhtasarBeyanlari.Remove(pdf);
+                    }
+                    kayit.MuhtasarToplam = tutar == pdf?.OdenecekToplam ? null : tutar;   // PDF'tekiyle aynı tutar elle giriş sayılmaz
+                    break;
                 case nameof(AylikBeyanTutari.SgkToplam): kayit.SgkToplam = tutar; break;
                 default: throw new ArgumentException($"Bilinmeyen alan: {istek.Alan}.");
+            }
+            // İki sonuç tutarı da boşaltılınca PDF'ten okunan bilgiler silinir; kullanıcı açıkça onaylamalı.
+            if (kayit is { PdfVar: true, KdvDevreden: null, KdvOdenecek: null })
+            {
+                if (!istek.BeyaniSil) throw new ArgumentException("Bu ayın PDF'ten okunan KDV bilgileri de silinecek; onay gerekli.");
+                kayit.KdvSil();
             }
             kayit.GuncellenmeTarihi = DateTime.UtcNow;
 

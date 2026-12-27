@@ -80,6 +80,12 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public List<string> Uyarilar { get; set; } = new();
     }
 
+    public class TurKoduEslemesiDto
+    {
+        public string Kod { get; set; } = string.Empty;
+        public List<string> Hesaplar { get; set; } = new();
+    }
+
     public class BordroHesapEslemesiDto
     {
         public List<string> GiderHesaplari { get; set; } = new();
@@ -93,6 +99,9 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public List<string> HaricHesaplar { get; set; } = new();
         public List<string> MuhtasarHesaplari { get; set; } = new();
         public List<string> OdenecekKdvHesaplari { get; set; } = new();
+
+        /// <summary>MUHSGK tür kodu → 360 alt hesapları. İstekte null: kayıtlı değer korunur.</summary>
+        public List<TurKoduEslemesiDto>? MuhtasarTurKodlari { get; set; }
         public TesvikKayitSekli TesvikKayitSekli { get; set; } = TesvikKayitSekli.GiderdenDusulur;
 
         /// <summary>Yanıtta: firma için kayıt yok, varsayılan gösteriliyor.</summary>

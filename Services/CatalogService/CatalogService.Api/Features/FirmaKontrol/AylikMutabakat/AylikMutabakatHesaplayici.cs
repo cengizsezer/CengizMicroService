@@ -17,14 +17,15 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
         BordroHesapEslemesiDto Esleme,
         MuhtasarDonemi MuhtasarDonemi,
         IReadOnlyCollection<AylikBeyanTutari> Beyanlar,
-        IReadOnlyCollection<AylikEkstreBakiyesi> Ekstreler);
+        IReadOnlyCollection<AylikEkstreBakiyesi> Ekstreler,
+        IReadOnlyCollection<MuhtasarBeyani>? Muhtasarlar = null);
 
     /// <summary>
     /// Aylık Mutabakat: 12 ay × Banka, KDV, Muhtasar, SGK, Bordro — TEK hesap yeri. Saf; DB ve ekran bilmez.
     /// Yeşil ("✓ Tutuyor") yalnız defter, girilen beyan/ekstre ile de tutuyorsa verilir; yalnız defter kontrol
     /// edilebildiyse "Defter tutuyor", kontrol edilemiyorsa gri.
     /// </summary>
-    public static class AylikMutabakatHesaplayici
+    public static partial class AylikMutabakatHesaplayici
     {
         /// <summary>Muhtasar ve KDV ertesi ayın 26-28'ine kadar ödenir.</summary>
         private const int MuhtasarVadeGunu = 26;
@@ -40,7 +41,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
             {
                 Yil = g.Yil,
                 BordroAySayisi = g.Icmal.Select(a => a.Ay).Distinct().Count(),
-                BeyanAySayisi = g.Beyanlar.Count(b => !b.Bos),
+                BeyanAySayisi = g.Beyanlar.Where(b => !b.Bos).Select(b => b.Ay).Union((g.Muhtasarlar ?? []).Select(b => b.Ay)).Count(),
                 EkstreAySayisi = g.Ekstreler.Select(e => e.Ay).Distinct().Count(),
             };
 
@@ -51,7 +52,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
             return sonuc;
         }
 
-        private sealed class Hesap
+        private sealed partial class Hesap
         {
             private readonly AylikMutabakatGirdisi _g;
             private readonly AylikMutabakatDto _sonuc;
@@ -155,15 +156,10 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
             public MutabakatHucresiDto Kdv(int ay)
             {
                 var beyan = Beyan(ay);
-                var h = new MutabakatHucresiDto
-                {
-                    Tur = MutabakatTuru.Kdv,
-                    Girisler =
-                    [
-                        new() { Alan = nameof(AylikBeyanTutari.KdvDevreden), Etiket = "Beyan: sonraki aya devreden KDV", Tutar = beyan?.KdvDevreden },
-                        new() { Alan = nameof(AylikBeyanTutari.KdvOdenecek), Etiket = "Beyan: ödenecek KDV", Tutar = beyan?.KdvOdenecek },
-                    ]
-                };
+                var h = new MutabakatHucresiDto { Tur = MutabakatTuru.Kdv, Girisler = KdvGirisleri(beyan) };
+                if (beyan is { PdfVar: true })
+                    h.Notlar.Add($"KDV1 beyannamesi PDF'ten okundu: onay {Zaman(beyan.KdvOnayZamani)}, dönem tipi {beyan.KdvDonemTipi}"
+                        + (beyan.KdvTeslimBedeli is { } bedel ? $", aylık teslim ve hizmet bedeli {Para(bedel)}." : "."));
                 if (MuavinYok(h, ay)) return h;
                 var d = _d!;
 
@@ -177,60 +173,73 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
                     f.Satirlar.Any(s => (H191(s.HesapKodu) && s.Alacak > 0m) || (H391(s.HesapKodu) && s.Borc > 0m))
                     && f.Satirlar.Any(s => H190(s.HesapKodu) || _odenecekKdv.Contains(s.HesapKodu))).ToList();
                 var olagan = fisler.Except(kapanis).ToList();
-
-                if (kapanis.Count == 0 && !olagan.Any(f => f.Satirlar.Any(s => H191(s.HesapKodu) || H391(s.HesapKodu))))
+                var hareketYok = kapanis.Count == 0 && !olagan.Any(f => f.Satirlar.Any(s => H191(s.HesapKodu) || H391(s.HesapKodu)));
+                if (hareketYok && beyan is not { PdfVar: true })
                     return Yaz(h, HucreTonu.Belirsiz, "Kayıt yok", "Bu ay KDV hareketi yok.");
 
                 var onceki = d.AySonuBakiyesi(ay - 1, H190);
                 var indirilecek = olagan.Sum(f => f.NetBorc(H191));
                 var hesaplanan = -olagan.Sum(f => f.NetBorc(H391));
                 var beklenen = onceki + indirilecek - hesaplanan;
-                decimal devredenOlmali = Math.Max(0m, beklenen), odenecekOlmali = Math.Max(0m, -beklenen);
+                // Beyandaki iade devredenden, tecil ödenecekten düşer; PDF yoksa ikisi de 0.
+                decimal devredenOlmali = Math.Max(0m, beklenen - (beyan?.KdvIade ?? 0m)), odenecekOlmali = Math.Max(0m, -beklenen - (beyan?.KdvTecil ?? 0m));
                 var devreden = d.AySonuBakiyesi(ay, H190);
                 var odenecek = -kapanis.Sum(f => f.NetBorc(k => _odenecekKdv.Contains(k)));
                 var son191 = d.AySonuBakiyesi(ay, H191);
                 var son391 = -d.AySonuBakiyesi(ay, H391);
 
-                DetaySatiriDto Satir(string etiket, decimal? beyanT, decimal? olmali, decimal defter, bool kalin = false, bool girisli = false)
+                // Fiş kesilmemiş ayda 190 henüz önceki ayın bakiyesindedir; beyan hareketlerden hesaplananla karşılaştırılır.
+                var fisYok = kapanis.Count == 0;
+                var k = new KdvKarsilastirmasi(beyan, onceki, indirilecek, hesaplanan,
+                    fisYok ? devredenOlmali : devreden, fisYok ? odenecekOlmali : odenecek);
+                h.BeyanTablosu = KdvBeyanTablosu(k, fisYok, -fisler.Sum(f => f.NetBorc(x => HesapKodlari.Kapsar("601", x))));
+
+                static DetaySatiriDto Satir(string etiket, decimal? olmali, decimal defter, bool kalin = false)
                 {
                     var fark = defter - olmali;
-                    return new()
-                    {
-                        Etiket = etiket, Tutarlar = [beyanT, olmali, defter, fark], Kalin = kalin,
-                        Girilmedi = girisli && beyanT is null, Sorunlu = fark is { } x && !MuavinDefteri.Tutar(x),
-                    };
+                    return new() { Etiket = etiket, Tutarlar = [olmali, defter, fark], Kalin = kalin, Sorunlu = fark is { } x && !MuavinDefteri.Tutar(x) };
                 }
                 h.Tablo = new DetayTablosuDto
                 {
-                    Kolonlar = ["Beyan", "Olması gereken", "Defter", "Fark"],
+                    Kolonlar = ["Olması gereken", "Defter", "Fark"],
                     Satirlar =
                     [
-                        Satir("Önceki aydan devreden (190)", null, null, onceki),
-                        Satir("+ İndirilecek KDV (191)", null, null, indirilecek),
-                        Satir("− Hesaplanan KDV (391)", null, null, hesaplanan),
-                        Satir("Sonraki aya devreden (190)", beyan?.KdvDevreden, devredenOlmali, devreden, kalin: true, girisli: true),
-                        Satir("Ödenecek KDV (360)", beyan?.KdvOdenecek, odenecekOlmali, odenecek, kalin: true, girisli: true),
-                        Satir("191 ay sonu bakiyesi", null, 0m, son191),
-                        Satir("391 ay sonu bakiyesi", null, 0m, son391),
+                        Satir("Sonraki aya devreden (190)", devredenOlmali, devreden, kalin: true),
+                        Satir("Ödenecek KDV (360)", odenecekOlmali, odenecek, kalin: true),
+                        Satir("191 ay sonu bakiyesi", 0m, son191),
+                        Satir("391 ay sonu bakiyesi", 0m, son391),
                     ]
                 };
 
                 if (kapanis.Count > 0) h.Notlar.Add($"KDV kapanış fişi: {FisListesi(kapanis.Select(f => f.No))}.");
+                if (beyan is { KdvIade: > 0m }) h.Notlar.Add($"Beyanda iade edilmesi gereken KDV {Para(beyan.KdvIade.Value)}; devreden tutardan düşüldü.");
+                if (beyan is { KdvTecil: > 0m }) h.Notlar.Add($"Beyanda tecil edilecek KDV {Para(beyan.KdvTecil.Value)}; ödenecek tutardan düşüldü.");
                 decimal acik191 = d.AySonuBakiyesi(ay - 1, H191), acik391 = -d.AySonuBakiyesi(ay - 1, H391);
                 if (!MuavinDefteri.Tutar(acik191) || !MuavinDefteri.Tutar(acik391))
                     h.Notlar.Add($"Önceki aydan kapatılmamış KDV var (191: {Para(acik191)}, 391: {Para(acik391)}); olması gereken tutara katılmadı.");
                 if (odenecekOlmali >= MuavinDefteri.Tolerans && _odenecekKdv.Count == 0)
                     h.Notlar.Add("Ödenecek KDV hesabı bulunamadı; Hesap eşleştirmesi'nden seçin.");
+                if (k.SiniflamaFarki) h.Notlar.Add(SiniflamaMetni);
 
                 var olmaliMetni = odenecekOlmali > 0m ? $"Ödenecek KDV {Para(odenecekOlmali)} olmalı." : $"Devreden KDV {Para(devredenOlmali)} olmalı.";
+                var gerekliGirildi = MuavinDefteri.Tutar(beklenen) ? beyan?.KdvDevreden is not null || beyan?.KdvOdenecek is not null
+                    : beklenen > 0m ? beyan?.KdvDevreden is not null : beyan?.KdvOdenecek is not null;
+
                 if (kapanis.Count == 0)
                 {
                     if (!d.AyTamam(ay)) return Yaz(h, HucreTonu.Belirsiz, "Ay tamamlanmadı", $"Muavin {d.SonFisTarihi:dd.MM.yyyy} tarihinde bitiyor. {olmaliMetni}");
-                    Konu(ay, MutabakatTuru.Kdv, $"{AyAdi(ay)} KDV tahakkuk fişini kes", olmaliMetni);
-                    return Yaz(h, HucreTonu.Bakilacak, "Fiş yok", $"KDV hareketi var ama kapanış fişi yok. {olmaliMetni}");
+                    if (hareketYok)
+                        return k.IlkFark is { } hf ? BeyanFarki(h, ay, $"KDV ({hf.Ad})", hf.Fark)
+                            : Yaz(h, HucreTonu.Belirsiz, "Kayıt yok", "Bu ay defterde KDV hareketi yok; beyan ile tutuyor.");
+
+                    var beyanMetni = !gerekliGirildi ? string.Empty
+                        : k.IlkFark is { } ff ? $" Beyan ile hareketler tutmuyor: {ff.Ad} farkı {Para(ff.Fark)}."
+                        : " Beyan ile hareketler tutuyor, yalnız fiş eksik.";
+                    Konu(ay, MutabakatTuru.Kdv, $"{AyAdi(ay)} KDV tahakkuk fişini kes", olmaliMetni + beyanMetni);
+                    return Yaz(h, HucreTonu.Bakilacak, "Fiş yok", $"KDV hareketi var ama kapanış fişi yok. {olmaliMetni}{beyanMetni}");
                 }
 
-                var farklar = h.Tablo.Satirlar.Where(s => s.Sorunlu).Select(s => (s.Etiket, Fark: s.Tutarlar[3]!.Value)).ToList();
+                var farklar = h.Tablo.Satirlar.Where(s => s.Sorunlu).Select(s => (s.Etiket, Fark: s.Tutarlar[^1]!.Value)).ToList();
                 if (farklar.Count > 0)
                 {
                     var (etiket, fark) = farklar.MaxBy(f => Math.Abs(f.Fark));
@@ -238,29 +247,122 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
                     return Yaz(h, HucreTonu.Bakilacak, $"Fark {Para(fark)}", $"Defterdeki KDV hareketleri kapanış fişiyle uyuşmuyor. {olmaliMetni}");
                 }
 
-                var beyanFarklari = new[] { (Ad: "devreden", Fark: devreden - beyan?.KdvDevreden), (Ad: "ödenecek", Fark: odenecek - beyan?.KdvOdenecek) }
-                    .Where(x => x.Fark is { } f && !MuavinDefteri.Tutar(f)).ToList();
-                if (beyanFarklari.Count > 0) return BeyanFarki(h, ay, $"KDV ({beyanFarklari[0].Ad})", beyanFarklari[0].Fark!.Value);
-
-                var gerekliGirildi = MuavinDefteri.Tutar(beklenen) ? beyan?.KdvDevreden is not null || beyan?.KdvOdenecek is not null
-                    : beklenen > 0m ? beyan?.KdvDevreden is not null : beyan?.KdvOdenecek is not null;
+                if (k.IlkFark is { } bf) return BeyanFarki(h, ay, $"KDV ({bf.Ad})", bf.Fark);
+                if (k.SiniflamaFarki) return Yaz(h, HucreTonu.Uyari, "Sınıflama farkı", "Devreden ve ödenecek KDV beyanla tutuyor; 191 ve 391 farkları birbirini götürüyor.");
                 return DefterYaDaBeyan(h, gerekliGirildi);
+            }
+
+            private const string SiniflamaMetni =
+                "191 ve 391'deki farklar birbirini götürüyor. Olası neden: alış iadesinin KDV'si beyanda hesaplanan KDV'ye, defterde 391 yerine 191'in alacağına yazılmış.";
+
+            /// <summary>Defter − beyan. Beyan tutarı yoksa (girilmedi, PDF okunmadı) fark da yoktur.</summary>
+            private sealed record KdvKarsilastirmasi(AylikBeyanTutari? Beyan, decimal Onceki, decimal Indirilecek, decimal Hesaplanan, decimal Devreden, decimal Odenecek)
+            {
+                private decimal? F191 => Indirilecek - Beyan?.KdvIndirilecek;
+                private decimal? F391 => Hesaplanan - Beyan?.KdvToplam;
+
+                private bool GotururMu => F191 is { } a && F391 is { } b && MuavinDefteri.Tutar(a - b) && !(MuavinDefteri.Tutar(a) && MuavinDefteri.Tutar(b));
+
+                /// <summary>Kırmızı yapan ilk fark. Önce sonuç tutarları; birbirini götüren 191/391 farkı sayılmaz.</summary>
+                public (string Ad, decimal Fark)? IlkFark
+                {
+                    get
+                    {
+                        (string Ad, decimal? Fark)[] hepsi =
+                        [
+                            ("devreden", Devreden - Beyan?.KdvDevreden), ("ödenecek", Odenecek - Beyan?.KdvOdenecek), ("önceki devreden 190", Onceki - Beyan?.KdvOncekiDevreden),
+                            ("191", GotururMu ? null : F191), ("391", GotururMu ? null : F391)
+                        ];
+                        foreach (var (ad, fark) in hepsi) if (fark is { } f && !MuavinDefteri.Tutar(f)) return (ad, f);
+                        return null;
+                    }
+                }
+
+                public bool SiniflamaFarki => GotururMu && IlkFark is null;
+            }
+
+            private static DetayTablosuDto KdvBeyanTablosu(KdvKarsilastirmasi k, bool fisYok, decimal defter601)
+            {
+                var b = k.Beyan;
+                static DetaySatiriDto Satir(string etiket, decimal? beyan, decimal? defter, bool kalin = false, bool girisli = false, bool bilgi = false)
+                {
+                    var fark = defter - beyan;
+                    return new()
+                    {
+                        Etiket = etiket, Tutarlar = [beyan, defter, fark], Kalin = kalin,
+                        Girilmedi = girisli && beyan is null, Sorunlu = !bilgi && fark is { } x && !MuavinDefteri.Tutar(x),
+                    };
+                }
+
+                var kaynak = fisYok ? ", hareketlerden hesaplanan" : string.Empty;
+                var t = new DetayTablosuDto { Kolonlar = ["Beyan", "Defter", "Fark"] };
+                t.Satirlar.Add(Satir("Önceki aydan devreden (190)", b?.KdvOncekiDevreden, k.Onceki));
+                t.Satirlar.Add(Satir("+ İndirilecek KDV (191)", b?.KdvIndirilecek, k.Indirilecek));
+                if (b?.KdvSorumluIndirim is { } sorumlu) t.Satirlar.Add(Satir("içinde: 109 sorumlu sıfatıyla ödenen", sorumlu, null, bilgi: true));
+                t.Satirlar.Add(Satir("− Hesaplanan KDV (391)", b?.KdvToplam, k.Hesaplanan));
+                t.Satirlar.Add(Satir($"Sonraki aya devreden (190{kaynak})", b?.KdvDevreden, k.Devreden, kalin: true, girisli: true));
+                t.Satirlar.Add(Satir($"Ödenecek KDV (360{kaynak})", b?.KdvOdenecek, k.Odenecek, kalin: true, girisli: true));
+                if (b?.KdvIstisnaTeslim is { } istisna) t.Satirlar.Add(Satir("Bilgi: istisna teslim ile 601", istisna, defter601, bilgi: true));
+                return t;
+            }
+
+            private static List<GirisAlaniDto> KdvGirisleri(AylikBeyanTutari? b)
+            {
+                var pdf = b?.PdfTutarlari();
+                GirisAlaniDto Giris(string alan, string etiket, decimal? tutar, TutarKaynagi? kaynak, decimal? pdfTutari, decimal? oteki) => new()
+                {
+                    Alan = alan, Etiket = etiket, Tutar = tutar,
+                    Kaynak = tutar is null ? null : kaynak == TutarKaynagi.Pdf ? "PDF'ten" : "elle",
+                    Uyari = kaynak is null && pdfTutari is { } p && p != tutar ? $"PDF'teki tutardan farklı (PDF: {Para(p)})" : null,
+                    BosaltmakBeyaniSiler = pdf is not null && tutar is not null && oteki is null,
+                };
+                return
+                [
+                    Giris(nameof(AylikBeyanTutari.KdvDevreden), "Beyan: sonraki aya devreden KDV", b?.KdvDevreden, b?.KdvDevredenKaynak, pdf?.Devreden, b?.KdvOdenecek),
+                    Giris(nameof(AylikBeyanTutari.KdvOdenecek), "Beyan: ödenecek KDV", b?.KdvOdenecek, b?.KdvOdenecekKaynak, pdf?.Odenecek, b?.KdvDevreden),
+                ];
             }
 
             // ── Muhtasar ve SGK ──
 
             public MutabakatHucresiDto Muhtasar(int ay)
             {
-                var ucAylik = _g.MuhtasarDonemi == MuhtasarDonemi.UcAylik;
-                if (ucAylik && ay % 3 != 0)
+                var ceyrekSonu = (ay + 2) / 3 * 3;
+                var ceyrekBelgesi = Muhsgk(ceyrekSonu) is { UcAylik: true } u ? u : null;
+                var aylikBelge = Enumerable.Range(ceyrekSonu - 2, 3).Any(a => Muhsgk(a) is { UcAylik: false });
+                // Belge varsa dönemi o belirler; firma kartı yalnız belge yokken geçerlidir.
+                var ucAylik = ceyrekBelgesi is not null || (_g.MuhtasarDonemi == MuhtasarDonemi.UcAylik && !aylikBelge);
+                var celiski = (_g.MuhtasarDonemi, ceyrekBelgesi is not null, aylikBelge) switch
+                {
+                    (MuhtasarDonemi.Aylik, true, _) => "Firma kartında muhtasar aylık, belgede 3 aylık; belge esas alındı.",
+                    (MuhtasarDonemi.UcAylik, false, true) => "Firma kartında muhtasar 3 aylık, belgede aylık; belge esas alındı.",
+                    _ => null
+                };
+
+                if (ucAylik && ay != ceyrekSonu)
                 {
                     var ara = new MutabakatHucresiDto { Tur = MutabakatTuru.Muhtasar };
+                    if (ceyrekBelgesi is not null)
+                        ara.Notlar.Add($"3 aylık MUHSGK PDF'ten okundu: onay {Zaman(ceyrekBelgesi.OnayZamani)}, dönem toplamı {Para(ceyrekBelgesi.OdenecekToplam)}. Ayrıntı {AyAdi(ceyrekSonu)} ayında.");
+                    if (Muhsgk(ay) is { } ayrica) ara.Notlar.Add($"Bu ay için ayrıca aylık MUHSGK kayıtlı ({Para(ayrica.OdenecekToplam)}); dönem toplamına katılmadı.");
+                    if (celiski is not null) ara.Notlar.Add(celiski);
                     return MuavinYok(ara, ay) ? ara
-                        : Yaz(ara, HucreTonu.Belirsiz, "Dönem sonunda", $"Firma 3 aylık muhtasar veriyor; {AyAdi((ay + 2) / 3 * 3)} ayında dönem toplamıyla kontrol edilir.");
+                        : Yaz(ara, HucreTonu.Belirsiz, "Dönem sonunda", $"{(ceyrekBelgesi is null ? "Firma 3 aylık muhtasar veriyor" : "Beyanname 3 aylık")}; {AyAdi(ceyrekSonu)} ayında dönem toplamıyla kontrol edilir.");
                 }
 
-                var h = Odeme(ay, ucAylik ? ay - 2 : ay, MutabakatTuru.Muhtasar, "muhtasar", _muhtasar, MuhtasarVadeGunu,
-                    new() { Alan = nameof(AylikBeyanTutari.MuhtasarToplam), Etiket = ucAylik ? "Beyan: muhtasar dönem toplamı" : "Beyan: muhtasar toplamı", Tutar = Beyan(ay)?.MuhtasarToplam });
+                var belge = Muhsgk(ay);
+                var elle = Beyan(ay)?.MuhtasarToplam;
+                var tutar = elle ?? belge?.OdenecekToplam;
+                GirisAlaniDto giris = new()
+                {
+                    Alan = nameof(AylikBeyanTutari.MuhtasarToplam), Etiket = ucAylik ? "Beyan: muhtasar dönem toplamı" : "Beyan: muhtasar toplamı", Tutar = tutar,
+                    Kaynak = tutar is null ? null : elle is null ? "PDF'ten" : "elle",
+                    Uyari = elle is not null && belge is not null ? $"PDF'teki tutardan farklı (PDF: {Para(belge.OdenecekToplam)}). Kutu boşaltılırsa PDF tutarına döner." : null,
+                    BosaltmakBeyaniSiler = belge is not null && elle is null,
+                };
+                var h = belge is null ? Odeme(ay, ucAylik ? ay - 2 : ay, MutabakatTuru.Muhtasar, "muhtasar", _muhtasar, MuhtasarVadeGunu, giris)
+                    : MuhsgkHucresi(ay, ucAylik ? ay - 2 : ay, belge, giris);
+                if (celiski is not null) h.Notlar.Add(celiski);
                 if (_d is not null && HesapKodlari.Temizle(_g.Esleme.MuhtasarHesaplari).Count == 0 && _muhtasar.Count > 0)
                     h.Notlar.Add($"Muhtasar hesapları varsayılan kuraldan geldi: {string.Join(", ", _muhtasar.Select(HesapKodlari.Goster))}. Hesap eşleştirmesi'nden değiştirebilirsiniz.");
                 return h;
@@ -276,9 +378,18 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
                 if (MuavinYok(h, ay)) return h;
 
                 var o = OdemeHesaplayici.Hesapla(_d!, hesaplar, _bordroFisiMi, basAy, ay, vadeGunu);
-                var ertesiVar = _d!.AyVar(ay + 1);
                 var beyanFarki = o.Tahakkuk - giris.Tutar;
+                OdemeTablosu(h, o, ay, giris.Tutar, beyanFarki);
+                if (OdemeSorunu(h, o, ay, ad) is { } sorunlu) return sorunlu;
 
+                if (beyanFarki is { } f && !MuavinDefteri.Tutar(f)) return BeyanFarki(h, ay, ad, f);
+                return OdemeSonucuYaz(h, o, ay, giris.Tutar is not null);
+            }
+
+            /// <param name="mazur">Ödeme farkının nedeni biliniyor (ör. beyannamenin sabit damgası); kırmızı gösterilmez.</param>
+            private void OdemeTablosu(MutabakatHucresiDto h, OdemeSonucu o, int ay, decimal? beyan, decimal? beyanFarki, bool mazur = false)
+            {
+                var ertesiVar = _d!.AyVar(ay + 1);
                 h.Tablo = new DetayTablosuDto { Kolonlar = ["Tahakkuk", $"{AyAdi(ay + 1)} ödemesi", "Yazılması gereken", "Fark"] };
                 foreach (var x in o.Hesaplar)
                     h.Tablo.Satirlar.Add(OdemeSatiri($"{HesapKodlari.Goster(x.Kod)} {x.Ad}", x.Tahakkuk, x.Odenen, x.Olmali));
@@ -290,52 +401,63 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
                 }
                 h.Tablo.Satirlar.Add(new DetaySatiriDto
                 {
-                    Etiket = tur == MutabakatTuru.Sgk ? "SGK tahakkuk belgesi" : "Beyanname", Tutarlar = [giris.Tutar, null, null, beyanFarki],
-                    Girilmedi = giris.Tutar is null, Sorunlu = beyanFarki is { } b && !MuavinDefteri.Tutar(b),
+                    Etiket = h.Tur == MutabakatTuru.Sgk ? "SGK tahakkuk belgesi" : "Beyanname", Tutarlar = [beyan, null, null, beyanFarki],
+                    Girilmedi = beyan is null, Sorunlu = !mazur && beyanFarki is { } b && !MuavinDefteri.Tutar(b),
                 });
 
                 foreach (var x in o.Hesaplar.Where(x => !MuavinDefteri.Tutar(x.ErkenOdeme) && MuavinDefteri.Tutar(x.Fazla)))
                     h.Notlar.Add($"{HesapKodlari.Goster(x.Kod)}: {AyAdi(ay + 1)} tahakkukunun {Para(x.ErkenOdeme)} kadarı aynı ay ödenmiş görünüyor; erken ödeme değilse fazla ödemedir.");
 
-                var (metin, ton) = MutabakatMetni.Odeme(o, ay);
-                switch (o.Durum)
-                {
-                    case OdemeDurumu.DagilimYanlis:
-                        DagilimNotlari(h, o);
-                        var fisler = FisListesi(o.FazlaFisler);
-                        Konu(ay, tur, $"{AyAdi(ay)} {ad} ödemesini dağıt", $"{fisler}: {Para(o.Fazla)} fazla yazılan, {Para(o.Acik)} açık kalan tutar var.");
-                        return Yaz(h, ton, metin, $"{fisler}: ödeme yanlış alt hesaba yazılmış.");
-                    case OdemeDurumu.Acik:
-                        Konu(ay, tur, $"{AyAdi(ay)} {ad} ödemesi eksik", $"{Para(o.Acik)} {AyAdi(ay + 1)} sonunda ödenmemiş görünüyor.");
-                        return Yaz(h, ton, metin, $"{Para(o.Acik)} {AyAdi(ay + 1)} sonunda ödenmemiş görünüyor.");
-                    case OdemeDurumu.Fazla:
-                        Konu(ay, tur, $"{AyAdi(ay)} {ad} ödemesi fazla", $"{FisListesi(o.FazlaFisler)}: borçtan {Para(o.Fazla)} fazla ödenmiş.");
-                        return Yaz(h, ton, metin, $"{FisListesi(o.FazlaFisler)}: borçtan {Para(o.Fazla)} fazla ödenmiş.");
-                }
-
-                if (beyanFarki is { } f && !MuavinDefteri.Tutar(f)) return BeyanFarki(h, ay, ad, f);
-                return o.Durum switch
-                {
-                    OdemeDurumu.KayitYok => Yaz(h, ton, metin, "Bu ay tahakkuk yok."),
-                    OdemeDurumu.Odenecek => Yaz(h, ton, metin, $"Tahakkuk {Para(o.Tahakkuk)}."),
-                    _ => DefterYaDaBeyan(h, giris.Tutar is not null),
-                };
-
                 DetaySatiriDto OdemeSatiri(string etiket, decimal tahakkuk, decimal odenen, decimal olmali) => new()
                 {
                     Etiket = etiket,
                     Tutarlar = ertesiVar ? [tahakkuk, odenen, olmali, odenen - olmali] : [tahakkuk, null, null, null],
-                    Sorunlu = ertesiVar && o.Durum != OdemeDurumu.Odenecek && !MuavinDefteri.Tutar(odenen - olmali),
+                    Sorunlu = !mazur && ertesiVar && o.Durum != OdemeDurumu.Odenecek && !MuavinDefteri.Tutar(odenen - olmali),
                 };
             }
 
-            private static void DagilimNotlari(MutabakatHucresiDto h, OdemeSonucu o)
+            /// <summary>Kırmızı ödeme durumu; sorun yoksa null.</summary>
+            private MutabakatHucresiDto? OdemeSorunu(MutabakatHucresiDto h, OdemeSonucu o, int ay, string ad, decimal? sabitDamga = null)
+            {
+                var (metin, ton) = MutabakatMetni.Odeme(o, ay);
+                switch (o.Durum)
+                {
+                    case OdemeDurumu.DagilimYanlis:
+                        DagilimNotlari(h, o, sabitDamga);
+                        var fisler = FisListesi(o.FazlaFisler);
+                        Konu(ay, h.Tur, $"{AyAdi(ay)} {ad} ödemesini dağıt", $"{fisler}: {Para(o.Fazla)} fazla yazılan, {Para(o.Acik)} açık kalan tutar var.");
+                        return Yaz(h, ton, metin, $"{fisler}: ödeme yanlış alt hesaba yazılmış.");
+                    case OdemeDurumu.Acik:
+                        Konu(ay, h.Tur, $"{AyAdi(ay)} {ad} ödemesi eksik", $"{Para(o.Acik)} {AyAdi(ay + 1)} sonunda ödenmemiş görünüyor.");
+                        return Yaz(h, ton, metin, $"{Para(o.Acik)} {AyAdi(ay + 1)} sonunda ödenmemiş görünüyor.");
+                    case OdemeDurumu.Fazla:
+                        Konu(ay, h.Tur, $"{AyAdi(ay)} {ad} ödemesi fazla", $"{FisListesi(o.FazlaFisler)}: borçtan {Para(o.Fazla)} fazla ödenmiş.");
+                        return Yaz(h, ton, metin, $"{FisListesi(o.FazlaFisler)}: borçtan {Para(o.Fazla)} fazla ödenmiş.");
+                    default:
+                        return null;
+                }
+            }
+
+            private static MutabakatHucresiDto OdemeSonucuYaz(MutabakatHucresiDto h, OdemeSonucu o, int ay, bool beyanGirildi)
+            {
+                var (metin, ton) = MutabakatMetni.Odeme(o, ay);
+                return o.Durum switch
+                {
+                    OdemeDurumu.KayitYok => Yaz(h, ton, metin, "Bu ay tahakkuk yok."),
+                    OdemeDurumu.Odenecek => Yaz(h, ton, metin, $"Tahakkuk {Para(o.Tahakkuk)}."),
+                    _ => DefterYaDaBeyan(h, beyanGirildi),
+                };
+            }
+
+            private static void DagilimNotlari(MutabakatHucresiDto h, OdemeSonucu o, decimal? sabitDamga)
             {
                 h.Notlar.Add($"{FisListesi(o.FazlaFisler)} şöyle yazılmalı: " + string.Join("; ", o.Hesaplar
                     .Where(x => !MuavinDefteri.Tutar(x.Acik) || !MuavinDefteri.Tutar(x.Fazla))
                     .Select(x => $"{HesapKodlari.Goster(x.Kod)} hesabına {Para(x.Olmali)} (yazılan {Para(x.Odenen)})")) + ".");
                 var kalan = o.Fazla - o.Acik;
-                if (kalan >= MuavinDefteri.Tolerans)
+                if (sabitDamga is { } s && MuavinDefteri.Tutar(kalan - s))
+                    h.Notlar.Add($"Fazlanın {Para(kalan)} kadarı beyannamenin sabit damga vergisidir; fark sayılmaz.");
+                else if (kalan >= MuavinDefteri.Tolerans)
                     h.Notlar.Add($"Fazlanın {Para(kalan)} kadarı bu hesaplardaki hiçbir açığı karşılamıyor; tahakkuku yapılmamış damga vergisi ya da gecikme zammı olabilir.");
                 else if (kalan <= -MuavinDefteri.Tolerans)
                     h.Notlar.Add($"Dağıtım düzeltildikten sonra {Para(-kalan)} yine açık kalır.");

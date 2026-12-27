@@ -269,6 +269,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 HaricHesaplar = Temizle(dto.HaricHesaplar ?? eski?.HaricHesaplar),
                 MuhtasarHesaplari = Temizle(dto.MuhtasarHesaplari ?? eski?.MuhtasarHesaplari),
                 OdenecekKdvHesaplari = Temizle(dto.OdenecekKdvHesaplari ?? eski?.OdenecekKdvHesaplari),
+                MuhtasarTurKodlari = TurKodlariTemizle(dto.MuhtasarTurKodlari ?? eski?.MuhtasarTurKodlari),
             };
 
             if (kayit is null)
@@ -410,10 +411,21 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 HaricHesaplar = e.HaricHesaplar.ToList(),
                 MuhtasarHesaplari = e.MuhtasarHesaplari.ToList(),
                 OdenecekKdvHesaplari = e.OdenecekKdvHesaplari.ToList(),
+                MuhtasarTurKodlari = e.MuhtasarTurKodlari.Select(t => new TurKoduEslemesiDto { Kod = t.Kod, Hesaplar = t.Hesaplar.ToList() }).ToList(),
                 TesvikKayitSekli = kayit.TesvikKayitSekli,
                 VarsayilanMi = false,
                 GuncellenmeTarihi = kayit.GuncellenmeTarihi,
             };
+        }
+
+        private static List<TurKoduEslemesi> TurKodlariTemizle(List<TurKoduEslemesiDto>? kodlar)
+        {
+            var sonuc = (kodlar ?? []).Select(t => new TurKoduEslemesi((t.Kod ?? string.Empty).Trim(), Temizle(t.Hesaplar))).Where(t => t.Hesaplar.Count > 0).ToList();
+            if (sonuc.Any(t => t.Kod.Length != 3 || !t.Kod.All(char.IsAsciiDigit)) || sonuc.DistinctBy(t => t.Kod).Count() != sonuc.Count)
+                throw new ArgumentException("Muhtasar tür kodu 3 haneli olmalı ve bir kez geçmeli.");
+            if (sonuc.SelectMany(t => t.Hesaplar).FirstOrDefault(h => !LucaMuavin.HesapKodlari.Kapsar("360", h)) is { } yanlis)
+                throw new ArgumentException($"Muhtasar tür kodunun hesabı 360 ile başlamalı: {LucaMuavin.HesapKodlari.Goster(yanlis)}.");
+            return sonuc;
         }
 
         /// <summary>Normalize eder ("360.01" → "360 01"), boşları atar, ilk görüleni tutarak yinelenenleri atar.</summary>

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Beyannameler;
 using CatalogService.Api.Features.FirmaKontrol.Dtos;
 using CatalogService.Api.Features.FirmaKontrol.LucaMuavin;
 
@@ -22,6 +24,33 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
         public static IReadOnlyList<string> OdenecekKdvVarsayilan(MuavinDefteri d)
             => d.AltHesaplar("360").Where(k => SadeMetin.Gecer(d.Hesaplar[k], "KDV")
                 && !SadeMetin.Gecer(d.Hesaplar[k], "SORUMLU", "TEVKIFAT", "KDV2", "KDV 2", "2 NO")).ToList();
+
+        /// <summary>
+        /// MUHSGK tür kodunun hesap önerisi: önce kodun kendisi ("360.94.012" ya da adında "012"), sonra bordro eşleştirmesi, sonra hesap adı.
+        /// Birden çok hesap uyuyorsa öneri yoktur; kullanıcı seçer.
+        /// </summary>
+        public static IReadOnlyList<string> TurKoduOnerisi(MuavinDefteri d, BordroHesapEslemesiDto e, string kod)
+        {
+            var haric = HesapKodlari.Temizle(e.HaricHesaplar);
+            var adaylar = d.AltHesaplar("360").Where(k => !SadeMetin.Gecer(d.Hesaplar[k], MuhtasarDisi) && !HesapKodlari.Kapsar(haric, k)).ToList();
+            IReadOnlyList<string>? Tek(Func<string, bool> uygun) => adaylar.Where(uygun).ToList() is { Count: 1 } tek ? tek : null;
+
+            if (Tek(k => k.EndsWith(" " + kod, StringComparison.Ordinal)) is { } sonek) return sonek;
+            if (Tek(k => Regex.IsMatch(d.Hesaplar[k], $@"(?<!\d){kod}(?!\d)")) is { } adinda) return adinda;
+
+            var bordro = e.VarsayilanMi ? [] : HesapKodlari.Temizle(kod switch { MuhsgkOkuyucu.UcretKodu => e.GvHesaplari, MuhsgkOkuyucu.DamgaKodu => e.DvHesaplari, _ => [] });
+            if (bordro.Count > 0 && adaylar.Where(k => HesapKodlari.Kapsar(bordro, k)).ToList() is { Count: > 0 } eslesen) return eslesen;
+
+            bool Adi(string k, params string[] parcalar) => SadeMetin.Gecer(d.Hesaplar[k], parcalar);
+            return kod switch
+            {
+                MuhsgkOkuyucu.DamgaKodu => Tek(k => Adi(k, "DAMGA") && Adi(k, "UCRET", "PERSONEL", "BORDRO")) ?? Tek(k => Adi(k, "DAMGA")),
+                MuhsgkOkuyucu.UcretKodu => Tek(k => Adi(k, "UCRET", "PERSONEL", "BORDRO") && !Adi(k, "DAMGA", "SERBEST", "KIRA")),
+                "022" => Tek(k => Adi(k, "SERBEST MESLEK", "SMM", "S.M.") && !Adi(k, "DAMGA")),
+                "041" => Tek(k => Adi(k, "KIRA", "GMSI", "GAYRIMENKUL") && !Adi(k, "DAMGA")),
+                _ => null
+            } ?? [];
+        }
 
         public static IReadOnlyList<string> Sgk(MuavinDefteri d, BordroHesapEslemesiDto e)
             => Sec(d, e, e.SgkHesaplari, _ => []);

@@ -14,6 +14,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.AylikMutabakat
         public const string DefterTutuyor = "Defter tutuyor";
 
         public static string Para(decimal t) => t.ToString("N2", Tr);
+        public static string Zaman(DateTime? t) => t is { } z ? z.ToString("dd.MM.yyyy HH:mm", Tr) : "yok";
         public static string AyAdi(int ay) => BordroIcmalExcelParser.AyAdlari[(ay - 1) % 12];
 
         /// <summary>"Ocak'ta ödenecek"; Aralık'tan sonra yine Ocak.</summary>

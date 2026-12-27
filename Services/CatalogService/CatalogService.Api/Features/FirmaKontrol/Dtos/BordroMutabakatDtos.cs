@@ -96,6 +96,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         /// <summary>Boş: varsayılan kural (360 altında, adında KDV geçenler).</summary>
         public List<string>? OdenecekKdvHesaplari { get; set; }
 
+        /// <summary>MUHSGK tür kodu → 360 alt hesapları; hesabı seçilmemiş kod yoktur.</summary>
+        public List<TurKoduEslemesiDto>? MuhtasarTurKodlari { get; set; }
+
         /// <summary>0 = GiderdenDusulur, 1 = Gelir602.</summary>
         public TesvikKayitSekli TesvikKayitSekli { get; set; } = TesvikKayitSekli.GiderdenDusulur;
 
@@ -104,6 +107,12 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
 
         /// <summary>Yanıtta: son kaydetme (UTC). Varsayılanda null. İstekte yok sayılır.</summary>
         public DateTime? GuncellenmeTarihi { get; set; }
+    }
+
+    public class TurKoduEslemesiDto
+    {
+        public string Kod { get; set; } = string.Empty;
+        public List<string> Hesaplar { get; set; } = new();
     }
 
     public class MutabakatSatiriDto

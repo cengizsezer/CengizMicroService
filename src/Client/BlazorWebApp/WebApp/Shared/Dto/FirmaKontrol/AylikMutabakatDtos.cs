@@ -17,7 +17,10 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         Bakilacak = 2,
 
         /// <summary>Gri: belge ya da kayıt yok, vadesi gelmedi, kontrol edilemiyor.</summary>
-        Belirsiz = 3
+        Belirsiz = 3,
+
+        /// <summary>Turuncu: sonuç tutuyor ama tutarlar farklı hesapta izlenmiş.</summary>
+        Uyari = 4
     }
 
     public class AylikMutabakatDto
@@ -54,6 +57,12 @@ namespace WebApp.Shared.Dto.FirmaKontrol
 
         /// <summary>Ayrıntının altındaki tek cümle.</summary>
         public string Aciklama { get; set; } = string.Empty;
+
+        /// <summary>KDV'de beyanname ile defterin karşılaştırması; <see cref="Tablo"/>'nun üstünde durur.</summary>
+        public DetayTablosuDto? BeyanTablosu { get; set; }
+
+        /// <summary>MUHSGK ile bordronun karşılaştırması.</summary>
+        public DetayTablosuDto? BordroTablosu { get; set; }
         public DetayTablosuDto? Tablo { get; set; }
 
         /// <summary>Tablonun altındaki açıklamalar ve uyarılar.</summary>
@@ -91,6 +100,15 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public string? HesapKodu { get; set; }
         public string Etiket { get; set; } = string.Empty;
         public decimal? Tutar { get; set; }
+
+        /// <summary>"PDF'ten" ya da "elle"; yalnız KDV beyanında ve tutar varken.</summary>
+        public string? Kaynak { get; set; }
+
+        /// <summary>Elle girilen tutar PDF'tekinden farklı.</summary>
+        public string? Uyari { get; set; }
+
+        /// <summary>Bu kutuyu boşaltmak ayın PDF'ten okunan KDV bilgilerini de siler; önce sorulur.</summary>
+        public bool BosaltmakBeyaniSiler { get; set; }
     }
 
     public class MutabakatKonusuDto
@@ -106,6 +124,9 @@ namespace WebApp.Shared.Dto.FirmaKontrol
     {
         public string Alan { get; set; } = string.Empty;
         public decimal? Tutar { get; set; }
+
+        /// <summary>PDF'ten okunan KDV bilgilerinin silinmesi onaylandı.</summary>
+        public bool BeyaniSil { get; set; }
     }
 
     public class EkstreBakiyesiKaydetDto

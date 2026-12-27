@@ -1,0 +1,254 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Yonetim
+@using WebApp.Pages.BankaEkstre.Bolumler
+@using WebApp.Pages.BordroMutabakati
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@inject IMutabakatApiClient Api
+@inject DialogService Dialog
+@inject NotificationService Notif
+@implements IDisposable
+
+@*
+    KDV1 ve MUHSGK PDF'leri: okut, listede gör, seçilenleri kaydet. Firma ve ay belgeden bulunur; bir seçimde
+    birden çok firma olabilir. Dosyalar yalnız bu pencere açıkken tarayıcı belleğinde durur, sunucu saklamaz.
+*@
+
+<div class="mt-kdv">
+    <div class="mt-kdv-ust">
+        <label for="mt-kdv-dosya" class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_calisiyor ? "rz-state-disabled" : "")">
+            <span class="rz-button-box">
+                <i class="notranslate rz-button-icon-left rzi">upload_file</i>
+                <span class="rz-button-text">@(_calisiyor ? "Çalışıyor..." : _satirlar.Count == 0 ? "PDF seç" : "Başka PDF seç")</span>
+            </span>
+        </label>
+        <InputFile @key="_girdiNo" id="mt-kdv-dosya" OnChange="SecildiAsync" accept=".pdf" multiple disabled="@_calisiyor" class="mt-gizli-girdi" />
+        <span class="mt-soluk">Onaylı KDV1 ve MUHSGK beyannameleri. Birlikte seçebilirsiniz; türünü program ayırır. Kaydet'e basmadan hiçbir şey saklanmaz; PDF'in kendisi hiç saklanmaz.</span>
+    </div>
+
+    @if (_hata is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" Size="AlertSize.Small">@_hata</RadzenAlert>
+    }
+
+    @foreach (var grup in _satirlar.GroupBy(s => s.Tur).OrderBy(g => g.Key == BeyannameTuru.Bilinmiyor).ThenBy(g => g.Key))
+    {
+        <div class="mt-kdv-kap" @key="grup.Key">
+            <table>
+                <caption>@BeyannameSunumu.TurAdi(grup.Key)</caption>
+                <thead>
+                    <tr>
+                        <th>Kaydet</th><th>Dosya</th><th>Firma</th><th>Ay</th>
+                        @if (grup.Key == BeyannameTuru.Kdv1)
+                        {
+                            <th class="mt-sayi">Önceki devreden</th><th class="mt-sayi">İndirilecek</th><th class="mt-sayi">Toplam KDV</th>
+                            <th class="mt-sayi">Ödenecek</th><th class="mt-sayi">Sonraki devreden</th>
+                        }
+                        else if (grup.Key == BeyannameTuru.Muhsgk)
+                        {
+                            <th class="mt-sayi">Tür kodu</th><th class="mt-sayi">Gayrisafi</th><th class="mt-sayi">Kesinti</th>
+                            <th class="mt-sayi">Toplam kesinti</th><th class="mt-sayi">Ödenecek toplam</th>
+                        }
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in grup)
+                    {
+                        var secim = _secimler[s.Sira];
+                        <tr @key="s.Sira">
+                            <td class="mt-kdv-karar">
+                                @if (BeyannameSunumu.Secilebilir(s))
+                                {
+                                    <label class="mt-kdv-sec">
+                                        <input type="checkbox" checked="@secim.Kaydet" disabled="@_calisiyor" aria-label="@($"{s.Dosya} kaydedilsin")"
+                                               @onchange="e => BeyannameSunumu.Sec(s, e.Value is true, _satirlar, _secimler)" />
+                                        @BeyannameSunumu.SecimMetni(s)
+                                    </label>
+                                }
+                                @if (BeyannameSunumu.EkBeyanSorulur(s))
+                                {
+                                    <label class="mt-kdv-sec">
+                                        <input type="checkbox" checked="@secim.EkBeyan" disabled="@_calisiyor" aria-label="@($"{s.Dosya} ek beyan")" @onchange="e => EkBeyanAsync(s, e.Value is true)" />
+                                        Ek beyan
+                                    </label>
+                                }
+                            </td>
+                            <td class="mt-kdv-dosya">@s.Dosya<small>@s.BelgeUnvani</small><small>@s.BelgeKimligi</small></td>
+                            <td class="mt-kdv-dosya">
+                                @if (s.FirmaSecilebilir)
+                                {
+                                    <FirmaSecici FirmaId="@(s.FirmaId ?? 0)" FirmaIdChanged="f => FirmaSecildiAsync(s, f)" Disabled="_calisiyor" Uyar="false" Style="width:160px" />
+                                }
+                                else { @(s.FirmaUnvani ?? "—") }
+                            </td>
+                            <td class="mt-tek-satir">@(s.Ay is { } ay && s.Yil is { } yil ? $"{BordroIcmalSunumu.AyAdi(ay)} {yil}" : "—")@if (s.DonemTipi == "3 AYLIK") { <small>3 aylık</small> }</td>
+                            @if (grup.Key == BeyannameTuru.Kdv1)
+                            {
+                                @foreach (var t in new[] { s.OncekiDevreden, s.Indirilecek, s.ToplamKdv, s.Odenecek, s.SonrakiDevreden })
+                                {
+                                    <td class="mt-sayi">@Tutar(t)</td>
+                                }
+                            }
+                            else if (grup.Key == BeyannameTuru.Muhsgk)
+                            {
+                                <td class="mt-sayi">@foreach (var k in s.TurKodlari) { <div>@k.Kod</div> }</td>
+                                <td class="mt-sayi">@foreach (var k in s.TurKodlari) { <div>@Tutar(k.Gayrisafi)</div> }</td>
+                                <td class="mt-sayi">@foreach (var k in s.TurKodlari) { <div>@Tutar(k.Kesinti)</div> }</td>
+                                <td class="mt-sayi">@Tutar(s.ToplamKesinti)</td>
+                                <td class="mt-sayi">@Tutar(s.OdenecekToplam)</td>
+                            }
+                            <td class="mt-kdv-durum">
+                                <b class="@BeyannameSunumu.DurumSinifi(s.Durum)">@BeyannameSunumu.DurumMetni(s.Durum)</b>
+                                @foreach (var a in s.Aciklamalar) { <small>@a</small> }
+                                @if (s.SorumluIndirim is { } sorumlu) { <small>İndirilecek içinde 109 sorumlu sıfatıyla: @TutarMetni.Yaz(sorumlu)</small> }
+                                @if (s.Terkin is { } terkin && terkin != 0m) { <small>Terkin: @TutarMetni.Yaz(terkin)</small> }
+                                @if (s.Mahsup is { } mahsup && mahsup != 0m) { <small>Mahsup: @TutarMetni.Yaz(mahsup)</small> }
+                                @if (s.Iade is > 0m) { <small>İade edilmesi gereken: @TutarMetni.Yaz(s.Iade)</small> }
+                                @if (s.Tecil is > 0m) { <small>Tecil edilecek: @TutarMetni.Yaz(s.Tecil)</small> }
+                                @if (s.PrimeEsasKazanc is { } kazanc) { <small>Prime esas kazanç: @TutarMetni.Yaz(kazanc) · @s.CalisanSayisi çalışan</small> }
+                                @if (s.Mevcut is { } m && s.Tur == BeyannameTuru.Kdv1)
+                                {
+                                    <div class="mt-kdv-onaylar">
+                                        <span></span><b>Kayıtlı</b><b>Bu dosya</b>
+                                        <span>Onay</span><span>@(m.OnayZamani is null ? "elle giriş" : Zaman(m.OnayZamani))</span><span>@Zaman(s.OnayZamani)</span>
+                                        <span>İndirilecek</span><span>@Tutar(m.Indirilecek)</span><span>@Tutar(s.Indirilecek)</span>
+                                        <span>Toplam KDV</span><span>@Tutar(m.ToplamKdv)</span><span>@Tutar(s.ToplamKdv)</span>
+                                        <span>Ödenecek</span><span>@Tutar(m.Odenecek)</span><span>@Tutar(s.Odenecek)</span>
+                                        <span>Devreden</span><span>@Tutar(m.SonrakiDevreden)</span><span>@Tutar(s.SonrakiDevreden)</span>
+                                        <b>Öneri</b><b>@(s.Onerilen ? null : "Bu kalsın")</b><b>@(s.Onerilen ? "Üzerine yaz" : null)</b>
+                                    </div>
+                                }
+                                else if (s.OnayZamani is not null) { <small>Onay: @Zaman(s.OnayZamani)</small> }
+                                @if (s.Mevcut?.ElleToplam is { } elle) { <small>Elle girilmiş muhtasar toplamı: @TutarMetni.Yaz(elle). Kaydedilirse silinir, PDF tutarı kullanılır.</small> }
+                                @foreach (var o in s.Otekiler)
+                                {
+                                    <div class="mt-kdv-onaylar">
+                                        <span></span><b>@o.Baslik</b><b>Bu dosya</b>
+                                        <span>Onay</span><span>@Zaman(o.OnayZamani)</span><span>@Zaman(s.OnayZamani)</span>
+                                        <span>Gayrisafi</span><span>@Tutar(o.ToplamGayrisafi)</span><span>@Tutar(s.ToplamGayrisafi)</span>
+                                        <span>Kesinti</span><span>@Tutar(o.ToplamKesinti)</span><span>@Tutar(s.ToplamKesinti)</span>
+                                        <span>Damga</span><span>@Tutar(o.OdenecekDamga)</span><span>@Tutar(s.OdenecekDamga)</span>
+                                        <span>Ödenecek</span><span>@Tutar(o.OdenecekToplam)</span><span>@Tutar(s.OdenecekToplam)</span>
+                                    </div>
+                                }
+                                @if (s.YerineGecerGerekli && BeyannameSunumu.Secilebilir(s)) { <small>Düzeltme mi ek beyan mı belgeden anlaşılmıyor; soldan seçin.</small> }
+                                @if (s.Durum == BeyannameDurumu.OnayGerekli)
+                                {
+                                    <RadzenButton Text="Yine de bu firma" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall" Disabled="_calisiyor" Click="() => OnaylaAsync(s)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="mt-kdv-alt">
+        <RadzenButton Text="Kapat" ButtonStyle="ButtonStyle.Light" Disabled="_calisiyor" Click="() => Dialog.Close()" />
+        <RadzenButton Text="@(Secili == 0 ? "Kaydet" : $"{Secili} beyannameyi kaydet")" Icon="save" Disabled="@(_calisiyor || Secili == 0)" Click="KaydetAsync" />
+    </div>
+</div>
+
+@code {
+    /// <summary>nginx istek sınırı 20 MB; form başlıklarına pay bırakılır.</summary>
+    private const long EnFazlaToplam = 19 * 1024 * 1024;
+    private const int EnFazlaDosya = 60;
+
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    private List<(string Ad, byte[] Icerik)> _dosyalar = new();
+    private List<BeyannameSecimiDto> _secimler = new();
+    private List<BeyannameSatiriDto> _satirlar = new();
+    private string? _hata;
+    private bool _calisiyor;
+    private bool _kapandi;
+
+    /// <summary>Girdi her seçimden sonra yenilenir; aynı dosya tekrar seçilebilsin.</summary>
+    private int _girdiNo;
+
+    private int Secili => _satirlar.Count(s => BeyannameSunumu.Secilebilir(s) && _secimler[s.Sira].Kaydet);
+
+    public void Dispose() => _kapandi = true;
+
+    private Task SecildiAsync(InputFileChangeEventArgs e) => CalistirAsync("Dosyalar okunamadı", async () =>
+    {
+        if (e.FileCount == 0) return;
+        if (e.FileCount > EnFazlaDosya) { _hata = $"Tek seferde en çok {EnFazlaDosya} dosya seçin."; return; }
+        var secilen = e.GetMultipleFiles(EnFazlaDosya);
+        if (secilen.Sum(d => d.Size) > EnFazlaToplam) { _hata = "Dosyaların toplamı 19 MB'ı aşıyor; daha az dosya seçin."; return; }
+
+        var dosyalar = new List<(string, byte[])>();
+        foreach (var d in secilen)
+        {
+            using var bellek = new MemoryStream();
+            await using (var kaynak = d.OpenReadStream(EnFazlaToplam)) await kaynak.CopyToAsync(bellek);
+            dosyalar.Add((d.Name, bellek.ToArray()));
+        }
+        _dosyalar = dosyalar;
+        _satirlar = new();
+        _secimler = dosyalar.Select((_, i) => new BeyannameSecimiDto { Sira = i }).ToList();
+        await OkuAsync();
+    });
+
+    private Task FirmaSecildiAsync(BeyannameSatiriDto s, int firmaId) => CalistirAsync("Firma seçilemedi", () =>
+    {
+        (_secimler[s.Sira].FirmaId, _secimler[s.Sira].Onay) = (firmaId, false);
+        return OkuAsync();
+    });
+
+    private Task EkBeyanAsync(BeyannameSatiriDto s, bool ekBeyan) => CalistirAsync("Seçim yapılamadı", () =>
+    {
+        (_secimler[s.Sira].EkBeyan, _secimler[s.Sira].Kaydet, _secimler[s.Sira].YerineGecer) = (ekBeyan, false, false);
+        return OkuAsync();
+    });
+
+    private Task OnaylaAsync(BeyannameSatiriDto s) => CalistirAsync("Onay verilemedi", () =>
+    {
+        _secimler[s.Sira].Onay = true;
+        return OkuAsync();
+    });
+
+    private async Task OkuAsync()
+    {
+        var yeni = await Api.BeyannameAsync(_dosyalar, _secimler, kaydet: false);
+        BeyannameSunumu.SecimleriYenile(_satirlar, yeni, _secimler);
+        _satirlar = yeni;
+    }
+
+    private Task KaydetAsync() => CalistirAsync("Kaydedilemedi", async () =>
+    {
+        var istenen = Secili;
+        _satirlar = await Api.BeyannameAsync(_dosyalar, _secimler, kaydet: true);
+        foreach (var s in _secimler) (s.Kaydet, s.UzerineYazDamgasi) = (false, null);
+        var kaydedilen = _satirlar.Count(s => s.Durum == BeyannameDurumu.Kaydedildi);
+        Notif.Notify(kaydedilen == istenen ? NotificationSeverity.Success : NotificationSeverity.Warning,
+            $"{kaydedilen} beyanname kaydedildi", kaydedilen == istenen ? null : $"{istenen - kaydedilen} beyanname kaydedilmedi; nedeni listede.", 5000);
+    });
+
+    private async Task CalistirAsync(string baslik, Func<Task> is_)
+    {
+        if (_calisiyor) return;
+        (_calisiyor, _hata) = (true, null);
+        try
+        {
+            await is_();
+        }
+        catch (Exception) when (_kapandi) { }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException or IOException or System.Text.Json.JsonException or TaskCanceledException)
+        {
+            _hata = $"{baslik}: {ex.Message}";
+        }
+        finally
+        {
+            _calisiyor = false;
+            _girdiNo++;   // okuma BİTTİKTEN sonra: kutu erken yenilenirse seçilen dosyalar okunamaz
+        }
+    }
+
+    private static string Zaman(DateTime? t) => t?.ToString("dd.MM.yyyy HH:mm", Tr) ?? "yok";
+    private static string Tutar(decimal? t) => t is null ? "—" : TutarMetni.Yaz(t);
+}

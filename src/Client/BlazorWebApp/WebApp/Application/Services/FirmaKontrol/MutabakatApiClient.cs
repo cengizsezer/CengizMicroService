@@ -21,7 +21,13 @@ namespace WebApp.Application.Services.FirmaKontrol
         Task<AylikMutabakatDto> AylikAsync(int firmaId, int yil, CancellationToken ct = default);
 
         /// <summary>Elle girilen tek tutarı saklar; null girişi siler. HesapKodu doluysa ekstre bakiyesi, değilse beyan tutarıdır.</summary>
-        Task TutarKaydetAsync(int firmaId, int yil, int ay, GirisAlaniDto giris, decimal? tutar, CancellationToken ct = default);
+        Task TutarKaydetAsync(int firmaId, int yil, int ay, GirisAlaniDto giris, decimal? tutar, bool beyaniSil = false, CancellationToken ct = default);
+
+        /// <summary>
+        /// KDV1 ve MUHSGK PDF'lerini okutur; <paramref name="kaydet"/> ise seçilenler saklanır. Sonuç dosya sırasıyla döner.
+        /// Dosya adları sunucuya kimlik numarası maskelenmiş gider.
+        /// </summary>
+        Task<List<BeyannameSatiriDto>> BeyannameAsync(IReadOnlyList<(string Ad, byte[] Icerik)> dosyalar, IReadOnlyList<BeyannameSecimiDto> secimler, bool kaydet, CancellationToken ct = default);
     }
 
     public class MutabakatApiClient : IMutabakatApiClient
@@ -63,13 +69,30 @@ namespace WebApp.Application.Services.FirmaKontrol
         public Task<AylikMutabakatDto> AylikAsync(int firmaId, int yil, CancellationToken ct = default)
             => GetAsync<AylikMutabakatDto>($"{Base}/{firmaId}/aylik-mutabakat?yil={yil}", ct);
 
-        public async Task TutarKaydetAsync(int firmaId, int yil, int ay, GirisAlaniDto giris, decimal? tutar, CancellationToken ct = default)
+        public async Task TutarKaydetAsync(int firmaId, int yil, int ay, GirisAlaniDto giris, decimal? tutar, bool beyaniSil = false, CancellationToken ct = default)
         {
             var yol = $"{Base}/{firmaId}/aylik-mutabakat/{ay}";
             var yanit = giris.HesapKodu is { } kod
                 ? await _http.PutAsJsonAsync($"{yol}/ekstre?yil={yil}", new EkstreBakiyesiKaydetDto { HesapKodu = kod, Tutar = tutar }, ct)
-                : await _http.PutAsJsonAsync($"{yol}/beyan?yil={yil}", new BeyanTutariKaydetDto { Alan = giris.Alan ?? string.Empty, Tutar = tutar }, ct);
+                : await _http.PutAsJsonAsync($"{yol}/beyan?yil={yil}", new BeyanTutariKaydetDto { Alan = giris.Alan ?? string.Empty, Tutar = tutar, BeyaniSil = beyaniSil }, ct);
             if (!yanit.IsSuccessStatusCode) await FirmaKontrolApiClient.MesajliHataAsync(yanit, ct);
+        }
+
+        public async Task<List<BeyannameSatiriDto>> BeyannameAsync(
+            IReadOnlyList<(string Ad, byte[] Icerik)> dosyalar, IReadOnlyList<BeyannameSecimiDto> secimler, bool kaydet, CancellationToken ct = default)
+        {
+            using var form = new MultipartFormDataContent();
+            foreach (var (ad, icerik) in dosyalar)
+            {
+                var parca = new ByteArrayContent(icerik);
+                parca.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+                form.Add(parca, "file", BeyannameSunumu.KimlikMaskele(ad));
+            }
+            form.Add(new StringContent(System.Text.Json.JsonSerializer.Serialize(secimler)), "secimler");
+
+            var yanit = await _http.PostAsync($"{Base}/beyanname/{(kaydet ? "kaydet" : "oku")}", form, ct);
+            if (!yanit.IsSuccessStatusCode) await FirmaKontrolApiClient.MesajliHataAsync(yanit, ct);
+            return (await yanit.Content.ReadFromJsonAsync<List<BeyannameSatiriDto>>(cancellationToken: ct))!;
         }
 
         private async Task<T> GetAsync<T>(string yol, CancellationToken ct)

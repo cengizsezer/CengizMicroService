@@ -38,5 +38,11 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Models
 
         /// <summary>Ödenecek KDV hesabı. Boşsa varsayılan kural (<c>VergiHesaplari.OdenecekKdv</c>).</summary>
         public IReadOnlyList<string> OdenecekKdvHesaplari { get; init; } = [];
+
+        /// <summary>MUHSGK ödeme türü kodlarının 360 alt hesapları. Hesabı seçilmemiş kod listede yoktur.</summary>
+        public IReadOnlyList<TurKoduEslemesi> MuhtasarTurKodlari { get; init; } = [];
     }
+
+    /// <param name="Kod">3 haneli ödeme türü ("012").</param>
+    public sealed record TurKoduEslemesi(string Kod, IReadOnlyList<string> Hesaplar);
 }

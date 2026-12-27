@@ -40,6 +40,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public List<MuavinHesabiDto> Hesaplar { get; set; } = new();
         public List<string> MuhtasarVarsayilan { get; set; } = new();
         public List<string> OdenecekKdvVarsayilan { get; set; } = new();
+
+        /// <summary>Firmanın yüklü MUHSGK'larındaki ve eşleştirilmiş tür kodları; <c>Hesaplar</c> muavinden gelen öneridir (yoksa boş).</summary>
+        public List<TurKoduEslemesiDto> TurKoduOnerileri { get; set; } = new();
     }
 
     public class MuavinHesabiDto

@@ -21,7 +21,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
 
         private readonly ILucaMuaviniService _muavin;
 
-        public LucaMuaviniController(ILucaMuaviniService muavin) => _muavin = muavin;
+        private readonly IAylikMutabakatService _aylik;
+
+        public LucaMuaviniController(ILucaMuaviniService muavin, IAylikMutabakatService aylik) => (_muavin, _aylik) = (muavin, aylik);
 
         /// <summary>204: yüklü muavin yok.</summary>
         [HttpGet]
@@ -32,7 +34,8 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         public async Task<ActionResult<MuavinHesaplariDto>> Hesaplar(int firmaId, [FromQuery] int yil, CancellationToken ct)
         {
             var defter = await _muavin.DefterAsync(firmaId, yil, ct);
-            if (defter is null) return Ok(new MuavinHesaplariDto());
+            var turKodlari = await _aylik.TurKoduOnerileriAsync(firmaId, defter, ct);
+            if (defter is null) return Ok(new MuavinHesaplariDto { TurKoduOnerileri = turKodlari });
             return Ok(new MuavinHesaplariDto
             {
                 Hesaplar = defter.Hesaplar.Select(h => new MuavinHesabiDto
@@ -43,6 +46,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
                 }).ToList(),
                 MuhtasarVarsayilan = VergiHesaplari.MuhtasarVarsayilan(defter).ToList(),
                 OdenecekKdvVarsayilan = VergiHesaplari.OdenecekKdvVarsayilan(defter).ToList(),
+                TurKoduOnerileri = turKodlari,
             });
         }
 

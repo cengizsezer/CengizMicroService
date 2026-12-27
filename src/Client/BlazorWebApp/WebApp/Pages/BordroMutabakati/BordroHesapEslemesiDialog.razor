@@ -141,6 +141,9 @@
         public required List<string> Kodlar { get; init; }
         public string ElleKod { get; set; } = string.Empty;
 
+        /// <summary>MUHSGK tür kodunun bölümü; ötekilerde null.</summary>
+        public string? TurKodu { get; init; }
+
         /// <summary>Boş bırakılınca ne olacağı; null: boş liste gerçekten boştur.</summary>
         public string? BosKural { get; init; }
         public Func<IReadOnlyList<string>> KuralHesaplari { get; init; } = () => Array.Empty<string>();
@@ -192,6 +195,7 @@
         try
         {
             _muavin = await MutabakatApi.MuavinHesaplariAsync(FirmaId, Yil);
+            TurKoduGruplariEkle();
         }
         catch (Exception) { }
 
@@ -231,6 +235,27 @@
             foreach (var g in _gruplar) g.Varsayilanlar = g.Kodlar.ToHashSet();
         _ilkHal = Hal();
     }
+
+    /// <summary>Tür kodları MUHSGK yüklenince belli olur. Kaydedilmemiş kodda öneri dolu gelir; Kaydet'e basılınca saklanır.</summary>
+    private void TurKoduGruplariEkle()
+    {
+        var degisti = Degisti;
+        foreach (var t in _muavin.TurKoduOnerileri)
+        {
+            var kayitli = Esleme.MuhtasarTurKodlari?.FirstOrDefault(k => k.Kod == t.Kod)?.Hesaplar;
+            _gruplar.Add(new()
+            {
+                TurKodu = t.Kod, Baslik = $"MUHSGK tür kodu {t.Kod} (360)", Kodlar = (kayitli ?? t.Hesaplar).ToList(),
+                Not = kayitli is not null ? "Aylık Mutabakat: bu kodun kesintisinin izlendiği hesap"
+                    : t.Hesaplar.Count > 0 ? "Hesap adından ve kodundan önerildi; kontrol edip kaydedin." : "Öneri bulunamadı; bu kodun 360 alt hesabını seçin.",
+                Varsayilanlar = kayitli is null ? t.Hesaplar.ToHashSet() : new(),
+            });
+        }
+        _turKodlariOkundu = true;
+        if (!degisti) _ilkHal = Hal();
+    }
+
+    private bool _turKodlariOkundu;
 
     private string Hal() =>
         string.Join('|', _gruplar.Select(g => string.Join(',', g.Kodlar.Order(StringComparer.Ordinal)))) + "|" + _tesvik;
@@ -335,6 +360,9 @@
                 HaricHesaplar = _gruplar[6].Kodlar,
                 MuhtasarHesaplari = _gruplar[7].Kodlar,
                 OdenecekKdvHesaplari = _gruplar[8].Kodlar,
+                // Kodlar okunamadıysa null: sunucudaki eşleştirme korunur.
+                MuhtasarTurKodlari = _turKodlariOkundu
+                    ? _gruplar.Where(g => g.TurKodu is not null).Select(g => new TurKoduEslemesiDto { Kod = g.TurKodu!, Hesaplar = g.Kodlar }).ToList() : null,
                 TesvikKayitSekli = _tesvik,
             };
             var kaydedilen = await Api.SaveBordroEslemesiAsync(FirmaId, dto);

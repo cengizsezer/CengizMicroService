@@ -1,4 +1,6 @@
+using System.Text.Json;
 using CatalogService.Api.Features.FirmaKontrol.AylikMutabakat;
+using CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Beyannameler;
 using CatalogService.Api.Features.FirmaKontrol.BordroMutabakat;
 using CatalogService.Api.Features.FirmaKontrol.Dtos;
 using Microsoft.AspNetCore.Authorization;
@@ -16,11 +18,17 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
     {
         private readonly IBordroFisMutabakatService _bordro;
         private readonly IAylikMutabakatService _aylik;
+        private readonly IBeyannameService _beyanname;
 
-        public MutabakatController(IBordroFisMutabakatService bordro, IAylikMutabakatService aylik)
+        /// <summary>nginx'in istek sınırıyla aynı.</summary>
+        private const long BeyannameEnFazlaBayt = 20 * 1024 * 1024;
+        private const int BeyannameEnFazlaDosya = 60;
+
+        public MutabakatController(IBordroFisMutabakatService bordro, IAylikMutabakatService aylik, IBeyannameService beyanname)
         {
             _bordro = bordro;
             _aylik = aylik;
+            _beyanname = beyanname;
         }
 
         /// <summary>Bordro Mutabakatı'nın "Ay ay" ve "Yıl sonu" görünümleri. Muavin yoksa <c>Muavin</c> null.</summary>
@@ -39,6 +47,44 @@ namespace CatalogService.Api.Features.FirmaKontrol.Controllers
         [HttpPut("aylik-mutabakat/{ay:int}/ekstre")]
         public Task<IActionResult> EkstreKaydet(int firmaId, int ay, [FromQuery] int yil, [FromBody] EkstreBakiyesiKaydetDto istek, CancellationToken ct)
             => Calistir(yil, ay, async () => { await _aylik.EkstreKaydetAsync(firmaId, yil, ay, istek, ct); return NoContent(); });
+
+        /// <summary>
+        /// KDV1 beyannamesi PDF'lerini okur, hiçbir şey saklamaz. Firma belgeden bulunduğu için adreste firma yok.
+        /// <paramref name="secimler"/>: JSON <see cref="BeyannameSecimiDto"/> listesi (elle seçilen firma, onay).
+        /// </summary>
+        [HttpPost("~/api/catalog/firma-kontrol/beyanname/oku")]
+        [RequestSizeLimit(BeyannameEnFazlaBayt)]
+        public Task<IActionResult> BeyannameOku(List<IFormFile>? file, [FromForm] string? secimler, CancellationToken ct) => Beyanname(file, secimler, false, ct);
+
+        /// <summary>Seçilen beyannameleri yeniden okuyup saklar; PDF'in kendisi saklanmaz.</summary>
+        [HttpPost("~/api/catalog/firma-kontrol/beyanname/kaydet")]
+        [RequestSizeLimit(BeyannameEnFazlaBayt)]
+        public Task<IActionResult> BeyannameKaydet(List<IFormFile>? file, [FromForm] string? secimler, CancellationToken ct) => Beyanname(file, secimler, true, ct);
+
+        private async Task<IActionResult> Beyanname(List<IFormFile>? file, string? secimler, bool kaydet, CancellationToken ct)
+        {
+            if (file is not { Count: > 0 }) return BadRequest(new { mesaj = "Dosya gönderilmedi." });
+            if (file.Count > BeyannameEnFazlaDosya) return BadRequest(new { mesaj = $"Tek seferde en çok {BeyannameEnFazlaDosya} dosya seçin." });
+
+            List<BeyannameSecimiDto> kararlar;
+            try
+            {
+                kararlar = string.IsNullOrWhiteSpace(secimler) ? [] : JsonSerializer.Deserialize<List<BeyannameSecimiDto>>(secimler, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
+            }
+            catch (JsonException)
+            {
+                return BadRequest(new { mesaj = "Seçim bilgisi okunamadı." });
+            }
+
+            var dosyalar = new List<(string, byte[])>();
+            foreach (var f in file)
+            {
+                using var bellek = new MemoryStream();
+                await f.CopyToAsync(bellek, ct);
+                dosyalar.Add((f.FileName, bellek.ToArray()));
+            }
+            return Ok(await _beyanname.IsleAsync(dosyalar, kararlar, kaydet, ct));
+        }
 
         private async Task<IActionResult> Calistir(int yil, int ay, Func<Task<IActionResult>> is_)
         {

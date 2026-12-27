@@ -34,7 +34,7 @@ namespace CatalogService.UnitTests.FirmaKontrol.Mutabakat
                 .Fis("31.01", "5", "KDV tahakkuku", ("391.01", 30m, 0m), ("190.01", 10m, 0m), ("191.01", 0m, 40m));
 
             Assert.Equal((HucreTonu.DefterTutuyor, "Defter tutuyor"), Durum(Hesapla(v), 1, MutabakatTuru.Kdv));
-            Assert.True(Hucre(Hesapla(v), 1, MutabakatTuru.Kdv).Tablo!.Satirlar[3].Girilmedi);
+            Assert.True(Hucre(Hesapla(v), 1, MutabakatTuru.Kdv).BeyanTablosu!.Satirlar[3].Girilmedi);
             Assert.Equal((HucreTonu.Tutuyor, "✓ Tutuyor"), Durum(Hesapla(v, beyan: [new() { Ay = 1, KdvDevreden = 110m }]), 1, MutabakatTuru.Kdv));
 
             var farkli = Hesapla(v, beyan: [new() { Ay = 1, KdvDevreden = 105m }]);

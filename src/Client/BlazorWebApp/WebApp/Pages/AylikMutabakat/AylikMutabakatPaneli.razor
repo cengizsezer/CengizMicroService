@@ -53,7 +53,10 @@ else
             <section>
                 <div class="mt-baslik-satiri">
                     <h3 class="bm-bolum-baslik">Ay ay durum</h3>
-                    <RadzenButton Text="Hesap eşleştirmesi" Icon="account_tree" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="EslemeAcAsync" />
+                    <div class="mt-dugmeler">
+                        <RadzenButton Text="Beyanname yükle" Icon="upload_file" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Disabled="_kaydediliyor" Click="BeyannameAcAsync" />
+                        <RadzenButton Text="Hesap eşleştirmesi" Icon="account_tree" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="EslemeAcAsync" />
+                    </div>
                 </div>
                 <div class="bm-tablo-kap">
                     <table class="mt-izgara">
@@ -104,31 +107,9 @@ else
                 </div>
                 <p class="mt-detay-aciklama">@hucre.Aciklama</p>
 
-                @if (hucre.Tablo is { } tablo)
-                {
-                    <div class="mt-detay-tablo">
-                        <table>
-                            <thead><tr><th>Kalem</th>@foreach (var k in tablo.Kolonlar) { <th class="mt-sayi">@k</th> }</tr></thead>
-                            <tbody>
-                                @foreach (var satir in tablo.Satirlar)
-                                {
-                                    <tr class="@(satir.Kalin ? "mt-kalin" : null)">
-                                        <td>@satir.Etiket</td>
-                                        @for (var i = 0; i < satir.Tutarlar.Count; i++)
-                                        {
-                                            var sorunlu = satir.Sorunlu && i == satir.Tutarlar.Count - 1;
-                                            <td class="mt-sayi @(sorunlu ? "bm-fark-var" : null)">
-                                                @if (satir.Tutarlar[i] is { } t) { @TutarMetni.Yaz(t) }
-                                                else if (i == 0 && satir.Girilmedi) { <span class="mt-soluk">girilmedi</span> }
-                                                else { <text>—</text> }
-                                            </td>
-                                        }
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
+                @if (hucre.BeyanTablosu is { } beyanTablosu) { @TabloCiz(beyanTablosu, "Beyanname ile defter") }
+                @if (hucre.Tablo is { } tablo) { @TabloCiz(tablo, hucre.BeyanTablosu is null ? null : s.Tur == MutabakatTuru.Kdv ? "Kapanış fişi kontrolü" : "Ödeme kontrolü") }
+                @if (hucre.BordroTablosu is { } bordroTablosu) { @TabloCiz(bordroTablosu, "MUHSGK ile bordro") }
 
                 @foreach (var n in hucre.Notlar) { <p class="mt-fisler">@n</p> }
 
@@ -139,9 +120,10 @@ else
                         {
                             var anahtar = (s.Ay, g.Alan ?? g.HesapKodu!);
                             <label @key="(anahtar, _yenileme)">
-                                <span>@(g.HesapKodu is null ? g.Etiket : $"Ekstre: {g.Etiket}")</span>
+                                <span>@(g.HesapKodu is null ? g.Etiket : $"Ekstre: {g.Etiket}")@if (g.Kaynak is not null) { <b class="mt-kaynak">@g.Kaynak</b> }</span>
                                 <input type="text" inputmode="decimal" autocomplete="off" placeholder="girilmedi" value="@TutarMetni.Yaz(g.Tutar)"
                                        disabled="@_kaydediliyor" @onchange="e => TutarDegistiAsync(s.Ay, g, e.Value?.ToString())" />
+                                @if (g.Uyari is not null) { <span class="mt-giris-uyari">@g.Uyari</span> }
                             </label>
                         }
                     </div>
@@ -215,10 +197,26 @@ else
             return;
         }
 
+        var beyaniSil = tutar is null && giris.BosaltmakBeyaniSiler;
+        if (beyaniSil)
+        {
+            var onay = await Dialog.Confirm(
+                giris.Alan == "MuhtasarToplam"
+                    ? $"{BordroIcmalSunumu.AyAdi(ay)} {Yil} için PDF'ten okunan MUHSGK bilgileri silinecek. KDV ve SGK tutarlarına dokunulmaz. Silinsin mi?"
+                    : $"{BordroIcmalSunumu.AyAdi(ay)} {Yil} için PDF'ten okunan bütün KDV bilgileri silinecek. Muhtasar ve SGK tutarlarına dokunulmaz. Silinsin mi?",
+                giris.Alan == "MuhtasarToplam" ? "MUHSGK beyanını sil" : "KDV beyanını sil", new ConfirmOptions { OkButtonText = "Sil", CancelButtonText = "Vazgeç", ShowClose = true });
+            if (_kapandi) return;
+            if (onay != true)
+            {
+                _yenileme++;   // boşaltılan kutuya kayıtlı tutar geri gelir
+                return;
+            }
+        }
+
         _kaydediliyor = true;
         try
         {
-            await Api.TutarKaydetAsync(FirmaId, Yil, ay, giris, tutar);
+            await Api.TutarKaydetAsync(FirmaId, Yil, ay, giris, tutar, beyaniSil);
             if (!_kapandi) await YukleAsync();
         }
         catch (Exception) when (_kapandi) { }
@@ -231,6 +229,38 @@ else
             _kaydediliyor = false;
         }
     }
+
+    private async Task BeyannameAcAsync()
+    {
+        await Dialog.OpenAsync<BeyannameDialog>("Beyanname yükle", new(),
+            new DialogOptions { Width = "min(1240px, 96vw)", CloseDialogOnOverlayClick = false });
+        if (!_kapandi) await YukleAsync();   // beyanname başka firmaya ya da yıla da kaydedilmiş olabilir; bu ekran yalnız kendininkini gösterir
+    }
+
+    private static RenderFragment TabloCiz(DetayTablosuDto tablo, string? baslik) =>
+        @<div class="mt-detay-tablo">
+            <table>
+                @if (baslik is not null) { <caption>@baslik</caption> }
+                <thead><tr><th>Kalem</th>@foreach (var k in tablo.Kolonlar) { <th class="mt-sayi">@k</th> }</tr></thead>
+                <tbody>
+                    @foreach (var satir in tablo.Satirlar)
+                    {
+                        <tr class="@(satir.Kalin ? "mt-kalin" : null)">
+                            <td>@satir.Etiket</td>
+                            @for (var i = 0; i < satir.Tutarlar.Count; i++)
+                            {
+                                var sorunlu = satir.Sorunlu && i == satir.Tutarlar.Count - 1;
+                                <td class="mt-sayi @(sorunlu ? "bm-fark-var" : null)">
+                                    @if (satir.Tutarlar[i] is { } t) { @TutarMetni.Yaz(t) }
+                                    else if (i == 0 && satir.Girilmedi) { <span class="mt-soluk">girilmedi</span> }
+                                    else { <text>—</text> }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>;
 
     private async Task EslemeAcAsync()
     {
@@ -263,6 +293,7 @@ else
         HucreTonu.Tutuyor => "mt-h-iyi",
         HucreTonu.DefterTutuyor => "mt-h-defter",
         HucreTonu.Bakilacak => "mt-h-kotu",
+        HucreTonu.Uyari => "mt-h-uyari",
         _ => "mt-h-gri"
     };
 }

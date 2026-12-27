@@ -191,6 +191,7 @@ namespace CatalogService.Api.Infrastructure.Context
 
         // Mutabakat / Aylık Mutabakat — elle girilen beyan tutarları ve ekstre bakiyeleri.
         public DbSet<Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari> AylikBeyanTutarlari => Set<Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari>();
+        public DbSet<Features.FirmaKontrol.AylikMutabakat.Domain.MuhtasarBeyani> MuhtasarBeyanlari => Set<Features.FirmaKontrol.AylikMutabakat.Domain.MuhtasarBeyani>();
         public DbSet<Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi> AylikEkstreBakiyeleri => Set<Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi>();
 
         // Firma Kontrol / Etiket sistemi — boyut / değer / kural TANIMLARI.
@@ -367,6 +368,8 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new LucaMuaviniEntityTypeConfiguration());
             builder.ApplyConfiguration(new LucaMuavinSatiriEntityTypeConfiguration());
             builder.ApplyConfiguration(new AylikBeyanTutariEntityTypeConfiguration());
+            builder.ApplyConfiguration(new MuhtasarBeyaniEntityTypeConfiguration());
+            builder.ApplyConfiguration(new MuhtasarBeyanSatiriEntityTypeConfiguration());
             builder.ApplyConfiguration(new AylikEkstreBakiyesiEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketBoyutuEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketDegeriEntityTypeConfiguration());
