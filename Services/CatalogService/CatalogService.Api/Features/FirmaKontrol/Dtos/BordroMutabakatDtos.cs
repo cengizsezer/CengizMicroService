@@ -87,6 +87,15 @@ namespace CatalogService.Api.Features.FirmaKontrol.Dtos
         public List<string> NetHesaplari { get; set; } = new();
         public List<string> TesvikGelirHesaplari { get; set; } = new();
 
+        // Yalnız Luca muavinli mutabakatlarda kullanılır. İstekte null: kayıtlı değer korunur (bu alanları bilmeyen istemci silmesin).
+        public List<string>? HaricHesaplar { get; set; }
+
+        /// <summary>Boş: varsayılan kural (360 altında, adında KDV, Geçici, Kurumlar, Sözleşme geçmeyenler).</summary>
+        public List<string>? MuhtasarHesaplari { get; set; }
+
+        /// <summary>Boş: varsayılan kural (360 altında, adında KDV geçenler).</summary>
+        public List<string>? OdenecekKdvHesaplari { get; set; }
+
         /// <summary>0 = GiderdenDusulur, 1 = Gelir602.</summary>
         public TesvikKayitSekli TesvikKayitSekli { get; set; } = TesvikKayitSekli.GiderdenDusulur;
 

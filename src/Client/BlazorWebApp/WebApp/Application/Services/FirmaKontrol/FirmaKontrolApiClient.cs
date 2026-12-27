@@ -190,8 +190,8 @@ namespace WebApp.Application.Services.FirmaKontrol
 
         // ── Bordro Mutabakatı ───────────────────────────────────────────────
 
-        private const string XlsxTuru = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-        private const string XlsTuru = "application/vnd.ms-excel";
+        internal const string XlsxTuru = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        internal const string XlsTuru = "application/vnd.ms-excel";
 
         public async Task<BordroIcmalYuklemeSonucuDto> YukleBordroIcmalAsync(
             int firmaId, int yil, IReadOnlyList<BordroYuklenecekDosya> dosyalar, CancellationToken ct = default)
@@ -288,7 +288,7 @@ namespace WebApp.Application.Services.FirmaKontrol
             return (await response.Content.ReadFromJsonAsync<BordroMutabakatDto>(cancellationToken: ct))!;
         }
 
-        private static async Task<T?> OkuSessizAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
+        internal static async Task<T?> OkuSessizAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
         {
             try { return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct); }
             catch (System.Text.Json.JsonException) { return null; }
@@ -299,7 +299,7 @@ namespace WebApp.Application.Services.FirmaKontrol
         /// FirmaKontrol uçları hata metnini <c>mesaj</c> alanında döner; ortak ApiErrorParser
         /// yalnız <c>message</c>/<c>title</c> okuduğu için önce <c>mesaj</c> denenir.
         /// </summary>
-        private static async Task MesajliHataAsync(HttpResponseMessage response, CancellationToken ct)
+        internal static async Task MesajliHataAsync(HttpResponseMessage response, CancellationToken ct)
         {
             string? mesaj = null;
             try

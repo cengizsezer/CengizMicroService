@@ -4,9 +4,11 @@
 @using Radzen.Blazor
 @using WebApp.Application.Services.FirmaKontrol
 @using WebApp.Application.Services.Yonetim
+@using WebApp.Pages.Mutabakat
 @using WebApp.Shared.Dto.FirmaKontrol
 
 @inject IFirmaKontrolApiClient Api
+@inject IMutabakatApiClient MutabakatApi
 @inject DialogService Dialog
 @inject NotificationService Notif
 @implements IDisposable
@@ -24,6 +26,9 @@
     Mizan sekmesindeki Cari mizan kullanılır. Panel tek firma ve tek yıl için yaşar: sayfa, seçim
     değişince @key ile yenisini kurar. Kapanan panelin süren isteği sonuçlanır ama ekrana hata
     ya da bildirim vermez (_kapandi).
+
+    Luca muavini yüklüyse mizan karşılaştırmasının yerine BordroFisGorunumu gelir ("Ay ay" / "Yıl sonu"); muavin yoksa
+    mizan karşılaştırması aynen çalışır. 12 aylık özet iki durumda da altta durur.
 *@
 
 <div class="bm-kok">
@@ -85,6 +90,12 @@
             <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false" class="rz-mb-3">@_hata</RadzenAlert>
         }
 
+        @* Muavin kartı: yüklü değilken ve bordro yokken ayrı satırda, yüklüyken bordro kartının yanında (aşağıda). *@
+        @if (!IcmalVar || !Muavinli)
+        {
+            <div class="bm-bolum-muavin">@MuavinKarti</div>
+        }
+
         @if (!IcmalVar)
         {
             @* ── 5. Boş durum ── *@
@@ -137,52 +148,13 @@
 
             @* ── 1. Yükleme bandı ── *@
             <div class="bm-yukleme">
-                <div class="bm-yukle-kart bm-icmal-kart @(_dosyaYukleniyor ? "bm-yukle-pasif" : "")"
+                <div class="bm-yukle-kart bm-icmal-kart mt-icmal-kart @(_dosyaYukleniyor ? "bm-yukle-pasif" : "")"
                      style="--bm-nokta: var(--rz-info-dark, #1a78c2)">
                     <i class="bm-nokta"></i>
                     <div class="bm-yukle-metin">
                         <b>Bordro</b>
                         <span class="bm-yukle-ok">@IcmalOzetMetni()</span>
                         <span>son yükleme @Tarih(_icmal!.YuklenmeTarihi)</span>
-
-                        @* 12 ay kutusu: dolu · bordro yok (çizgili) · eksik (tıkla → menü). *@
-                        <div class="bm-aylar">
-                            @for (var i = 1; i <= 12; i++)
-                            {
-                                var ay = i;
-                                var kayit = _icmal.Aylar.FirstOrDefault(a => a.Ay == ay);
-                                if (kayit is null)
-                                {
-                                    var kritik = _secilenAy is { } ka && ay < ka;
-                                    <div class="bm-ay bm-ay-eksik @(kritik ? "bm-ay-kritik" : "")">
-                                        <button type="button" class="bm-ay-ad" disabled="@_dosyaYukleniyor"
-                                                title="@(kritik ? $"Eksik — {BordroIcmalSunumu.AyAdi(_secilenAy!.Value)} karşılaştırmasında 7'li gider için gerekli" : "Eksik ay")"
-                                                @onclick="() => MenuAc(ay)">@KisaAy(ay)</button>
-                                        @if (_menuAy == ay)
-                                        {
-                                            <div class="bm-ay-menu">
-                                                <label for="@DosyaGirdiId" class="bm-ay-menu-oge" @onclick="MenuKapat">
-                                                    <i class="notranslate rzi">upload_file</i> Dosya yükle
-                                                </label>
-                                                <button type="button" class="bm-ay-menu-oge" @onclick="() => BordroYokIsaretleAsync(ay)">
-                                                    <i class="notranslate rzi">block</i> Bu ay bordro yok
-                                                </button>
-                                            </div>
-                                        }
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="bm-ay @(kayit.BordroYok ? "bm-ay-bordroyok" : "bm-ay-dolu") @(ay == _secilenAy ? "bm-ay-secili" : "")"
-                                         title="@(kayit.BordroYok ? "Bu ay bordro yok" : $"{kayit.DosyaAdi} · yüklenme {Tarih(kayit.YuklenmeTarihi)}")">
-                                        <span class="bm-ay-ad">@KisaAy(ay)</span>
-                                        <button type="button" class="bm-ay-sil" disabled="@_dosyaYukleniyor"
-                                                title="@(kayit.BordroYok ? "'Bordro yok' işaretini kaldır" : $"{BordroIcmalSunumu.AyAdi(ay)} bordrosunu sil")"
-                                                @onclick="() => AySilAsync(kayit)">×</button>
-                                    </div>
-                                }
-                            }
-                        </div>
                     </div>
                     <label for="@DosyaGirdiId" title="Luca aylık bordro (.xls) ya da 12 aylık icmal (.xlsx); birden fazla seçilebilir"
                            class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_dosyaYukleniyor ? "rz-state-disabled" : "")">
@@ -191,8 +163,53 @@
                             <span class="rz-button-text">@(_dosyaYukleniyor ? "Yükleniyor..." : "Dosya ekle")</span>
                         </span>
                     </label>
+
+                    @* 12 ay kutusu: dolu · bordro yok (çizgili) · eksik (tıkla → menü). *@
+                    <div class="bm-aylar">
+                        @for (var i = 1; i <= 12; i++)
+                        {
+                            var ay = i;
+                            var kayit = _icmal.Aylar.FirstOrDefault(a => a.Ay == ay);
+                            if (kayit is null)
+                            {
+                                var kritik = !Muavinli && _secilenAy is { } ka && ay < ka;
+                                <div class="bm-ay bm-ay-eksik @(kritik ? "bm-ay-kritik" : "")">
+                                    <button type="button" class="bm-ay-ad" disabled="@_dosyaYukleniyor"
+                                            title="@(kritik ? $"Eksik — {BordroIcmalSunumu.AyAdi(_secilenAy!.Value)} karşılaştırmasında 7'li gider için gerekli" : "Eksik ay")"
+                                            @onclick="() => MenuAc(ay)">@KisaAy(ay)</button>
+                                    @if (_menuAy == ay)
+                                    {
+                                        <div class="bm-ay-menu">
+                                            <label for="@DosyaGirdiId" class="bm-ay-menu-oge" @onclick="MenuKapat">
+                                                <i class="notranslate rzi">upload_file</i> Dosya yükle
+                                            </label>
+                                            <button type="button" class="bm-ay-menu-oge" @onclick="() => BordroYokIsaretleAsync(ay)">
+                                                <i class="notranslate rzi">block</i> Bu ay bordro yok
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="bm-ay @(kayit.BordroYok ? "bm-ay-bordroyok" : "bm-ay-dolu") @(ay == VurguluAy ? "bm-ay-secili" : "")"
+                                     title="@(kayit.BordroYok ? "Bu ay bordro yok" : $"{kayit.DosyaAdi} · yüklenme {Tarih(kayit.YuklenmeTarihi)}")">
+                                    <span class="bm-ay-ad">@KisaAy(ay)</span>
+                                    <button type="button" class="bm-ay-sil" disabled="@_dosyaYukleniyor"
+                                            title="@(kayit.BordroYok ? "'Bordro yok' işaretini kaldır" : $"{BordroIcmalSunumu.AyAdi(ay)} bordrosunu sil")"
+                                            @onclick="() => AySilAsync(kayit)">×</button>
+                                </div>
+                            }
+                        }
+                    </div>
                 </div>
 
+                @if (Muavinli)
+                {
+                    @MuavinKarti
+                }
+                else
+                {
                 <div class="bm-yukle-kart" style="--bm-nokta: var(--rz-danger, #f44336)">
                     <i class="bm-nokta"></i>
                     <div class="bm-yukle-metin">
@@ -214,9 +231,19 @@
                                       Click="@(() => OnMizanaGit.InvokeAsync())" />
                     }
                 </div>
+                }
             </div>
 
             <div class="bm-arac">
+                @if (Muavinli)
+                {
+                    <div class="mt-sekmeler" role="tablist" aria-label="Görünüm">
+                        <button type="button" role="tab" aria-selected="@(_yilSonu ? "false" : "true")" @onclick="() => _yilSonu = false">Ay ay</button>
+                        <button type="button" role="tab" aria-selected="@(_yilSonu ? "true" : "false")" @onclick="() => _yilSonu = true">Yıl sonu</button>
+                    </div>
+                }
+                else
+                {
                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
                     <RadzenLabel Text="Karşılaştırma ayı" Component="bm-ay" />
                     <RadzenDropDown TValue="int?" Name="bm-ay" Value="@_secilenAy" Data="@AySecenekleri"
@@ -228,6 +255,7 @@
                                     Change="@(v => MaasOdendiDegistiAsync(v))" />
                     <RadzenLabel Text="@($"{ayAdi} maaşı ay içinde ödendi (335 = 0)")" Component="bm-maas" />
                 </RadzenStack>
+                }
                 @if (_yukleniyor)
                 {
                     <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.ExtraSmall" />
@@ -239,7 +267,7 @@
                               Size="ButtonSize.Small" Click="IcmalSilAsync" />
             </div>
 
-            @if (_esleme?.VarsayilanMi == true)
+            @if (_esleme?.VarsayilanMi == true && !Muavinli)
             {
                 <RadzenAlert AlertStyle="AlertStyle.Info" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">
                     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.75rem">
@@ -250,6 +278,20 @@
                 </RadzenAlert>
             }
 
+            @if (Muavinli)
+            {
+                @if (_ayAy!.Oneri is { } oneri)
+                {
+                    <RadzenAlert AlertStyle="AlertStyle.Info" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">Öneri: @oneri</RadzenAlert>
+                }
+                @foreach (var u in _ayAy.Uyarilar)
+                {
+                    <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" class="rz-mb-3">@u</RadzenAlert>
+                }
+                <BordroFisGorunumu Veri="_ayAy" YilSonu="_yilSonu" @bind-SecilenAy="_fisAyi" />
+            }
+            else
+            {
             @* ── 2. Özet kartları (karşılaştırma ayına kadar yüklü aylar) ── *@
             <div class="bm-kpi">
                 @foreach (var k in OzetKartlari())
@@ -365,6 +407,7 @@
                     }
                 }
             </section>
+            }
 
             @* ── 4. 12 aylık bordro özeti ── *@
             <section class="bm-yil">
@@ -394,7 +437,7 @@
                             {
                                 if (a.BordroYok)
                                 {
-                                    <tr class="bm-satir-soluk @(a.Ay == _secilenAy ? "bm-secili-ay" : "")" title="Bu ay bordro yok">
+                                    <tr class="bm-satir-soluk @(a.Ay == VurguluAy ? "bm-secili-ay" : "")" title="Bu ay bordro yok">
                                         <td>@BordroIcmalSunumu.AyAdi(a.Ay) <small>bordro yok</small></td>
                                         @for (var k = 0; k < 13; k++)
                                         {
@@ -403,7 +446,7 @@
                                     </tr>
                                     continue;
                                 }
-                                <tr class="@(a.Ay == _secilenAy ? "bm-secili-ay" : "")">
+                                <tr class="@(a.Ay == VurguluAy ? "bm-secili-ay" : "")">
                                     <td>@BordroIcmalSunumu.AyAdi(a.Ay)</td>
                                     <td class="fk-mizan-col-num">@a.PersonelSayisi</td>
                                     <td class="fk-mizan-col-num">@T(a.Brut)</td>
@@ -480,6 +523,19 @@
     /// <summary>Panel ekrandan kalktı; sonradan dönen yanıtlar sessizce bırakılır.</summary>
     private bool _kapandi;
 
+    // ── Luca muavini yüklüyken ──
+    private BordroAyAyDto? _ayAy;
+    private int? _fisAyi;
+    private bool _yilSonu;
+
+    private bool Muavinli => _ayAy?.Muavin is not null;
+
+    /// <summary>12 aylık özette ve ay kutularında vurgulanan ay; "Yıl sonu"nda vurgu yok.</summary>
+    private int? VurguluAy => !Muavinli ? _secilenAy : _yilSonu ? null : _fisAyi;
+
+    private RenderFragment MuavinKarti => @<LucaMuaviniKarti FirmaId="FirmaId" Yil="Yil" Muavin="_ayAy?.Muavin" Kilitli="_dosyaYukleniyor"
+                                                             Yuklendi="TumunuYukleAsync" YukleniyorDegisti="DosyaYukleniyorDegisti" />;
+
     private bool IcmalVar => _icmal is { Aylar.Count: > 0 };
     private TesvikKayitSekli TesvikSekli => _esleme?.TesvikKayitSekli ?? TesvikKayitSekli.GiderdenDusulur;
 
@@ -524,7 +580,11 @@
     /// </summary>
     private async Task MutabakatYukleAsync()
     {
+        var ayAyGorevi = MutabakatApi.BordroAyAyAsync(FirmaId, Yil);
         _mutabakat = await Api.GetBordroMutabakatAsync(FirmaId, Yil, _secilenAy, _maasOdendi);
+        _ayAy = await ayAyGorevi;
+        if (_fisAyi is null || _ayAy.Aylar.All(a => a.Ay != _fisAyi || a.Durum == BordroAyDurumu.KayitYok))
+            _fisAyi = BordroIcmalSunumu.VarsayilanFisAyi(_ayAy.Aylar);
         _secilenAy = _mutabakat.KarsilastirmaAyi ?? _secilenAy;
     }
 
@@ -804,7 +864,7 @@
 
         var sonuc = await Dialog.OpenAsync<BordroHesapEslemesiDialog>(
             "Hesap eşleştirmesi",
-            new() { ["FirmaId"] = FirmaId, ["Esleme"] = _esleme },
+            new() { ["FirmaId"] = FirmaId, ["Yil"] = Yil, ["Esleme"] = _esleme },
             new DialogOptions { Width = "min(760px, 96vw)", ShowTitle = false, CloseDialogOnEsc = false, CloseDialogOnOverlayClick = false });
 
         if (sonuc is BordroHesapEslemesiDto kaydedilen)

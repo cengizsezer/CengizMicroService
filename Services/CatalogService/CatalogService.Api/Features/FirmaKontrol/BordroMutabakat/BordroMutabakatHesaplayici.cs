@@ -34,6 +34,25 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             return gecerli.Count == 0 ? null : gecerli.Max();
         }
 
+        // ── Bir ayın bordrodan beklenen tutarları; fişle karşılaştırma da (BordroFisMutabakati) bunları kullanır ──
+
+        /// <summary>Brüt + işveren SGK (teşvik öncesi) + işveren işsizlik − (giderden düşülüyorsa) teşvik.</summary>
+        public static decimal Gider(BordroIcmalAySatiri a, TesvikKayitSekli sekil) =>
+            a.Brut + a.SgkIsveren + a.IssizlikIsveren - (sekil == TesvikKayitSekli.Gelir602 ? 0m : a.TesvikIndirimi);
+
+        /// <summary>602'ye yazılması beklenen teşvik; giderden düşülüyorsa 0.</summary>
+        public static decimal Tesvik602(BordroIcmalAySatiri a, TesvikKayitSekli sekil) =>
+            sekil == TesvikKayitSekli.Gelir602 ? a.TesvikIndirimi : 0m;
+
+        public static decimal Vergi360(BordroIcmalAySatiri a) => a.OdenecekGv + a.OdenecekDv;
+
+        public static decimal Sgk361(BordroIcmalAySatiri a) =>
+            a.SgkIsci + a.IssizlikIsci + a.SgkIsveren - a.TesvikIndirimi + a.IssizlikIsveren;
+
+        /// <summary>Bordrodaki özel kesinti (sigorta, icra, avans …): brütten yasal kesintiler ve net düşülünce kalan.</summary>
+        public static decimal OzelKesinti(BordroIcmalAySatiri a) =>
+            a.Brut - a.SgkIsci - a.IssizlikIsci - a.OdenecekGv - a.OdenecekDv - a.Net;
+
         /// <param name="mizanBakiyesi">
         /// Kodla mizan bakiyesi (borç − alacak); bulunamazsa null. Genelde
         /// <see cref="MizanBakiyeOkuyucu.Olustur"/> sonucu.
@@ -67,8 +86,7 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             var satirlar = new List<MutabakatSatiri>();
 
             // 7'li gider: brüt + işveren SGK (teşvik öncesi) + işveren işsizlik − (giderden düşülüyorsa) teşvik.
-            var gider = kumulatif.Sum(a =>
-                a.Brut + a.SgkIsveren + a.IssizlikIsveren - (gelir602 ? 0m : a.TesvikIndirimi));
+            var gider = kumulatif.Sum(a => Gider(a, tesvikKayitSekli));
             satirlar.Add(KumulatifSatir(
                 MutabakatHesapGrubu.PersonelGideri,
                 gelir602
@@ -96,14 +114,14 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             satirlar.Add(Satir(
                 MutabakatHesapGrubu.OdenecekVergiler360,
                 $"Ödenecek vergiler (360) — {ay} gelir vergisi + damga vergisi",
-                secilen.OdenecekGv + secilen.OdenecekDv,
+                Vergi360(secilen),
                 esleme.GvHesaplari.Concat(esleme.DvHesaplari).ToList(),
                 alacakKarakterli: true, mizanBakiyesi, uyarilar));
 
             satirlar.Add(Satir(
                 MutabakatHesapGrubu.OdenecekSgk361,
                 $"Ödenecek SGK primleri (361) — {ay} işçi + işveren SGK ve işsizlik − teşvik",
-                secilen.SgkIsci + secilen.IssizlikIsci + secilen.SgkIsveren - secilen.TesvikIndirimi + secilen.IssizlikIsveren,
+                Sgk361(secilen),
                 esleme.SgkHesaplari, alacakKarakterli: true, mizanBakiyesi, uyarilar));
 
             return new BordroMutabakatSonucu(karsilastirmaAyi, satirlar, hatalar, uyarilar);

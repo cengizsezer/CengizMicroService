@@ -16,10 +16,11 @@ public class MenuAlanlariTests
     [InlineData("/beyannameler/ozet", "Beyanname", "Özet")]
     [InlineData("/hesaplamalar/ortulu-sermaye", "Hesaplamalar", "Örtülü Sermaye")]
     [InlineData("/hesaplamalar/finansman-gider-kisitlamasi", "Hesaplamalar", "Finansman Gider Kısıtlaması")]
-    [InlineData("/hesaplamalar", "Personel / SGK", null)]
-    [InlineData("/hesaplamalar/bordro", "Personel / SGK", "Bordro Hesaplaması")]
-    [InlineData("/bordro-mutabakati", "Personel / SGK", "Bordro Mutabakatı")]
-    [InlineData("/bordro-mutabakati?firma=5&yil=2025", "Personel / SGK", "Bordro Mutabakatı")]
+    [InlineData("/hesaplamalar", "Hesaplamalar", null)]
+    [InlineData("/hesaplamalar/bordro", "Hesaplamalar", "Bordro Hesaplaması")]
+    [InlineData("/aylik-mutabakat?firma=5&yil=2025", "Mutabakat", "Aylık Mutabakat")]
+    [InlineData("/bordro-mutabakati", "Mutabakat", "Bordro Mutabakatı")]
+    [InlineData("/bordro-mutabakati?firma=5&yil=2025", "Mutabakat", "Bordro Mutabakatı")]
     [InlineData("/firmakontrol", "Raporlar", "Firma Kontrol")]
     [InlineData("/firmakontrol/5?sekme=vergi&katalog=1", "Raporlar", "Firma Kontrol")]
     [InlineData("/firmakontrol/5?sekme=mizan", "Raporlar", "Firma Kontrol")]
@@ -56,7 +57,7 @@ public class MenuAlanlariTests
     [Fact]
     public void Ust_bant_sirasi_Hesaplamalar_Finans_ile_Bilgi_arasinda()
         => Assert.Equal(
-            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Personel / SGK", "Raporlar", "Analiz", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
+            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Mutabakat", "Raporlar", "Analiz", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
             MenuAlanlari.Hepsi.Select(a => a.Ad));
 
     [Fact]
@@ -105,13 +106,25 @@ public class MenuAlanlariTests
         Assert.Equal("/analiz/finansal-oranlar", analiz.Baglanti(oranlar, "/analiz/dikey-yuzdeler"));
         Assert.Equal("/analiz/finansal-oranlar", analiz.Baglanti(oranlar, "/bordro-mutabakati?firma=5&yil=2025"));
 
-        var sgk = MenuAlanlari.Hepsi.Single(a => a.Ad == "Personel / SGK");
-        Assert.Equal("/hesaplamalar/bordro", sgk.Baglanti(sgk.Satirlar[0], "/bordro-mutabakati?firma=5"));
+        var mutabakat = MenuAlanlari.Hepsi.Single(a => a.Ad == "Mutabakat");
+        Assert.Equal("/aylik-mutabakat", mutabakat.IlkGorunenYol(_ => false, _ => false));
+        Assert.Equal("/bordro-mutabakati?firma=5&yil=2025", mutabakat.Baglanti(mutabakat.Satirlar[1], "/aylik-mutabakat?firma=5&yil=2025"));
+
+        var hesaplamalar = MenuAlanlari.Hepsi.Single(a => a.Ad == "Hesaplamalar");
+        Assert.Equal("/hesaplamalar/bordro", hesaplamalar.Baglanti(hesaplamalar.Satirlar[0], "/bordro-mutabakati?firma=5"));
     }
 
     [Fact]
-    public void Tek_sayfali_alanlar_Anasayfa_Takvim_ve_Raporlar()
+    public void Tek_sayfali_alanlar()
         => Assert.Equal(new[] { "Anasayfa", "Takvim", "Raporlar" }, MenuAlanlari.Hepsi.Where(a => a.TekSayfali(_ => true, _ => true)).Select(a => a.Ad));
+
+    [Fact]
+    public void Bordro_Hesaplamasi_menude_bir_kez_ve_Hesaplamalar_altinda()
+    {
+        var alan = Assert.Single(MenuAlanlari.Hepsi, a => a.Sayfalar.Any(s => s.Yol == "/hesaplamalar/bordro"));
+        Assert.Equal("Hesaplamalar", alan.Ad);
+        Assert.Single(alan.Sayfalar, s => s.Yol == "/hesaplamalar/bordro");
+    }
 
     [Fact]
     public void Butun_sayfalari_gizli_alan_ve_grup_gizlenir()

@@ -287,6 +287,9 @@ builder.Services.AddScoped<CatalogService.Api.Features.BankaEkstre.Services.IBan
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IFirmaKontrolMaddeService, CatalogService.Api.Features.FirmaKontrol.Services.FirmaKontrolMaddeService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IFirmaKontrolMizanService, CatalogService.Api.Features.FirmaKontrol.Services.FirmaKontrolMizanService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.IBordroMutabakatService, CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.BordroMutabakatService>();
+builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.LucaMuavin.ILucaMuaviniService, CatalogService.Api.Features.FirmaKontrol.LucaMuavin.LucaMuaviniService>();
+builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.IBordroFisMutabakatService, CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.BordroFisMutabakatService>();
+builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.IAylikMutabakatService, CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.AylikMutabakatService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IEtiketService, CatalogService.Api.Features.FirmaKontrol.Services.EtiketService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IMizanNotuService, CatalogService.Api.Features.FirmaKontrol.Services.MizanNotuService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IFirmaKontrolVergiService, CatalogService.Api.Features.FirmaKontrol.Services.FirmaKontrolVergiService>();

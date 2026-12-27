@@ -44,4 +44,22 @@ public class BordroIcmalSunumuTests
 
         Assert.Equal((metin, durum), BordroIcmalSunumu.GenelDurum(liste));
     }
+
+    [Theory]
+    // t: tutuyor, f: fark, y: fiş yok, b: bordro yok, k: kayıt yok
+    [InlineData("tttftt", "5 ay tutuyor · fark: Nisan", 4)]
+    [InlineData("tyfb", "1 ay tutuyor · fark: Mart · fiş yok: Şubat · bordro yok: Nisan", 2)]
+    [InlineData("ttkk", "2 ay tutuyor", 2)]
+    [InlineData("yykk", "Fiş yok: Ocak, Şubat", 1)]
+    [InlineData("kkkk", "Karşılaştırılacak ay yok", null)]
+    public void Ay_ay_basligi_ve_acilista_secili_ay(string aylar, string baslik, int? secili)
+    {
+        var liste = aylar.Select((c, i) => new BordroAyDto
+        {
+            Ay = i + 1,
+            Durum = c switch { 't' => BordroAyDurumu.Tutuyor, 'f' => BordroAyDurumu.Fark, 'y' => BordroAyDurumu.FisYok, 'b' => BordroAyDurumu.BordroYok, _ => BordroAyDurumu.KayitYok }
+        }).ToList();
+        Assert.Equal(baslik, BordroIcmalSunumu.AyAyBaslik(liste));
+        Assert.Equal(secili, BordroIcmalSunumu.VarsayilanFisAyi(liste));
+    }
 }

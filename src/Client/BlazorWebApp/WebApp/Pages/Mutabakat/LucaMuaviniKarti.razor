@@ -1,0 +1,124 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Forms
+@using Radzen
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Yonetim
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@inject IMutabakatApiClient Api
+@inject DialogService Dialog
+@inject NotificationService Notif
+@implements IDisposable
+
+@*
+    Firma ve yılın ortak Luca muavini: durum + yükleme. Bordro Mutabakatı ve Aylık Mutabakat aynı kartı kullanır.
+    Kart veriyi okumaz; yüklü muavin dışarıdan gelir, yükleme bitince Yuklendi çağrılır.
+*@
+
+<div class="mt-muavin @(_yukleniyor ? "mt-pasif" : null)">
+    <div class="mt-muavin-metin">
+        <b>Luca muavini</b>
+        @if (Muavin is null)
+        {
+            <span>@Yil muavini yüklenmemiş. Luca'dan bütün hesapları içeren muavin defteri (.xlsx, .xls) yükleyin.</span>
+        }
+        else
+        {
+            <span>@Muavin.HesapSayisi hesap, son fiş @Muavin.SonFisTarihi.ToString("dd.MM.yyyy", Tr) · yüklenme @YerelTarih(Muavin.YuklenmeTarihi)</span>
+        }
+        @if (_hatalar.Count > 0)
+        {
+            <ul class="mt-hata" role="alert">
+                @foreach (var h in _hatalar) { <li>@h</li> }
+            </ul>
+        }
+    </div>
+    <label for="@GirdiId" class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default bm-etiket-dugme @(_yukleniyor || Kilitli ? "rz-state-disabled" : "")">
+        <span class="rz-button-box">
+            <i class="notranslate rz-button-icon-left rzi">upload_file</i>
+            <span class="rz-button-text">@(_yukleniyor ? "Yükleniyor..." : Muavin is null ? "Muavin yükle" : "Yenisini yükle")</span>
+        </span>
+    </label>
+    <InputFile @key="_girdiNo" id="@GirdiId" OnChange="SecildiAsync" accept=".xls,.xlsx" disabled="@(_yukleniyor || Kilitli)" class="mt-gizli-girdi" />
+</div>
+
+@code {
+    [Parameter] public int FirmaId { get; set; }
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public LucaMuavinOzetDto? Muavin { get; set; }
+    [Parameter] public bool Kilitli { get; set; }
+    [Parameter] public EventCallback Yuklendi { get; set; }
+
+    /// <summary>Yükleme sürerken sayfa firma ve yıl seçimini kilitler.</summary>
+    [Parameter] public EventCallback<bool> YukleniyorDegisti { get; set; }
+
+    /// <summary>Mizan yüklemesinin sınırı (sunucudaki uçla aynı).</summary>
+    private const long EnFazlaBayt = 20 * 1024 * 1024;
+
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    private List<string> _hatalar = new();
+    private bool _yukleniyor;
+    private bool _kapandi;
+
+    /// <summary>Girdi her seçimden sonra yenilenir; aynı dosya düzeltilip tekrar seçilebilsin.</summary>
+    private int _girdiNo;
+
+    private string GirdiId => $"mt-muavin-{FirmaId}";
+
+    public void Dispose() => _kapandi = true;
+
+    private async Task SecildiAsync(InputFileChangeEventArgs e)
+    {
+        _hatalar = new();
+        var dosya = e.File;
+        if (dosya.Size > EnFazlaBayt)
+        {
+            _hatalar.Add("Dosya boyutu 20 MB sınırını aşıyor.");
+            return;
+        }
+
+        _yukleniyor = true;
+        try
+        {
+            await YukleniyorDegisti.InvokeAsync(true);
+            using var bellek = new MemoryStream();
+            await using (var kaynak = dosya.OpenReadStream(EnFazlaBayt)) await kaynak.CopyToAsync(bellek);
+
+            var sonuc = await GonderAsync(bellek, dosya.Name, unvanOnay: false);
+            if (_kapandi) return;
+            if (sonuc.UnvanOnayiGerekli)
+            {
+                var onay = await Dialog.Confirm(
+                    $"Dosyadaki unvan \"{(sonuc.DosyaUnvani.Length > 0 ? sonuc.DosyaUnvani : "yazmıyor")}\", seçili firma \"{sonuc.FirmaUnvani}\". Yine de bu firmaya yüklensin mi?",
+                    "Unvan farklı", new ConfirmOptions { OkButtonText = "Yükle", CancelButtonText = "Vazgeç", ShowClose = true });
+                if (onay != true || _kapandi) return;
+                sonuc = await GonderAsync(bellek, dosya.Name, unvanOnay: true);
+                if (_kapandi) return;
+            }
+
+            _hatalar = sonuc.Hatalar;
+            if (!sonuc.Kaydedildi) return;
+            Notif.Notify(NotificationSeverity.Success, "Muavin yüklendi", $"{sonuc.Muavin!.HesapSayisi} hesap, {sonuc.Muavin.SatirSayisi} hareket.", 4000);
+            await Yuklendi.InvokeAsync();
+        }
+        catch (Exception) when (_kapandi) { }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException or IOException or TaskCanceledException)
+        {
+            _hatalar = new() { $"Muavin yüklenemedi: {ex.Message}" };
+        }
+        finally
+        {
+            _yukleniyor = false;
+            _girdiNo++;
+            if (!_kapandi) await YukleniyorDegisti.InvokeAsync(false);
+        }
+    }
+
+    private Task<LucaMuavinYuklemeSonucuDto> GonderAsync(MemoryStream bellek, string ad, bool unvanOnay)
+        // Gönderilen akışı HttpClient kapatır; onaydan sonraki ikinci gönderim için kopya verilir.
+        => Api.MuavinYukleAsync(FirmaId, Yil, new MemoryStream(bellek.ToArray()), ad, unvanOnay);
+
+    private static string YerelTarih(DateTime utc) =>
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr);
+}

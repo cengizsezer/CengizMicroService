@@ -36,7 +36,7 @@ namespace WebApp.Layout
         /// </summary>
         public bool YanMenuYok { get; init; }
 
-        /// <summary>Alanın sayfaları aynı seçimi adreste taşır (Analiz: firma ve yıl); menüden geçişte sorgu korunur.</summary>
+        /// <summary>Alanın sayfaları aynı seçimi adreste taşır (Analiz, Mutabakat: firma ve yıl); menüden geçişte sorgu korunur.</summary>
         public bool SorguyuTasir { get; init; }
 
         /// <summary>Satırın menü bağlantısı. <paramref name="suankiAdres"/> bu alandaysa ve alan sorguyu taşıyorsa sorgusu eklenir.</summary>
@@ -98,11 +98,11 @@ namespace WebApp.Layout
                 new("Beyanname Arşivi", "inventory_2", "/declarationpage", Rol: Admin)
             }, "/beyannameler"),
 
-            new MenuAlani("Personel / SGK", new MenuSatiri[]
+            new MenuAlani("Mutabakat", new MenuSatiri[]
             {
-                new("Bordro Hesaplaması", "payments", "/hesaplamalar/bordro"),
+                new("Aylık Mutabakat", "calendar_view_month", "/aylik-mutabakat"),
                 new("Bordro Mutabakatı", "rule", "/bordro-mutabakati")
-            }, "/hesaplamalar"),
+            }) { SorguyuTasir = true },
 
             new MenuAlani("Raporlar", new MenuSatiri[]
             {
@@ -128,13 +128,13 @@ namespace WebApp.Layout
                 new("Banka Tanımları", "account_balance", "/finans/banka-tanimlari")
             }, "/banka-otomasyon"),
 
-            // Hesaplayıcılar. Bordro Hesaplaması adresi /hesaplamalar/ ile başlasa da Personel / SGK'da kalır
-            // (Bul en uzun eşleşen satır adresine bakar, önek paylaşımı alanı karıştırmaz).
+            // Hesaplayıcılar; sıra HesaplamaSekmesi.Hepsi ile aynı.
             new MenuAlani("Hesaplamalar", new MenuSatiri[]
             {
+                new("Bordro Hesaplaması", "payments", "/hesaplamalar/bordro"),
                 new("Finansman Gider Kısıtlaması", "percent", "/hesaplamalar/finansman-gider-kisitlamasi"),
                 new("Örtülü Sermaye", "account_balance", "/hesaplamalar/ortulu-sermaye")
-            }),
+            }, "/hesaplamalar"),
 
             new MenuAlani("Bilgi", new MenuSatiri[]
             {

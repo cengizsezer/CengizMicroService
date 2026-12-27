@@ -1994,6 +1994,87 @@ namespace CatalogService.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("GuncellenmeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("KdvDevreden")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("KdvOdenecek")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MuhtasarToplam")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SgkToplam")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaId", "Yil", "Ay")
+                        .IsUnique();
+
+                    b.ToTable("AylikBeyanTutarlari", (string)null);
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ay")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Bakiye")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("GuncellenmeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HesapKodu")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaId", "Yil", "Ay", "HesapKodu")
+                        .IsUnique();
+
+                    b.ToTable("AylikEkstreBakiyeleri", (string)null);
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi", b =>
                 {
                     b.Property<int>("Id")
@@ -2684,6 +2765,103 @@ namespace CatalogService.Api.Migrations
                     b.HasIndex("Grup", "SiraNo");
 
                     b.ToTable("VergiKalemleri", (string)null);
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavinSatiri", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("Alacak")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Borc")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FisNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("HesapAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("HesapKodu")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("MuavinId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MuavinId", "HesapKodu", "Tarih");
+
+                    b.ToTable("LucaMuavinSatirlari", (string)null);
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DosyaAdi")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HesapSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SatirSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SonFisTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("ToplamTutar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Unvan")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("YuklenmeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FirmaId", "Yil")
+                        .IsUnique();
+
+                    b.ToTable("LucaMuavinleri", (string)null);
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.FirmaPortfoyu.Domain.AylikMizan", b =>
@@ -5865,6 +6043,28 @@ namespace CatalogService.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Firma");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Firma");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi", b =>
                 {
                     b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
@@ -6031,6 +6231,26 @@ namespace CatalogService.Api.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("BagliIstisnaKalemi");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavinSatiri", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini", null)
+                        .WithMany("Satirlar")
+                        .HasForeignKey("MuavinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Firmalar.Domain.Firma", "Firma")
+                        .WithMany()
+                        .HasForeignKey("FirmaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Firma");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.FirmaPortfoyu.Domain.AylikMizan", b =>
@@ -6517,6 +6737,11 @@ namespace CatalogService.Api.Migrations
                 {
                     b.Navigation("GecmisYilZararlari");
 
+                    b.Navigation("Satirlar");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini", b =>
+                {
                     b.Navigation("Satirlar");
                 });
 

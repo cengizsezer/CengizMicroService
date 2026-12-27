@@ -46,6 +46,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
             SgkHesaplari = ["361"],
             NetHesaplari = ["335"],
             TesvikGelirHesaplari = ["602"],
+            HaricHesaplar = [],
+            MuhtasarHesaplari = [],
+            OdenecekKdvHesaplari = [],
             TesvikKayitSekli = TesvikKayitSekli.GiderdenDusulur,
             VarsayilanMi = true,
             GuncellenmeTarihi = null,
@@ -252,6 +255,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
 
             await FirmaVarMiAsync(firmaId, ct);
 
+            var kayit = await _db.BordroHesapEslemeleri.FirstOrDefaultAsync(e => e.FirmaId == firmaId, ct);
+            var eski = kayit is null ? null : KayittanDto(kayit);
+
             var esleme = new BordroHesapEslemesi
             {
                 GiderHesaplari = Temizle(dto.GiderHesaplari),
@@ -260,9 +266,11 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 SgkHesaplari = Temizle(dto.SgkHesaplari),
                 NetHesaplari = Temizle(dto.NetHesaplari),
                 TesvikGelirHesaplari = Temizle(dto.TesvikGelirHesaplari),
+                HaricHesaplar = Temizle(dto.HaricHesaplar ?? eski?.HaricHesaplar),
+                MuhtasarHesaplari = Temizle(dto.MuhtasarHesaplari ?? eski?.MuhtasarHesaplari),
+                OdenecekKdvHesaplari = Temizle(dto.OdenecekKdvHesaplari ?? eski?.OdenecekKdvHesaplari),
             };
 
-            var kayit = await _db.BordroHesapEslemeleri.FirstOrDefaultAsync(e => e.FirmaId == firmaId, ct);
             if (kayit is null)
             {
                 kayit = new BordroHesapEslemesiKaydi { FirmaId = firmaId };
@@ -399,6 +407,9 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat
                 SgkHesaplari = e.SgkHesaplari.ToList(),
                 NetHesaplari = e.NetHesaplari.ToList(),
                 TesvikGelirHesaplari = e.TesvikGelirHesaplari.ToList(),
+                HaricHesaplar = e.HaricHesaplar.ToList(),
+                MuhtasarHesaplari = e.MuhtasarHesaplari.ToList(),
+                OdenecekKdvHesaplari = e.OdenecekKdvHesaplari.ToList(),
                 TesvikKayitSekli = kayit.TesvikKayitSekli,
                 VarsayilanMi = false,
                 GuncellenmeTarihi = kayit.GuncellenmeTarihi,

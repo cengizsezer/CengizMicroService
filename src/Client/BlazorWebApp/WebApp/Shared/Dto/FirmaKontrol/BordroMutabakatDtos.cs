@@ -88,6 +88,11 @@ namespace WebApp.Shared.Dto.FirmaKontrol
         public List<string> SgkHesaplari { get; set; } = new();
         public List<string> NetHesaplari { get; set; } = new();
         public List<string> TesvikGelirHesaplari { get; set; } = new();
+
+        // Yalnız Luca muavinli mutabakatlarda kullanılır; boş muhtasar/KDV listesi "varsayılan kural" demektir.
+        public List<string> HaricHesaplar { get; set; } = new();
+        public List<string> MuhtasarHesaplari { get; set; } = new();
+        public List<string> OdenecekKdvHesaplari { get; set; } = new();
         public TesvikKayitSekli TesvikKayitSekli { get; set; } = TesvikKayitSekli.GiderdenDusulur;
 
         /// <summary>Yanıtta: firma için kayıt yok, varsayılan gösteriliyor.</summary>

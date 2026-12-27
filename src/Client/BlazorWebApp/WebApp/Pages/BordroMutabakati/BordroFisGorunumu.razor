@@ -1,0 +1,222 @@
+@using System.Globalization
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@*
+    Muavin yüklüyken Bordro Mutabakatı: "Ay ay" ve "Yıl sonu". Hesap sunucuda (BordroFisMutabakati); burası yalnız gösterir.
+*@
+
+@if (YilSonu)
+{
+    var ys = Veri.YilSonu;
+    <section class="bm-bolum">
+        <h3 class="bm-bolum-baslik">Yıl toplamı ve @ys.BakiyeTarihi.ToString("d MMMM", Tr) bakiyeleri</h3>
+        <div class="bm-tablo-kap">
+            <table class="fk-mizan-table">
+                <thead><tr><th>Hesap</th><th class="fk-mizan-col-num">Bordro</th><th class="fk-mizan-col-num">Muavin</th><th class="fk-mizan-col-num">Fark</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var k in ys.Toplamlar)
+                    {
+                        @YilSatiri(k, "12 ay toplamı, bordro fişleri", ys.EksikBordroAylari)
+                    }
+                    @foreach (var k in ys.Bakiyeler)
+                    {
+                        @YilSatiri(k, "Aralık tahakkuku ile bakiye", [])
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="bm-bolum">
+        <h3 class="bm-bolum-baslik">SGK primlerinin ödenme durumu</h3>
+        <p class="bm-bolum-aciklama mt-not">@ys.SgkNotu</p>
+        <div class="bm-tablo-kap">
+            <table class="fk-mizan-table">
+                <thead><tr><th>Ay</th><th class="fk-mizan-col-num">Tahakkuk</th><th class="fk-mizan-col-num">Ertesi ay ödenen</th><th class="fk-mizan-col-num">Açık</th><th class="fk-mizan-col-num">Fazla</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var s in ys.SgkOdemeleri)
+                    {
+                        <tr>
+                            <td>@BordroIcmalSunumu.AyAdi(s.Ay)</td>
+                            <td class="fk-mizan-col-num">@T(s.Tahakkuk)</td>
+                            <td class="fk-mizan-col-num">@T(s.Odenen)</td>
+                            <td class="fk-mizan-col-num">@T(s.Acik)</td>
+                            <td class="fk-mizan-col-num">@T(s.Fazla)</td>
+                            <td><span class="bm-hap @(s.Ton switch { HucreTonu.Tutuyor => "bm-hap-iyi", HucreTonu.Bakilacak => "bm-hap-kotu", _ => "bm-hap-yok" })">@s.Durum</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="bm-bolum">
+        <h3 class="bm-bolum-baslik">Bordro dışı, incelenecek hesaplar</h3>
+        <p class="bm-bolum-aciklama mt-not">Eşleştirilen gider hesaplarının yanında duran, eşleştirilmeyen hesaplar.</p>
+        @if (ys.BordroDisiHesaplar.Count == 0)
+        {
+            <p class="bm-dipnot">Böyle bir hesap yok.</p>
+        }
+        else
+        {
+            <div class="bm-tablo-kap">
+                <table class="fk-mizan-table">
+                    <thead><tr><th>Hesap</th><th>Ad</th><th class="fk-mizan-col-num">Bakiye</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in ys.BordroDisiHesaplar)
+                        {
+                            <tr><td class="mt-kod">@Kod(h.Kod)</td><td>@h.Ad</td><td class="fk-mizan-col-num">@T(h.Bakiye)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="bm-bolum">
+        <h3 class="bm-bolum-baslik">Gider hesaplarına bordro fişi dışında gelen hareketler</h3>
+        @if (ys.BordroDisiHareketler.Count == 0)
+        {
+            <p class="bm-dipnot">Böyle bir hareket yok.</p>
+        }
+        else
+        {
+            <div class="bm-tablo-kap">
+                <table class="fk-mizan-table">
+                    <thead><tr><th>Tarih</th><th>Fiş</th><th>Hesap</th><th>Açıklama</th><th class="fk-mizan-col-num">Tutar</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in ys.BordroDisiHareketler)
+                        {
+                            <tr>
+                                <td>@h.Tarih.ToString("dd.MM.yyyy", Tr)</td>
+                                <td>@h.FisNo</td>
+                                <td><span class="mt-kod">@Kod(h.HesapKodu)</span> @h.HesapAdi</td>
+                                <td class="mt-aciklama">@h.Aciklama</td>
+                                <td class="fk-mizan-col-num">@T(h.Tutar)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <section class="bm-bolum">
+        <h3 class="bm-bolum-baslik">@BordroIcmalSunumu.AyAyBaslik(Veri.Aylar)</h3>
+        <p class="bm-bolum-aciklama mt-not">Her ayın bordrosu, o ayın bordro fişiyle karşılaştırıldı. Hücre farkı gösterir (fiş − bordro). Bir aya tıklayın, ayrıntısı altta açılır.</p>
+        <div class="bm-tablo-kap">
+            <table class="fk-mizan-table mt-ay-tablo">
+                <thead>
+                    <tr>
+                        <th>Ay</th><th>Fiş</th><th class="fk-mizan-col-num">Bordro maliyeti</th>
+                        <th class="fk-mizan-col-num">7'li gider</th><th class="fk-mizan-col-num">335 net</th><th class="fk-mizan-col-num">360 vergi</th>
+                        <th class="fk-mizan-col-num">361 SGK</th><th class="fk-mizan-col-num">602 teşvik</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Veri.Aylar)
+                    {
+                        <tr class="@(a.Ay == SecilenAy ? "bm-secili-ay" : null) @(a.Durum is BordroAyDurumu.Fark or BordroAyDurumu.FisYok ? "bm-satir-fark" : null)"
+                            @onclick="@(() => SecilenAyChanged.InvokeAsync(a.Ay))">
+                            <td><button type="button" class="mt-ay-dugme" aria-pressed="@(a.Ay == SecilenAy ? "true" : "false")">@BordroIcmalSunumu.AyAdi(a.Ay)</button></td>
+                            <td>
+                                @if (a.Fisler.Count > 0) { @string.Join(", ", a.Fisler.Select(f => f.No)) }
+                                else if (a.Durum == BordroAyDurumu.FisYok) { <b class="bm-fark-var mt-tek-satir">Fiş yok</b> }
+                                else { <text>—</text> }
+                            </td>
+                            <td class="fk-mizan-col-num">
+                                @if (a.Maliyet is { } m) { @T(m) }
+                                else { <span class="mt-soluk">Bordro yok</span> }
+                            </td>
+                            @foreach (var k in a.Kalemler)
+                            {
+                                <td class="fk-mizan-col-num @(k.Fark is not null && !k.Tutuyor ? "bm-fark-var" : null)">
+                                    @if (k.Fark is null || a.Durum == BordroAyDurumu.KayitYok) { <text>—</text> }
+                                    else if (k.Tutuyor) { <span class="mt-tik" title="Fark yok">✓</span> }
+                                    else { @T(k.Fark) }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Veri.Aylar.FirstOrDefault(a => a.Ay == SecilenAy) is { } s)
+        {
+            var farkli = s.Kalemler.Count(k => k.Fark is not null && !k.Tutuyor);
+            <div class="mt-detay" aria-live="polite">
+                <div class="mt-detay-bas">
+                    <h4>@BordroIcmalSunumu.AyAdi(s.Ay) · @(s.Fisler.Count == 0 ? "bordro fişi yok" : $"bordro fişi {string.Join(", ", s.Fisler.Select(f => f.No))}")</h4>
+                    <span class="@(s.Durum is BordroAyDurumu.Fark or BordroAyDurumu.FisYok ? "mt-detay-kotu" : null)">
+                        @(s.Durum switch
+                        {
+                            BordroAyDurumu.Tutuyor => "✓ Tutuyor",
+                            BordroAyDurumu.Fark => $"{farkli} kalemde fark",
+                            BordroAyDurumu.FisYok => "Fiş yok",
+                            BordroAyDurumu.BordroYok => "Bordro yok",
+                            _ => "Kayıt yok"
+                        })
+                    </span>
+                </div>
+                <div class="mt-kartlar">
+                    @foreach (var k in s.Kalemler)
+                    {
+                        <dl class="mt-kart">
+                            <dt class="mt-kart-bas">@KalemAdi(k.HesapGrubu)</dt>
+                            <div><dt>Bordro</dt><dd>@T(k.Bordro)</dd></div>
+                            <div><dt>Fiş</dt><dd>@T(k.Fis)</dd></div>
+                            <div class="@(k.Fark is not null && !k.Tutuyor ? "mt-detay-kotu" : null)"><dt>Fark</dt><dd>@T(k.Fark)</dd></div>
+                        </dl>
+                    }
+                </div>
+                @if (s.Fisler.Count > 0)
+                {
+                    <p class="mt-fisler">
+                        @string.Join(" · ", s.Fisler.Select(f => $"Fiş {f.No}, {f.Tarih.ToString("dd.MM.yyyy", Tr)}, gider {T(f.Gider)}"))
+                    </p>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public BordroAyAyDto Veri { get; set; } = default!;
+    [Parameter] public bool YilSonu { get; set; }
+    [Parameter] public int? SecilenAy { get; set; }
+    [Parameter] public EventCallback<int?> SecilenAyChanged { get; set; }
+
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static string T(decimal? t) => t is { } x ? x.ToString("N2", Tr) : "—";
+    private static string Kod(string kod) => kod.Replace(' ', '.');
+
+    private static string KalemAdi(MutabakatHesapGrubu g) => g switch
+    {
+        MutabakatHesapGrubu.PersonelGideri => "7'li gider",
+        MutabakatHesapGrubu.PersoneleBorclar335 => "335 Net ücret",
+        MutabakatHesapGrubu.OdenecekVergiler360 => "360 Vergi ve damga",
+        MutabakatHesapGrubu.OdenecekSgk361 => "361 SGK",
+        _ => "602 Teşvik"
+    };
+
+    private static RenderFragment YilSatiri(BordroKalemDto k, string not, List<int> eksik) => __builder =>
+    {
+        <tr class="@(k.Fark is not null && !k.Tutuyor ? "bm-satir-fark" : null)">
+            <td class="bm-hesap"><b>@KalemAdi(k.HesapGrubu)</b><small>@not</small></td>
+            <td class="fk-mizan-col-num">@T(k.Bordro)</td>
+            <td class="fk-mizan-col-num">@T(k.Fis)</td>
+            <td class="fk-mizan-col-num @(k.Fark is not null && !k.Tutuyor ? "bm-fark-var" : null)">@T(k.Fark)</td>
+            <td>
+                @if (k.Fark is null && eksik.Count > 0 && k.Bordro is not null) { <span class="bm-hap bm-hap-yok">Bordrosu eksik: @string.Join(", ", eksik.Select(BordroIcmalSunumu.AyAdi))</span> }
+                else if (k.Fark is null) { <span class="bm-hap bm-hap-yok">@(k.Bordro is null ? "Bordro yok" : "Fiş yok")</span> }
+                else if (k.Tutuyor) { <span class="bm-hap bm-hap-iyi">Tutuyor</span> }
+                else { <span class="bm-hap bm-hap-kotu">Fark var</span> }
+            </td>
+        </tr>
+    };
+}

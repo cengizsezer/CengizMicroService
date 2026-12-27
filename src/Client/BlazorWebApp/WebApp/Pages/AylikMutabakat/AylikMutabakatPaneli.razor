@@ -1,0 +1,268 @@
+@using System.Globalization
+@using WebApp.Application.Services.FirmaKontrol
+@using WebApp.Application.Services.Yonetim
+@using WebApp.Pages.BordroMutabakati
+@using WebApp.Pages.Mutabakat
+@using WebApp.Shared.Dto.FirmaKontrol
+
+@inject IMutabakatApiClient Api
+@inject IFirmaKontrolApiClient KontrolApi
+@inject DialogService Dialog
+@inject NavigationManager Nav
+@implements IDisposable
+
+@*
+    Aylık Mutabakat: 12 ay × Banka, KDV, Muhtasar, SGK, Bordro + bakılacak konular + seçilen hücrenin ayrıntısı.
+    Hesap yok; metin, renk ve tablolar sunucudan hazır gelir (AylikMutabakatHesaplayici).
+*@
+
+@if (_hata is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false">@_hata</RadzenAlert>
+}
+
+@if (_veri is null)
+{
+    @if (_hata is null)
+    {
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
+    }
+    else
+    {
+        <RadzenButton Text="Yeniden dene" ButtonStyle="ButtonStyle.Light" Click="YukleAsync" />
+    }
+}
+else
+{
+    <div class="bm-kok mt-kok">
+        <div class="mt-belgeler">
+            <LucaMuaviniKarti FirmaId="FirmaId" Yil="Yil" Muavin="_veri.Muavin" Kilitli="_kaydediliyor" Yuklendi="YukleAsync" YukleniyorDegisti="DosyaYukleniyorDegisti" />
+            <dl>
+                <div><dt>Bordro</dt><dd>@_veri.BordroAySayisi / 12 ay</dd></div>
+                <div><dt>Beyanname ve tahakkuk</dt><dd>@_veri.BeyanAySayisi / 12 ay girildi</dd></div>
+                <div><dt>Banka ekstresi</dt><dd>@_veri.EkstreAySayisi / 12 ay girildi</dd></div>
+            </dl>
+        </div>
+
+        @foreach (var u in _veri.Uyarilar)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" Shade="Shade.Lighter" AllowClose="false" Size="AlertSize.Small" class="rz-mb-2">@u</RadzenAlert>
+        }
+
+        <div class="mt-govde">
+            <section>
+                <div class="mt-baslik-satiri">
+                    <h3 class="bm-bolum-baslik">Ay ay durum</h3>
+                    <RadzenButton Text="Hesap eşleştirmesi" Icon="account_tree" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="EslemeAcAsync" />
+                </div>
+                <div class="bm-tablo-kap">
+                    <table class="mt-izgara">
+                        <thead><tr><th scope="col">Ay</th>@foreach (var t in Turler) { <th scope="col">@TurAdi(t)</th> }</tr></thead>
+                        <tbody>
+                            @foreach (var a in _veri.Aylar)
+                            {
+                                <tr>
+                                    <th scope="row">@BordroIcmalSunumu.AyAdi(a.Ay)</th>
+                                    @foreach (var h in a.Hucreler)
+                                    {
+                                        var secili = _secili == (a.Ay, h.Tur);
+                                        <td>
+                                            <button type="button" class="mt-hucre @Sinif(h.Ton) @(secili ? "mt-secili" : null)" aria-pressed="@(secili ? "true" : "false")"
+                                                    title="@h.Aciklama" @onclick="() => Sec(a.Ay, h.Tur)">@h.Metin</button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="bm-bolum-baslik">@(_veri.Konular.Count == 0 ? "Bakılacak konu yok" : $"Bakılacak {_veri.Konular.Count} konu")</h3>
+                @if (_veri.Konular.Count == 0)
+                {
+                    <p class="bm-dipnot">@(_veri.Muavin is null ? "Kontrol için önce Luca muavinini yükleyin." : "Kontrol edilebilen aylarda sorun bulunmadı. Gri hücreler kontrol edilmedi.")</p>
+                }
+                <div class="mt-konular">
+                    @foreach (var k in _veri.Konular)
+                    {
+                        <button type="button" class="mt-konu @(_secili == (k.Ay, k.Tur) ? "mt-secili" : null)" @onclick="() => Sec(k.Ay, k.Tur)">
+                            <b>@k.Baslik</b><span>@k.Aciklama</span>
+                        </button>
+                    }
+                </div>
+            </section>
+        </div>
+
+        @if (_secili is { } s && _veri.Aylar[s.Ay - 1].Hucreler.FirstOrDefault(h => h.Tur == s.Tur) is { } hucre)
+        {
+            <section class="mt-detay" aria-live="polite">
+                <div class="mt-detay-bas">
+                    <h4>@BordroIcmalSunumu.AyAdi(s.Ay) · @TurAdi(s.Tur)</h4>
+                    <span class="@(hucre.Ton == HucreTonu.Bakilacak ? "mt-detay-kotu" : null)">@hucre.Metin</span>
+                </div>
+                <p class="mt-detay-aciklama">@hucre.Aciklama</p>
+
+                @if (hucre.Tablo is { } tablo)
+                {
+                    <div class="mt-detay-tablo">
+                        <table>
+                            <thead><tr><th>Kalem</th>@foreach (var k in tablo.Kolonlar) { <th class="mt-sayi">@k</th> }</tr></thead>
+                            <tbody>
+                                @foreach (var satir in tablo.Satirlar)
+                                {
+                                    <tr class="@(satir.Kalin ? "mt-kalin" : null)">
+                                        <td>@satir.Etiket</td>
+                                        @for (var i = 0; i < satir.Tutarlar.Count; i++)
+                                        {
+                                            var sorunlu = satir.Sorunlu && i == satir.Tutarlar.Count - 1;
+                                            <td class="mt-sayi @(sorunlu ? "bm-fark-var" : null)">
+                                                @if (satir.Tutarlar[i] is { } t) { @TutarMetni.Yaz(t) }
+                                                else if (i == 0 && satir.Girilmedi) { <span class="mt-soluk">girilmedi</span> }
+                                                else { <text>—</text> }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @foreach (var n in hucre.Notlar) { <p class="mt-fisler">@n</p> }
+
+                @if (hucre.Girisler.Count > 0)
+                {
+                    <div class="mt-girisler">
+                        @foreach (var g in hucre.Girisler)
+                        {
+                            var anahtar = (s.Ay, g.Alan ?? g.HesapKodu!);
+                            <label @key="(anahtar, _yenileme)">
+                                <span>@(g.HesapKodu is null ? g.Etiket : $"Ekstre: {g.Etiket}")</span>
+                                <input type="text" inputmode="decimal" autocomplete="off" placeholder="girilmedi" value="@TutarMetni.Yaz(g.Tutar)"
+                                       disabled="@_kaydediliyor" @onchange="e => TutarDegistiAsync(s.Ay, g, e.Value?.ToString())" />
+                            </label>
+                        }
+                    </div>
+                    <p class="mt-fisler @(_girisHatasi is not null ? "mt-detay-kotu" : null)" role="@(_girisHatasi is not null ? "alert" : null)">
+                        @(_girisHatasi ?? "Tutar, kutudan çıkınca saklanır; kutuyu boşaltmak girişi siler.")
+                    </p>
+                }
+
+                @if (s.Tur == MutabakatTuru.Bordro)
+                {
+                    <RadzenButton Text="Bordro Mutabakatı'nı aç" Icon="rule" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" class="mt-ac"
+                                  Click="@(() => Nav.NavigateTo(FirmaYilAdresi.Kur("/bordro-mutabakati", FirmaId, Yil)))" />
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int FirmaId { get; set; }
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public EventCallback<bool> DosyaYukleniyorDegisti { get; set; }
+
+    private static readonly MutabakatTuru[] Turler = Enum.GetValues<MutabakatTuru>();
+
+    private AylikMutabakatDto? _veri;
+    private (int Ay, MutabakatTuru Tur)? _secili;
+    private string? _hata;
+    private string? _girisHatasi;
+    private bool _kaydediliyor;
+    private bool _kapandi;
+
+    /// <summary>Artınca giriş kutuları yeniden kurulur: reddedilen metnin yerine kayıtlı tutar gelir.</summary>
+    private int _yenileme;
+
+    public void Dispose() => _kapandi = true;
+
+    protected override Task OnInitializedAsync() => YukleAsync();
+
+    private async Task YukleAsync()
+    {
+        _hata = null;
+        try
+        {
+            var veri = await Api.AylikAsync(FirmaId, Yil);
+            if (_kapandi) return;
+            _veri = veri;
+            _yenileme++;
+            // Seçim yüklemeden sonra korunur; ilk açılışta ilk konu.
+            if (_secili is null && veri.Konular.FirstOrDefault() is { } ilk) _secili = (ilk.Ay, ilk.Tur);
+        }
+        catch (Exception) when (_kapandi) { }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
+        {
+            _hata = $"Aylık mutabakat alınamadı: {ex.Message}";
+        }
+    }
+
+    private void Sec(int ay, MutabakatTuru tur)
+    {
+        _secili = (ay, tur);
+        _girisHatasi = null;
+    }
+
+    private async Task TutarDegistiAsync(int ay, GirisAlaniDto giris, string? metin)
+    {
+        _girisHatasi = null;
+        if (!TutarMetni.Coz(metin, out var tutar))
+        {
+            _girisHatasi = $"\"{metin}\" tutar olarak okunamadı, saklanmadı. Örnek: 1.234.567,89";
+            return;
+        }
+
+        _kaydediliyor = true;
+        try
+        {
+            await Api.TutarKaydetAsync(FirmaId, Yil, ay, giris, tutar);
+            if (!_kapandi) await YukleAsync();
+        }
+        catch (Exception) when (_kapandi) { }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException or TaskCanceledException)
+        {
+            _girisHatasi = $"Tutar saklanamadı: {ex.Message}";
+        }
+        finally
+        {
+            _kaydediliyor = false;
+        }
+    }
+
+    private async Task EslemeAcAsync()
+    {
+        try
+        {
+            var esleme = await KontrolApi.GetBordroEslemesiAsync(FirmaId);
+            if (_kapandi) return;
+            var sonuc = await Dialog.OpenAsync<BordroHesapEslemesiDialog>(
+                "Hesap eşleştirmesi",
+                new() { ["FirmaId"] = FirmaId, ["Yil"] = Yil, ["Esleme"] = esleme },
+                new DialogOptions { Width = "min(760px, 96vw)", ShowTitle = false, CloseDialogOnEsc = false, CloseDialogOnOverlayClick = false });
+            if (sonuc is BordroHesapEslemesiDto && !_kapandi) await YukleAsync();
+        }
+        catch (Exception) when (_kapandi) { }
+        catch (Exception ex) when (ex is ApiClientException or HttpRequestException)
+        {
+            _hata = $"Hesap eşleştirmesi açılamadı: {ex.Message}";
+        }
+    }
+
+    private static string TurAdi(MutabakatTuru t) => t switch
+    {
+        MutabakatTuru.Kdv => "KDV",
+        MutabakatTuru.Sgk => "SGK",
+        _ => t.ToString()
+    };
+
+    private static string Sinif(HucreTonu t) => t switch
+    {
+        HucreTonu.Tutuyor => "mt-h-iyi",
+        HucreTonu.DefterTutuyor => "mt-h-defter",
+        HucreTonu.Bakilacak => "mt-h-kotu",
+        _ => "mt-h-gri"
+    };
+}

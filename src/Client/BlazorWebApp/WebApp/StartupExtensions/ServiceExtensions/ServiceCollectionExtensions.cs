@@ -233,6 +233,8 @@ namespace WebApp.StartupExtensions.ServiceExtensions
 
             services.AddScoped<WebApp.Application.Services.FirmaKontrol.IFirmaKontrolApiClient>(sp =>
                 new WebApp.Application.Services.FirmaKontrol.FirmaKontrolApiClient(sp.GetRequiredService<HttpClient>()));
+            services.AddScoped<WebApp.Application.Services.FirmaKontrol.IMutabakatApiClient>(sp =>
+                new WebApp.Application.Services.FirmaKontrol.MutabakatApiClient(sp.GetRequiredService<HttpClient>()));
 
             services.AddScoped<WebApp.Application.Services.FirmaKontrol.IVergiBeyannameApiClient>(sp =>
                 new WebApp.Application.Services.FirmaKontrol.VergiBeyannameApiClient(sp.GetRequiredService<HttpClient>()));

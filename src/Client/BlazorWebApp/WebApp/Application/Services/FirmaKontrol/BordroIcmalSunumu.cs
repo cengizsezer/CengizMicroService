@@ -74,6 +74,31 @@ namespace WebApp.Application.Services.FirmaKontrol
             return (string.Join(" · ", parcalar), farkli > 0 ? MutabakatDurumu.Fark : MutabakatDurumu.Uyari);
         }
 
+        /// <summary>"Ay ay" görünümünün başlığı: "11 ay tutuyor, Nisan'da fark var" yerine ek gerektirmeyen "11 ay tutuyor · fark: Nisan".</summary>
+        public static string AyAyBaslik(IReadOnlyCollection<BordroAyDto> aylar)
+        {
+            var parcalar = new List<string>();
+            var tutan = aylar.Count(a => a.Durum == BordroAyDurumu.Tutuyor);
+            if (tutan > 0) parcalar.Add($"{tutan} ay tutuyor");
+            Ekle("fark", BordroAyDurumu.Fark);
+            Ekle("fiş yok", BordroAyDurumu.FisYok);
+            Ekle("bordro yok", BordroAyDurumu.BordroYok);
+            if (parcalar.Count == 0) return "Karşılaştırılacak ay yok";
+            var metin = string.Join(" · ", parcalar);
+            return char.ToUpper(metin[0], System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + metin[1..];
+
+            void Ekle(string ad, BordroAyDurumu durum)
+            {
+                var l = aylar.Where(a => a.Durum == durum).Select(a => AyAdi(a.Ay)).ToList();
+                if (l.Count > 0) parcalar.Add($"{ad}: {string.Join(", ", l)}");
+            }
+        }
+
+        /// <summary>"Ay ay" açılınca seçili ay: ilk sorunlu ay, yoksa kaydı olan son ay.</summary>
+        public static int? VarsayilanFisAyi(IReadOnlyCollection<BordroAyDto> aylar) =>
+            aylar.FirstOrDefault(a => a.Durum is BordroAyDurumu.Fark or BordroAyDurumu.FisYok)?.Ay
+            ?? aylar.LastOrDefault(a => a.Durum != BordroAyDurumu.KayitYok)?.Ay;
+
         public static readonly string[] AyAdlari =
         [
             "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",

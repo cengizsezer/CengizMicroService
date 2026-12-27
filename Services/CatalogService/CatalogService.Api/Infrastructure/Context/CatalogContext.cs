@@ -185,6 +185,14 @@ namespace CatalogService.Api.Infrastructure.Context
         public DbSet<Features.FirmaKontrol.BordroMutabakat.Domain.BordroIcmalAy> BordroIcmalAylari => Set<Features.FirmaKontrol.BordroMutabakat.Domain.BordroIcmalAy>();
         public DbSet<Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi> BordroHesapEslemeleri => Set<Features.FirmaKontrol.BordroMutabakat.Domain.BordroHesapEslemesiKaydi>();
 
+        // Mutabakat — firma ve yılın ortak Luca muavini; bütün mutabakatlar bunu okur.
+        public DbSet<Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini> LucaMuavinleri => Set<Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavini>();
+        public DbSet<Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavinSatiri> LucaMuavinSatirlari => Set<Features.FirmaKontrol.LucaMuavin.Domain.LucaMuavinSatiri>();
+
+        // Mutabakat / Aylık Mutabakat — elle girilen beyan tutarları ve ekstre bakiyeleri.
+        public DbSet<Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari> AylikBeyanTutarlari => Set<Features.FirmaKontrol.AylikMutabakat.Domain.AylikBeyanTutari>();
+        public DbSet<Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi> AylikEkstreBakiyeleri => Set<Features.FirmaKontrol.AylikMutabakat.Domain.AylikEkstreBakiyesi>();
+
         // Firma Kontrol / Etiket sistemi — boyut / değer / kural TANIMLARI.
         // Dönemden bağımsızdır (Yil kolonu yok) ve türetilmiş veri saklanmaz:
         // hangi düğüme hangi etiketin düştüğü çalışma zamanında hesaplanır.
@@ -356,6 +364,10 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new FirmaKontrolMizanAgacEntityTypeConfiguration());
             builder.ApplyConfiguration(new BordroIcmalAyEntityTypeConfiguration());
             builder.ApplyConfiguration(new BordroHesapEslemesiKaydiEntityTypeConfiguration());
+            builder.ApplyConfiguration(new LucaMuaviniEntityTypeConfiguration());
+            builder.ApplyConfiguration(new LucaMuavinSatiriEntityTypeConfiguration());
+            builder.ApplyConfiguration(new AylikBeyanTutariEntityTypeConfiguration());
+            builder.ApplyConfiguration(new AylikEkstreBakiyesiEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketBoyutuEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketDegeriEntityTypeConfiguration());
             builder.ApplyConfiguration(new EtiketKuraliEntityTypeConfiguration());

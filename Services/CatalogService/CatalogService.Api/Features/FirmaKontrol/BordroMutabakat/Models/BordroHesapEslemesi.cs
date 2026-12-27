@@ -26,5 +26,17 @@ namespace CatalogService.Api.Features.FirmaKontrol.BordroMutabakat.Models
         /// geliri hesapları. Yalnız o kayıt şeklinde kullanılır.
         /// </summary>
         public IReadOnlyList<string> TesvikGelirHesaplari { get; init; } = ["602"];
+
+        // Aşağıdakiler yalnız Luca muaviniyle yapılan mutabakatlarda kullanılır; mizan karşılaştırmasını değiştirmez.
+        // Bu alanlar eklenmeden önce kaydedilmiş eşlemelerde yoktur, boş okunur.
+
+        /// <summary>Eşleştirilen hesapların altında olsa da sayılmayan hesaplar (ör. 335.01.001 özel sağlık sigortası).</summary>
+        public IReadOnlyList<string> HaricHesaplar { get; init; } = [];
+
+        /// <summary>Muhtasarla ödenen 360 alt hesapları. Boşsa varsayılan kural (<c>VergiHesaplari.Muhtasar</c>).</summary>
+        public IReadOnlyList<string> MuhtasarHesaplari { get; init; } = [];
+
+        /// <summary>Ödenecek KDV hesabı. Boşsa varsayılan kural (<c>VergiHesaplari.OdenecekKdv</c>).</summary>
+        public IReadOnlyList<string> OdenecekKdvHesaplari { get; init; } = [];
     }
 }
