@@ -218,9 +218,13 @@ namespace IdentityService.Application.Services
             var user = await _userManager.FindByNameAsync(model.UserName)
                        ?? throw new UnauthorizedAccessException();
 
-            // reuse engelle
+            // Token yalnız sahibine çalışır; adı istek yazıyor, güvenilmez.
+            if (user.Id != rt.UserId) throw new UnauthorizedAccessException("Kullanıcı / token eşleşmiyor.");
+
+            // reuse engelle: aynı anda gelen ikinci istek burada düşer (IsUsed eşzamanlılık alanı)
             rt.IsUsed = true;
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { throw new UnauthorizedAccessException("Refresh token zaten kullanılmış."); }
 
             // yeni refresh üret
             var newRt = new RefreshToken
