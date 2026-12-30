@@ -3923,3 +3923,18 @@ düzeyinde; bu turda dokunulmadı.
 - Giderler tek orana (aşan ÷ dikkate alınan borç) göre ayrılır; tarih bazlı ayrım ileride
   değerlendirilecektir.
 - Hesap tamamen client tarafındadır; kalıcılık yoktur.
+
+## 157. Toplu Beyanname İndir: ORKA kuyruğundan ayrı, HTTP ile iş sorma
+
+- Ofisteki BeyannameIndirici `/agenthub`'a bağlanmaz; `/catalog/beyanname-indirme/ajan/yokla`
+  ile 10 saniyede bir iş sorar. Bağlantıyı hep program açar, ORKA hub'ı ve `AjanIsleri`
+  tablosu değişmedi.
+- Ajanın türü var (`Ajan.Tur`, token'da `ajan_turu`). Türsüz eski token ORKA sayılır. İki tür
+  birbirinin uçlarına giremez; beyanname programı `[Authorize]` taşımayan eski uçlardan da
+  403 alır (`BeyannameAjanSiniri`). Token'ı 10 dakikalık: iptal en geç o sürede etkili olur.
+- PDF'ler `/file/v1`'de değil catalog veritabanında, ayrı içerik tablosunda. Yalnız
+  `/catalog/beyanname-indirme/belge/{id}` ve `/zip` verir; her indirme kaydedilir.
+- Kullanıcı–firma eşlemesi olmadığı için erişim yalnız büro kiracısına (500) ya da `pkf`
+  rolüne açık; kural tek yerde, `BeyannameFirmaErisimi`.
+- Kopan iş en çok 3 kez yeniden verilir. Programın kendi durdurduğu iş kendiliğinden yeniden
+  başlamaz; kullanıcı yeniden İndir'e basar.

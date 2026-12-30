@@ -14,6 +14,7 @@ public class MenuAlanlariTests
     [InlineData("/assignedtaskpage", "Firma Panosu", "Görevlerim")]
     [InlineData("/beyannameler", "Beyanname", null)]
     [InlineData("/beyannameler/ozet", "Beyanname", "Özet")]
+    [InlineData("/beyannameler/toplu-indir", "Beyanname", "Toplu Beyanname İndir")]
     [InlineData("/hesaplamalar/ortulu-sermaye", "Hesaplamalar", "Örtülü Sermaye")]
     [InlineData("/hesaplamalar/finansman-gider-kisitlamasi", "Hesaplamalar", "Finansman Gider Kısıtlaması")]
     [InlineData("/hesaplamalar", "Hesaplamalar", null)]

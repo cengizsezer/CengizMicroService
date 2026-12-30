@@ -1,0 +1,310 @@
+@page "/beyannameler/toplu-indir"
+
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Application.Services
+
+@attribute [Authorize]
+@implements IDisposable
+
+@inject IBeyannameIndirmeApiClient Api
+@inject NotificationService Bildirim
+@inject IJSRuntime JS
+
+@*
+    Beyanname → Toplu Beyanname İndir. İşi ofisteki program yapar; bu sayfa yalnız sıraya koyar ve sonucu okur.
+    Tablo belgeleri GİB'e yükleme tarihine göre gösterir; dönem sütunu vergilendirme dönemidir.
+*@
+
+<PageTitle>Toplu Beyanname İndir</PageTitle>
+
+<style>
+    .bi { --y:#2F5D46; --c:#DDD5C6; --s:#5C665F; display:flex; flex-direction:column; gap:12px; color:#1E2A24; }
+    .bi h1 { margin:0; font-size:1.35rem; font-weight:700; color:#FBF8F2; }
+    .bi .kagit { background:#FBF8F2; border-radius:12px; padding:14px; box-shadow:0 2px 10px rgba(0,0,0,.18); display:flex; flex-direction:column; gap:12px; min-width:0; }
+    .bi .arac { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
+    .bi .arac label { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--s); }
+    .bi input[type=date] { height:32px; border:1px solid var(--c); border-radius:8px; padding:0 8px; background:#fff; color:inherit; }
+    .bi .ay { display:inline-flex; align-items:center; gap:8px; font-weight:700; }
+    .bi .ay span { min-width:112px; text-align:center; }
+    .bi .ok { width:30px; height:30px; border-radius:50%; border:1px solid var(--c); background:#fff; font-size:18px; line-height:1; cursor:pointer; }
+    .bi .bosluk { flex:1; }
+    .bi .dugme { height:32px; padding:0 14px; border-radius:8px; border:1px solid var(--y); background:var(--y); color:#fff; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .bi .dugme.acik { background:#fff; color:var(--y); }
+    .bi button:disabled { opacity:.45; cursor:not-allowed; }
+    .bi :is(button,input,a):focus-visible { outline:2px solid var(--y); outline-offset:2px; }
+    .bi .durum { padding:8px 12px; border-radius:8px; font-size:13px; background:#E3ECE5; color:#1E4632; }
+    .bi .durum.uyari { background:#F8EDC4; color:#5E4600; }
+    .bi .durum.hata { background:#F6DAD4; color:#8C1D18; }
+    .bi .tablo-kap { overflow:auto; max-height:max(220px, calc(100vh - 430px)); border:1px solid var(--c); border-radius:10px; background:#fff; }
+    .bi table { border-collapse:separate; border-spacing:0; width:100%; font-size:13px; }
+    .bi th, .bi td { border-bottom:1px solid var(--c); padding:6px 10px; text-align:left; vertical-align:middle; }
+    .bi th:first-child, .bi td:first-child { width:36px; }
+    .bi thead th { position:sticky; top:0; background:#F3EEE4; z-index:1; white-space:nowrap; }
+    .bi td.firma { font-weight:600; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bi .pdf { border:0; background:none; padding:2px 0; color:var(--y); font-weight:600; text-decoration:underline; cursor:pointer; }
+    .bi .soluk { color:var(--s); }
+    .bi .kirmizi { color:#B3261E; }
+    .bi .bilgi { padding:24px; text-align:center; color:var(--s); }
+</style>
+
+<div class="bi mat-sayfa">
+    <h1>Toplu Beyanname İndir</h1>
+
+    <section class="kagit">
+        <div class="arac">
+            <div class="ay">
+                <button type="button" class="ok" aria-label="Önceki ay" @onclick="() => AySec(-1)">‹</button>
+                <span>@AyAdi</span>
+                <button type="button" class="ok" aria-label="Sonraki ay" disabled="@(ay.AddMonths(2) > Bugun)" @onclick="() => AySec(1)">›</button>
+            </div>
+            <label title="Beyannamenin GİB'e yüklendiği tarih; vergilendirme dönemi değil">
+                Yükleme tarihi
+                <input type="date" aria-label="Yükleme tarihi başlangıcı" max="@Bugun.ToString("yyyy-MM-dd")" value="@baslangic.ToString("yyyy-MM-dd")" @onchange="e => TarihSec(e, true)" />
+                –
+                <input type="date" aria-label="Yükleme tarihi bitişi" max="@Bugun.ToString("yyyy-MM-dd")" value="@bitis.ToString("yyyy-MM-dd")" @onchange="e => TarihSec(e, false)" />
+            </label>
+            <div class="bosluk"></div>
+            <button type="button" class="dugme acik" disabled="@(mesgul || SeciliBelgeler.Count == 0)" @onclick="ZipIndir">ZIP indir (@SeciliBelgeler.Count PDF)</button>
+            <button type="button" class="dugme" disabled="@(mesgul || secili.Count == 0)" @onclick="Baslat">İndir (@secili.Count firma)</button>
+        </div>
+
+        @if (ekran is null)
+        {
+            <div class="bilgi @(hata is null ? null : "kirmizi")" role="status">@(hata ?? "Yükleniyor…")</div>
+        }
+        else if (!ekran.Yetkili)
+        {
+            <div class="bilgi">Bu hesabın erişebildiği firma yok.</div>
+        }
+        else
+        {
+            @if (hata is not null)
+            {
+                <div class="durum hata" role="alert">@hata</div>
+            }
+            @if (!ekran.ProgramBagli)
+            {
+                <div class="durum uyari" role="status">
+                    <b>Bilgisayardaki program bağlı değil.</b> İndir'e basarsanız iş sıraya girer; ofisteki bilgisayarda program açılınca başlar.
+                </div>
+            }
+            @if (ekran.Is is { } i)
+            {
+                <div class="durum @IsSinifi(i.Durum)" role="status">
+                    <span class="arac">
+                        <span><b>@IsAdi(i.Durum)</b> · @Biten(i)/@i.Firmalar.Count firma · yükleme @i.Baslangic.ToString("dd.MM.yyyy")–@i.Bitis.ToString("dd.MM.yyyy") · başlatan @i.BaslatanAd, @Yerel(i.OlusturmaZamani)</span>
+                        @if (i.Mesaj is not null)
+                        {
+                            <span>@i.Mesaj</span>
+                        }
+                        @if (ekran.Sirada > (i.Durum == IndirmeDurumu.Bekliyor ? 1 : 0))
+                        {
+                            <span>Sırada @(ekran.Sirada - (i.Durum == IndirmeDurumu.Bekliyor ? 1 : 0)) iş daha var.</span>
+                        }
+                        @if (i.Acik)
+                        {
+                            <button type="button" class="dugme acik" disabled="@mesgul" @onclick="() => Iptal(i.Id)">İptal et</button>
+                        }
+                    </span>
+                </div>
+            }
+
+            <div class="tablo-kap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col"><input type="checkbox" aria-label="Bütün firmaları seç" checked="@(VknliFirmalar.Any() && secili.Count == VknliFirmalar.Count())" @onchange="HepsiniSec" /></th>
+                            <th scope="col">Firma</th><th scope="col">Tür</th><th scope="col">Dönem</th>
+                            <th scope="col">Beyanname</th><th scope="col">Tahakkuk</th><th scope="col">Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!VknliFirmalar.Any())
+                        {
+                            <tr><td colspan="7" class="bilgi">VKN'si kayıtlı aktif firma yok.</td></tr>
+                        }
+                        @foreach (var f in VknliFirmalar)
+                        {
+                            var satirlar = Satirlar(f.Id);
+                            var firma = f;
+                            @for (var n = 0; n < Math.Max(1, satirlar.Count); n++)
+                            {
+                                var s = n < satirlar.Count ? satirlar[n] : null;
+                                <tr @key="(f.Id, n)">
+                                    <td>
+                                        @if (n == 0)
+                                        {
+                                            <input type="checkbox" aria-label="@($"{f.KisaAd} seç")" checked="@secili.Contains(f.Id)" @onchange="() => Sec(firma.Id)" />
+                                        }
+                                    </td>
+                                    <td class="firma" title="@f.Unvan">@(n == 0 ? f.KisaAd : "")</td>
+                                    @if (s is null)
+                                    {
+                                        <td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td>
+                                    }
+                                    else
+                                    {
+                                        <td>@s.Tur</td>
+                                        <td title="@($"GİB'e yükleme: {s.Yukleme:dd.MM.yyyy HH:mm}")">@s.Donem</td>
+                                        <td>@PdfDugmesi(s.Beyanname, f)</td>
+                                        <td>@PdfDugmesi(s.Tahakkuk, f)</td>
+                                    }
+                                    <td>@if (n == 0) { @FirmaDurumu(f.Id) }</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (ekran.Firmalar.Any(f => !f.VknVar))
+            {
+                <div class="soluk">
+                    <b>Geçerli VKN'si olmayan firmalar, indirilemez:</b>
+                    @foreach (var f in ekran.Firmalar.Where(f => !f.VknVar))
+                    {
+                        <a href="@($"/yonetim/firmalar/{f.Id}/bilgiler")" style="margin-left:10px; color:inherit">@f.KisaAd</a>
+                    }
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly CultureInfo Tr = new("tr-TR");
+    private static DateOnly Bugun => DateOnly.FromDateTime(DateTime.Today);
+
+    private sealed record Satir(string Tur, string Donem, DateTime Yukleme, IndirilenBelge? Beyanname, IndirilenBelge? Tahakkuk);
+
+    private DateOnly ay, baslangic, bitis;
+    private IndirmeEkrani? ekran;
+    private string? hata;
+    private bool mesgul, ilkSecimYapildi;
+    private int istekNo;
+    private readonly HashSet<int> secili = new();
+    private readonly CancellationTokenSource kapandi = new();
+
+    private string AyAdi => Tr.TextInfo.ToTitleCase(ay.ToString("MMMM yyyy", Tr));
+    private IEnumerable<IndirmeFirmaSatiri> VknliFirmalar => ekran!.Firmalar.Where(f => f.VknVar);
+    private List<Guid> SeciliBelgeler => ekran?.Belgeler.Where(b => secili.Contains(b.FirmaId)).Select(b => b.Id).ToList() ?? new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        AyiAyarla(new DateOnly(Bugun.Year, Bugun.Month, 1).AddMonths(-1));
+        await Yukle();
+        _ = Izle();
+    }
+
+    /// <summary>Beyannameler ertesi ay yüklenir: sonraki ayın 1'i ile o ayın sonu ya da bugün.</summary>
+    private void AyiAyarla(DateOnly yeni)
+    {
+        ay = yeni;
+        baslangic = ay.AddMonths(1);
+        var son = ay.AddMonths(2).AddDays(-1);
+        bitis = son < Bugun ? son : Bugun;
+    }
+
+    private Task AySec(int fark) { AyiAyarla(ay.AddMonths(fark)); return Yukle(); }
+
+    private Task TarihSec(ChangeEventArgs e, bool bas)
+    {
+        if (!DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) return Task.CompletedTask;
+        if (bas) baslangic = t; else bitis = t;
+        return Yukle();
+    }
+
+    private async Task Izle()
+    {
+        try
+        {
+            while (!kapandi.IsCancellationRequested)
+            {
+                await Task.Delay(ekran?.Is?.Acik == true ? 3000 : 10000, kapandi.Token);
+                await Yukle();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task Yukle()
+    {
+        var no = ++istekNo;
+        var (e, h) = await Api.EkranAsync(baslangic, bitis);
+        if (no != istekNo) return; // bu arada başka aralık istendi
+        hata = h;
+        if (e is null) return;
+        ekran = e;
+        if (!ilkSecimYapildi) { ilkSecimYapildi = true; secili.UnionWith(VknliFirmalar.Select(f => f.Id)); }
+        secili.IntersectWith(VknliFirmalar.Select(f => f.Id));
+    }
+
+    private void Sec(int id) { if (!secili.Remove(id)) secili.Add(id); }
+
+    private void HepsiniSec(ChangeEventArgs e)
+    {
+        secili.Clear();
+        if (e.Value is true) secili.UnionWith(VknliFirmalar.Select(f => f.Id));
+    }
+
+    private Task Baslat() => Yap(() => Api.BaslatAsync(baslangic, bitis, secili), "Başlatılamadı");
+    private Task Iptal(Guid id) => Yap(() => Api.IptalAsync(id), "İptal edilemedi");
+    private Task ZipIndir() => Yap(() => Kaydet(Api.ZipAsync(SeciliBelgeler)), "ZIP indirilemedi");
+    private Task PdfIndir(Guid id) => Yap(() => Kaydet(Api.BelgeAsync(id)), "PDF indirilemedi");
+
+    private async Task<string?> Kaydet(Task<(string? Ad, byte[]? Icerik, string? Hata)> istek)
+    {
+        var (ad, icerik, h) = await istek;
+        if (icerik is not null) await JS.InvokeVoidAsync("downloadFileFromBytes", ad, icerik);
+        return h;
+    }
+
+    private async Task Yap(Func<Task<string?>> is_, string baslik)
+    {
+        if (mesgul) return;
+        mesgul = true;
+        try
+        {
+            if (await is_() is { } h) Bildirim.Notify(NotificationSeverity.Error, baslik, h, 7000);
+            await Yukle();
+        }
+        finally { mesgul = false; }
+    }
+
+    private List<Satir> Satirlar(int firmaId) => ekran!.Belgeler.Where(b => b.FirmaId == firmaId)
+        .GroupBy(b => (b.Tur, b.Donem, b.YuklemeZamani))
+        .Select(g => new Satir(g.Key.Tur, g.Key.Donem, g.Key.YuklemeZamani, g.FirstOrDefault(b => !b.Tahakkuk), g.FirstOrDefault(b => b.Tahakkuk))).ToList();
+
+    private RenderFragment PdfDugmesi(IndirilenBelge? b, IndirmeFirmaSatiri f) => b is null
+        ? @<span class="soluk">—</span>
+        : @<text><button type="button" class="pdf" disabled="@mesgul" aria-label="@($"{f.KisaAd} {b.Donem} {b.Tur} {(b.Tahakkuk ? "tahakkuk" : "beyanname")} PDF indir")" @onclick="() => PdfIndir(b.Id)">PDF</button>@if (b.Not is not null) { <span class="soluk" title="@b.Not"> ⚠ kontrol edin</span> }</text>;
+
+    private RenderFragment FirmaDurumu(int firmaId)
+    {
+        // Başka tarih aralığının bitmiş işi bu tablonun durumu değildir.
+        var i = ekran!.Is is { } x && (x.Acik || (x.Baslangic == baslangic && x.Bitis == bitis)) ? x : null;
+        var d = i?.Firmalar.FirstOrDefault(f => f.FirmaId == firmaId);
+        if (d is null) return @<span class="soluk">@(ekran.Belgeler.Any(b => b.FirmaId == firmaId) ? "İndirilmiş" : "—")</span>;
+        return d.Durum switch
+        {
+            IndirmeFirmaDurumu.Calisiyor when i!.Acik => @<b>İndiriliyor…</b>,
+            IndirmeFirmaDurumu.Tamam => @<span>Tamam (@d.Indi indi@(d.Atlandi > 0 ? $", {d.Atlandi} zaten vardı" : ""))</span>,
+            IndirmeFirmaDurumu.Bulunamadi => @<span title="Bu tarih aralığında onaylı kayıt görünmedi. Beyannamenin verilmediği anlamına gelmez.">Bulunamadı@(d.Not is null ? "" : $": {d.Not}")</span>,
+            IndirmeFirmaDurumu.Hatali => @<span class="kirmizi">Hatalı@(d.Not is null ? d.Hatali > 0 ? $": {d.Hatali} belge alınamadı" : "" : $": {d.Not}")</span>,
+            _ => @<span class="soluk">@(i!.Acik ? "Sırada" : "Sıra gelmedi")</span>
+        };
+    }
+
+    private static int Biten(IndirmeIsi i) => i.Firmalar.Count(f => f.Durum is not (IndirmeFirmaDurumu.Bekliyor or IndirmeFirmaDurumu.Calisiyor));
+    private static string Yerel(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+    private static string IsAdi(IndirmeDurumu d) => d switch
+    {
+        IndirmeDurumu.Bekliyor => "Sırada", IndirmeDurumu.Calisiyor => "İndiriliyor", IndirmeDurumu.Tamamlandi => "Bitti",
+        IndirmeDurumu.IptalEdildi => "İptal edildi", _ => "Yarıda durdu"
+    };
+    private static string? IsSinifi(IndirmeDurumu d) => d switch { IndirmeDurumu.Basarisiz => "hata", IndirmeDurumu.IptalEdildi => "uyari", _ => null };
+
+    public void Dispose() { kapandi.Cancel(); kapandi.Dispose(); }
+}

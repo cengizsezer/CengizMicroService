@@ -1,15 +1,21 @@
 ﻿using Consul;
+using FileApiService.Api.Api.Configuration;
 using FileApiService.Api.Api.Files;
 using FileApiService.Api.Core.Abstractions;
 using FileApiService.Api.Core.Queries;
 using FileApiService.Api.Domain.Commands;
 using FileApiService.Api.Domain.Dtos;
 using FileApiService.Api.Domain.Queries;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmallApiToolkit.Core.Response;
 
 namespace FileApiService.Api.Api.Controllers
 {
+    /// <summary>
+    /// Bütün uçlar giriş ister (<c>DosyaYetkisi</c> FallbackPolicy; sınıfa [Authorize] konmaz, yoksa ajan yükleyemez). Kiracıya ait kayıtlar yalnız token'daki kiracıya açılır; başkasının kaydı
+    /// "yok" gibi yanıtlanır ki numara deneyerek varlığı anlaşılmasın.
+    /// </summary>
     [ApiController]
     [Route("api/file/v1")]
     public class FileController : ControllerBase
@@ -25,6 +31,8 @@ namespace FileApiService.Api.Api.Controllers
             [FromServices] IAddFilesCommandHandler handler,
             CancellationToken ct)
         {
+            if (!DosyaYetkisi.KendiKiracisi(User, companyId)) return Forbid();
+
             var proxy = new FormFileProxy(file);
             proxy.Metadata["CompanyId"] = companyId;
             proxy.Metadata["Year"] = year;
@@ -48,6 +56,7 @@ namespace FileApiService.Api.Api.Controllers
             [FromServices] IAddCompanyDocCommandHandler handler,
             CancellationToken ct)
         {
+            if (!DosyaYetkisi.KendiKiracisi(User, companyId)) return Forbid();
             if (file is null || file.Length == 0)
                 return BadRequest("Dosya zorunlu.");
 
@@ -65,6 +74,8 @@ namespace FileApiService.Api.Api.Controllers
             return Ok(res);
         }
 
+        // PkfRobot hata ekranını da bu uca yüklüyor.
+        [Authorize(Policy = DosyaYetkisi.KullaniciVeyaAjan)]
         [HttpPost("uploads")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<HttpDataResponse<GenericUploadResultDto>>> UploadGeneric(
@@ -87,7 +98,7 @@ namespace FileApiService.Api.Api.Controllers
         }
 
         [HttpGet("company-docs/list")]
-        public Task<HttpDataResponse<IEnumerable<CompanyDocInfoDto>>> ListCompanyDocs(
+        public async Task<ActionResult<HttpDataResponse<IEnumerable<CompanyDocInfoDto>>>> ListCompanyDocs(
          [FromQuery] string companyId,
          [FromQuery] string? year,
          [FromQuery] string? docCategory,
@@ -95,7 +106,9 @@ namespace FileApiService.Api.Api.Controllers
 
          [FromServices] IGetCompanyDocsInfoQueryHandler h,
          CancellationToken ct, [FromQuery] bool latestOnly = false)
-         => h.HandleAsync(new GetCompanyDocsInfoQuery
+        {
+            if (!DosyaYetkisi.KendiKiracisi(User, companyId)) return Forbid();
+            return await h.HandleAsync(new GetCompanyDocsInfoQuery
          {
              CompanyId = companyId,
              Year = year,
@@ -103,31 +116,47 @@ namespace FileApiService.Api.Api.Controllers
              Description= description,
              LatestOnly = latestOnly
          }, ct);
+        }
 
         [HttpGet("download")]
-        public Task<HttpDataResponse<FileDto>> Download([FromQuery] int id, [FromServices] IDownloadFileQueryHandler h, CancellationToken ct)
-            => h.HandleAsync(new DownloadFileQuery(id), ct);
+        public async Task<ActionResult<HttpDataResponse<FileDto>>> Download([FromQuery] int id, [FromServices] IDownloadFileQueryHandler h,
+            [FromServices] IFileQueriesRepository kayitlar, CancellationToken ct)
+        {
+            if (!await KayitAcikAsync(id, kayitlar, ct)) return NotFound();
+            return await h.HandleAsync(new DownloadFileQuery(id), ct);
+        }
 
         [HttpGet("files-info")]
-        public Task<HttpDataResponse<IEnumerable<FileInfoDto>>> List(
+        public async Task<ActionResult<HttpDataResponse<IEnumerable<FileInfoDto>>>> List(
             [FromQuery] string? companyId,
             [FromQuery] string? year,
             [FromQuery] string? month,
             [FromQuery] string? declType,
             [FromServices] IGetFilesInfoQueryHandler h,
             CancellationToken ct)
-            => h.HandleAsync(new GetFilesInfoQuery { CompanyId = companyId, Year = year, Month = month, DeclType = declType }, ct);
+        {
+            // Firma verilmezse sorgu bütün kiracıları döndürüyordu; artık kendi kiracısı zorunlu.
+            if (!DosyaYetkisi.KendiKiracisi(User, companyId)) return Forbid();
+            return await h.HandleAsync(new GetFilesInfoQuery { CompanyId = companyId, Year = year, Month = month, DeclType = declType }, ct);
+        }
 
 
         [HttpDelete("delete")]
         public async Task<ActionResult<HttpDataResponse<bool>>> Delete(
     [FromQuery] int id,
     [FromServices] IDeleteFileCommandHandler handler,
+    [FromServices] IFileQueriesRepository kayitlar,
     CancellationToken ct)
         {
-            var companyId = User.FindFirst("company_id")?.Value; // varsa
-            var res = await handler.HandleAsync(new DeleteFileCommand(id, companyId), ct);
+            if (!await KayitAcikAsync(id, kayitlar, ct)) return NotFound();
+            var res = await handler.HandleAsync(new DeleteFileCommand(id, null), ct);
             return Ok(res); // { data: true/false } — sizin pattern’le uyumlu
+        }
+
+        private async Task<bool> KayitAcikAsync(int id, IFileQueriesRepository kayitlar, CancellationToken ct)
+        {
+            var kayit = await kayitlar.GetMetaByIdAsync(id, ct);
+            return kayit.IsSuccess && DosyaYetkisi.KayitAcik(User, kayit.Value.CompanyId);
         }
     }
 }

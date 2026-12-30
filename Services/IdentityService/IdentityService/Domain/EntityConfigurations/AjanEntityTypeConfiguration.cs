@@ -11,6 +11,8 @@ namespace IdentityService.Domain.EntityConfigurations
             b.ToTable("Ajanlar");
 
             b.Property(x => x.Ad).HasMaxLength(120).IsRequired();
+            // Var olan kayıtların hepsi PkfRobot.
+            b.Property(x => x.Tur).HasMaxLength(20).IsRequired().HasDefaultValue(Ajan.OrkaTuru);
 
             // Identity'nin PBKDF2 hash'i base64 olarak ~90 karakter; alan
             // algoritma değişirse diye geniş bırakıldı.

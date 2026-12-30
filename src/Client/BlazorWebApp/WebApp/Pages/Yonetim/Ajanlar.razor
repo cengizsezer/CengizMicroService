@@ -60,6 +60,10 @@
         <Columns>
             <RadzenDataGridColumn TItem="Satir" Property="Ajan.Ad" Title="Ad" />
 
+            <RadzenDataGridColumn TItem="Satir" Title="Tür" Width="110px" Property="Ajan.Tur">
+                <Template Context="s">@(s.Ajan.Tur == "Beyanname" ? "Beyanname" : "ORKA")</Template>
+            </RadzenDataGridColumn>
+
             <RadzenDataGridColumn TItem="Satir" Title="Anahtar" Width="130px" Sortable="false">
                 <Template Context="s">
                     <span style="font-family:monospace;">@s.Ajan.AnahtarOnEki…</span>
@@ -83,7 +87,7 @@
                     }
                     else
                     {
-                        <span class="rz-text-muted">—</span>
+                        <span class="rz-text-muted">@(s.Ajan.Tur == "Beyanname" ? "Toplu Beyanname İndir'de görünür" : "—")</span>
                     }
                 </Template>
             </RadzenDataGridColumn>

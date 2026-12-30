@@ -14,7 +14,7 @@
         <RadzenStack Gap="0.75rem">
 
             <RadzenText TextStyle="TextStyle.Body2" class="rz-text-muted">
-                Ajan, ofisteki makinede çalışan PkfRobot. Anahtar o makinede saklanacak;
+                Ajan, ofisteki makinede çalışan program. Anahtar o makinede saklanacak;
                 kullanıcı parolası ya da kullanıcı token'ı orada tutulmuyor.
             </RadzenText>
 
@@ -23,6 +23,10 @@
                                Placeholder="Örn: Ofis Banka PC" />
             </RadzenFormField>
             <RadzenRequiredValidator Component="Ad" Text="Ajan adı zorunlu" />
+
+            <RadzenFormField Text="Tür" Variant="Variant.Outlined">
+                <RadzenDropDown Name="Tur" @bind-Value="_model.Tur" Data="@Turler" TextProperty="Ad" ValueProperty="Kod" Style="width:100%" />
+            </RadzenFormField>
 
             <RadzenFormField Text="Geçerlilik bitişi (boş bırakılırsa süresiz)" Variant="Variant.Outlined">
                 <RadzenDatePicker Name="Bitis" @bind-Value="_model.GecerlilikBitisi"
@@ -63,6 +67,10 @@ else
 
 @code {
     readonly YeniAjanRequest _model = new();
+
+    // Tür, anahtarın hangi uçları açtığını belirler; sonradan değişmez.
+    record TurSecenegi(string Kod, string Ad);
+    static readonly TurSecenegi[] Turler = { new("Orka", "PkfRobot (ORKA aktarımı)"), new("Beyanname", "Beyanname İndirici") };
     YeniAjanResponse? _uretilen;
     bool _busy;
 

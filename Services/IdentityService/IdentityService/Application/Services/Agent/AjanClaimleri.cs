@@ -18,5 +18,6 @@
         public const string AjanTipi = "agent";
         public const string AjanId = "ajan_id";
         public const string AjanAdi = "ajan_adi";
+        public const string AjanTuru = "ajan_turu";
     }
 }

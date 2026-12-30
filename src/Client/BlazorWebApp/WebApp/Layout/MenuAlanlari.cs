@@ -95,6 +95,7 @@ namespace WebApp.Layout
                     new("Tanımlar", "tune", "/beyannameler/tanimlar")
                 }),
                 new("Beyan Çizelgesi", "table_view", "/beyannameler/cizelge"),
+                new("Toplu Beyanname İndir", "download", "/beyannameler/toplu-indir"),
                 new("Beyanname Arşivi", "inventory_2", "/declarationpage", Rol: Admin)
             }, "/beyannameler"),
 

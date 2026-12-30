@@ -162,6 +162,8 @@ namespace WebApp.StartupExtensions.ServiceExtensions
                 new KapanisKontrolApiClient(sp.GetRequiredService<HttpClient>()));
             services.AddScoped<IBeyanCizelgesiApiClient>(sp =>
                 new BeyanCizelgesiApiClient(sp.GetRequiredService<HttpClient>()));
+            services.AddScoped<IBeyannameIndirmeApiClient>(sp =>
+                new BeyannameIndirmeApiClient(sp.GetRequiredService<HttpClient>()));
             // Firma Portföyü: aylık mizan yükleme + firma × ay matrisi.
             services.AddScoped<IFirmaPortfoyuApiClient>(sp =>
                 new FirmaPortfoyuApiClient(sp.GetRequiredService<HttpClient>()));

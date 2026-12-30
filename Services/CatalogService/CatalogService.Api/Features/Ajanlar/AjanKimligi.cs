@@ -23,6 +23,10 @@ namespace CatalogService.Api.Features.Ajanlar
         public const string AjanIdClaim = "ajan_id";
         public const string AjanAdiClaim = "ajan_adi";
 
+        /// <summary>Ajanın türü. Claim taşımayan eski token'lar ORKA sayılır.</summary>
+        public const string AjanTuruClaim = "ajan_turu";
+        public const string BeyannameTuru = "Beyanname";
+
         /// <summary>Token bir ajana mı ait?</summary>
         public static bool AjanMi(ClaimsPrincipal? kullanici) =>
             !string.IsNullOrWhiteSpace(AjanId(kullanici));
@@ -30,6 +34,10 @@ namespace CatalogService.Api.Features.Ajanlar
         /// <summary>Ajan kimliği; token bir ajana ait değilse boş.</summary>
         public static string AjanId(ClaimsPrincipal? kullanici) =>
             kullanici?.FindFirst(AjanIdClaim)?.Value?.Trim() ?? string.Empty;
+
+        /// <summary>Beyanname indiren program mı? ORKA ajanından ayrı; birbirinin uçlarına giremezler.</summary>
+        public static bool BeyannameAjaniMi(ClaimsPrincipal? kullanici) =>
+            AjanMi(kullanici) && kullanici!.HasClaim(AjanTuruClaim, BeyannameTuru);
     }
 
     /// <summary>
@@ -45,6 +53,7 @@ namespace CatalogService.Api.Features.Ajanlar
     {
         public const string YalnizAjan = "AjanTokeni";
         public const string YalnizInsan = "KullaniciTokeni";
+        public const string YalnizBeyannameAjani = "BeyannameAjanTokeni";
 
         /// <summary>
         /// Ajan yönetimi izni; ekranı açan kullanıcının token'ında aranan
@@ -68,7 +77,11 @@ namespace CatalogService.Api.Features.Ajanlar
         {
             o.AddPolicy(YalnizAjan, p => p
                 .RequireAuthenticatedUser()
-                .RequireAssertion(ctx => AjanKimligi.AjanMi(ctx.User)));
+                .RequireAssertion(ctx => AjanKimligi.AjanMi(ctx.User) && !AjanKimligi.BeyannameAjaniMi(ctx.User)));
+
+            o.AddPolicy(YalnizBeyannameAjani, p => p
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => AjanKimligi.BeyannameAjaniMi(ctx.User)));
 
             o.AddPolicy(YalnizInsan, p => p
                 .RequireAuthenticatedUser()

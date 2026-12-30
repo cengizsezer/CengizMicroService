@@ -9,6 +9,8 @@ namespace WebApp.Shared.Dto.Yonetim
         public int Id { get; set; }
         public string Ad { get; set; } = "";
         public string AnahtarOnEki { get; set; } = "";
+        /// <summary>"Orka" ya da "Beyanname".</summary>
+        public string Tur { get; set; } = "";
         public int OlusturanKullaniciId { get; set; }
         public string? OlusturanKullaniciAdi { get; set; }
         public DateTime OlusturmaZamani { get; set; }
@@ -25,6 +27,7 @@ namespace WebApp.Shared.Dto.Yonetim
     public class YeniAjanRequest
     {
         public string Ad { get; set; } = "";
+        public string Tur { get; set; } = "Orka";
         public DateTime? GecerlilikBitisi { get; set; }
     }
 

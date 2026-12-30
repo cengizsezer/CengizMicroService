@@ -67,6 +67,13 @@ namespace IdentityService.Migrations
                     b.Property<DateTime?>("SonKullanim")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Orka");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AnahtarOnEki");

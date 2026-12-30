@@ -1130,6 +1130,219 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("BeyanFirmaNotlari", "catalog");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.BelgeErisimi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("BelgeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("KullaniciAd")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Toplu")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BelgeId");
+
+                    b.ToTable("BeyannameBelgeErisimleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.BelgeIcerigi", b =>
+                {
+                    b.Property<Guid>("BelgeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Pdf")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("BelgeId");
+
+                    b.ToTable("BeyannameBelgeIcerikleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirilenBelge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AjanId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Anahtar")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("Boyut")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Donem")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<DateTime>("EklenmeZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("IsId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Tahakkuk")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("YuklemeZamani")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YuklemeZamani");
+
+                    b.HasIndex("FirmaId", "Anahtar")
+                        .IsUnique();
+
+                    b.ToTable("BeyannameBelgeleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirmeFirmasi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Atlandi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FirmaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Hatali")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Indi")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("IsId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsId", "FirmaId")
+                        .IsUnique();
+
+                    b.ToTable("BeyannameIndirmeFirmalari", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirmeIsi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AjanId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("BaslamaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Baslangic")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Bitis")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("BitisZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Deneme")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Durum")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("IptalEdenAd")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Mesaj")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OlusturanAd")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("OlusturanId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("OlusturmaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SonSesZamani")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Durum", "OlusturmaZamani");
+
+                    b.ToTable("BeyannameIndirmeIsleri", "catalog");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.Declarations.Entities.BeyannameEk", b =>
                 {
                     b.Property<int>("Id")
@@ -6140,6 +6353,24 @@ namespace CatalogService.Api.Migrations
                     b.Navigation("Firma");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.BelgeIcerigi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.BeyannameIndirme.IndirilenBelge", null)
+                        .WithOne("Icerik")
+                        .HasForeignKey("CatalogService.Api.Features.BeyannameIndirme.BelgeIcerigi", "BelgeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirmeFirmasi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.BeyannameIndirme.IndirmeIsi", null)
+                        .WithMany("Firmalar")
+                        .HasForeignKey("IsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.Declarations.Entities.BeyannameEk", b =>
                 {
                     b.HasOne("CatalogService.Api.Features.Declarations.Entities.Declaration", "Declaration")
@@ -6885,6 +7116,16 @@ namespace CatalogService.Api.Migrations
             modelBuilder.Entity("CatalogService.Api.Features.BankaEkstre.Domain.EkstreYukleme", b =>
                 {
                     b.Navigation("Satirlar");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirilenBelge", b =>
+                {
+                    b.Navigation("Icerik");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.BeyannameIndirme.IndirmeIsi", b =>
+                {
+                    b.Navigation("Firmalar");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.Expenses.Domain.Expense", b =>

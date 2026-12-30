@@ -31,6 +31,11 @@ namespace IdentityService.Application.Services.Agent
         /// </summary>
         public static readonly TimeSpan TokenOmru = TimeSpan.FromHours(8);
 
+        /// <summary>
+        /// Beyanname programı hub'a bağlı durmuyor, düşürülecek soketi yok; iptal en geç bu sürede etkili olur.
+        /// </summary>
+        public static readonly TimeSpan BeyannameTokenOmru = TimeSpan.FromMinutes(10);
+
         private readonly IdentityDbContext _db;
         private readonly IPasswordHasher<Ajan> _hashleyici;
         private readonly IConfiguration _config;
@@ -58,11 +63,16 @@ namespace IdentityService.Application.Services.Agent
             if (string.IsNullOrWhiteSpace(ad))
                 throw new ArgumentException("Ajan adı zorunlu.", nameof(istek));
 
+            var tur = string.IsNullOrWhiteSpace(istek!.Tur) ? Ajan.OrkaTuru : istek.Tur.Trim();
+            if (tur is not (Ajan.OrkaTuru or Ajan.BeyannameTuru))
+                throw new ArgumentException("Ajan türü geçersiz.", nameof(istek));
+
             var hamAnahtar = AjanAnahtari.Uret();
 
             var ajan = new Ajan
             {
                 Ad = ad,
+                Tur = tur,
                 AnahtarOnEki = AjanAnahtari.OnEkiCikar(hamAnahtar),
                 OlusturanKullaniciId = olusturanKullaniciId,
                 OlusturmaZamani = _saat.GetUtcNow().UtcDateTime,
@@ -101,6 +111,7 @@ namespace IdentityService.Application.Services.Agent
                 {
                     Id = a.Id,
                     Ad = a.Ad,
+                    Tur = a.Tur,
                     AnahtarOnEki = a.AnahtarOnEki,
                     OlusturanKullaniciId = a.OlusturanKullaniciId,
                     OlusturanKullaniciAdi = u != null ? u.UserName : null,
@@ -178,7 +189,7 @@ namespace IdentityService.Application.Services.Agent
             ajan.SonKullanim = simdi;
             await _db.SaveChangesAsync(ct);
 
-            var bitisZamani = simdi.Add(TokenOmru);
+            var bitisZamani = simdi.Add(ajan.Tur == Ajan.BeyannameTuru ? BeyannameTokenOmru : TokenOmru);
             return new AjanTokenYaniti
             {
                 Token = Bas(ajan, simdi, bitisZamani),
@@ -201,7 +212,8 @@ namespace IdentityService.Application.Services.Agent
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new(AjanClaimleri.Tip, AjanClaimleri.AjanTipi),
                 new(AjanClaimleri.AjanId, ajan.Id.ToString()),
-                new(AjanClaimleri.AjanAdi, ajan.Ad)
+                new(AjanClaimleri.AjanAdi, ajan.Ad),
+                new(AjanClaimleri.AjanTuru, ajan.Tur)
             };
 
             var signingKey = _config["Jwt:SigningKey"] ?? _config["Jwt:Key"];

@@ -22,6 +22,9 @@ namespace IdentityService.Application.Models.Agent
     {
         public string Ad { get; set; } = string.Empty;
 
+        /// <summary>"Orka" ya da "Beyanname"; boşsa ORKA.</summary>
+        public string? Tur { get; set; }
+
         /// <summary>Null ise anahtar süresiz.</summary>
         public DateTime? GecerlilikBitisi { get; set; }
     }
@@ -44,6 +47,7 @@ namespace IdentityService.Application.Models.Agent
         public int Id { get; set; }
         public string Ad { get; set; } = string.Empty;
         public string AnahtarOnEki { get; set; } = string.Empty;
+        public string Tur { get; set; } = string.Empty;
         public int OlusturanKullaniciId { get; set; }
         public string? OlusturanKullaniciAdi { get; set; }
         public DateTime OlusturmaZamani { get; set; }

@@ -283,6 +283,12 @@ namespace CatalogService.Api.Infrastructure.Context
         // Ajan isleri: bagli ajan listesi bellekte, ISLER veritabaninda (bkz. KARARLAR).
         public DbSet<Features.Ajanlar.Domain.AjanIsi> AjanIsleri => Set<Features.Ajanlar.Domain.AjanIsi>();
 
+        // Beyanname › Toplu Beyanname İndir: iş kuyruğu, belgeler ve erişim kaydı.
+        public DbSet<Features.BeyannameIndirme.IndirmeIsi> IndirmeIsleri => Set<Features.BeyannameIndirme.IndirmeIsi>();
+        public DbSet<Features.BeyannameIndirme.IndirilenBelge> IndirilenBelgeler => Set<Features.BeyannameIndirme.IndirilenBelge>();
+        public DbSet<Features.BeyannameIndirme.BelgeIcerigi> BelgeIcerikleri => Set<Features.BeyannameIndirme.BelgeIcerigi>();
+        public DbSet<Features.BeyannameIndirme.BelgeErisimi> BelgeErisimleri => Set<Features.BeyannameIndirme.BelgeErisimi>();
+
         // TCMB kur bültenleri (ortak referans veri; tenant'a bağlı değil)
         public DbSet<Features.Kur.Domain.KurBulteni> KurBultenleri => Set<Features.Kur.Domain.KurBulteni>();
         public DbSet<Features.Kur.Domain.KurSatiri> KurSatirlari => Set<Features.Kur.Domain.KurSatiri>();
@@ -434,6 +440,7 @@ namespace CatalogService.Api.Infrastructure.Context
 
             // Ajan isleri
             builder.ApplyConfiguration(new AjanIsiEntityTypeConfiguration());
+            Features.BeyannameIndirme.IndirmeTablolari.Kur(builder);
 
             // TCMB kur bültenleri
             builder.ApplyConfiguration(new KurBulteniEntityTypeConfiguration());

@@ -21,6 +21,15 @@ namespace IdentityService.Domain.Entities
         /// <summary>Kullanıcının verdiği ad: "Ofis Banka PC".</summary>
         public string Ad { get; set; } = default!;
 
+        /// <summary>
+        /// <see cref="OrkaTuru"/> (PkfRobot) ya da <see cref="BeyannameTuru"/> (beyanname indiren program).
+        /// Token'a yazılır; tür, anahtarın hangi uçları açtığını belirler.
+        /// </summary>
+        public string Tur { get; set; } = OrkaTuru;
+
+        public const string OrkaTuru = "Orka";
+        public const string BeyannameTuru = "Beyanname";
+
         /// <summary>Ham anahtarın hash'i. Ham anahtar hiçbir yerde durmuyor.</summary>
         public string AnahtarHash { get; set; } = default!;
 

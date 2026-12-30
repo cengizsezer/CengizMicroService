@@ -84,6 +84,10 @@ builder.Services.AddSingleton<IAjanIsGondericisi, HubIsGondericisi>();
 builder.Services.AddScoped<IAjanIsServisi, AjanIsServisi>();
 builder.Services.AddScoped<IOrkaAktarimYuku, OrkaAktarimYuku>();
 builder.Services.AddSignalR();
+// Toplu Beyanname İndir: program hub'a değil, kendi HTTP uçlarına bağlanır; ORKA kuyruğundan ayrıdır.
+builder.Services.AddSingleton<CatalogService.Api.Features.BeyannameIndirme.BeyannameAjanDurumu>();
+builder.Services.AddSingleton<CatalogService.Api.Features.BeyannameIndirme.BeyannameFirmaErisimi>();
+builder.Services.AddScoped<CatalogService.Api.Features.BeyannameIndirme.IndirmeServisi>();
 builder.Services.ConfigureDbContext(configuration);
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
@@ -778,6 +782,7 @@ app.UseHttpsRedirection();
 app.UseCors("wasm");
 app.UseAuthentication();
 app.UseAuthorization();
+CatalogService.Api.Features.BeyannameIndirme.BeyannameAjanSiniri.UseBeyannameAjanSiniri(app);
 // Yalnız [EnableRateLimiting] taşıyan uçları etkiler (şu an yalnız PayrollAcikController).
 app.UseRateLimiter();
 

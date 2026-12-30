@@ -71,6 +71,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Giriş zorunluluğu
+builder.Services.AddDosyaYetkisi(builder.Configuration);
+
 // Options
 builder.Services.Configure<FilesOptions>(builder.Configuration.GetSection(FilesOptions.Files));
 builder.Services.ConfigureDbContext(configuration);
@@ -184,10 +187,7 @@ using (var scope = app.Services.CreateScope())
 }
 // Middleware
 
-app.UseAuthorization();
-
-// Routing
-app.UseCors("AllowAll");
+app.UseDosyaYetkisi("AllowAll");
 app.MapControllers();
 
 // HealthChecks
@@ -195,13 +195,13 @@ app.MapHealthChecks("/hc", new HealthCheckOptions
 {
     Predicate = _ => true,
     ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
-});
+}).AllowAnonymous();
 
 app.MapHealthChecks("/liveness", new HealthCheckOptions
 {
     Predicate = r => r.Name.Contains("self"),
     ResponseWriter = async (context, _) => await Task.CompletedTask
-});
+}).AllowAnonymous(); // Consul token taşımaz
 
 // Consul
 app.RegisterWithConsul(app.Lifetime, builder.Configuration);

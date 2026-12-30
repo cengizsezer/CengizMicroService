@@ -45,6 +45,9 @@ namespace IdentityService.Controllers
             if (istek is null || string.IsNullOrWhiteSpace(istek.Ad))
                 return BadRequest("Ajan adı zorunlu.");
 
+            if (!string.IsNullOrWhiteSpace(istek.Tur) && istek.Tur.Trim() is not (Domain.Entities.Ajan.OrkaTuru or Domain.Entities.Ajan.BeyannameTuru))
+                return BadRequest("Ajan türü geçersiz.");
+
             var yanit = await _ajanlar.OlusturAsync(istek, KullaniciId(), ct);
             return Ok(yanit);
         }

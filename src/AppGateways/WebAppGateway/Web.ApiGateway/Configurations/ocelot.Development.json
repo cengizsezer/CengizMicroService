@@ -38,6 +38,10 @@
 
       "UpstreamPathTemplate": "/file/v1/{everything}",
       "UpstreamHttpMethod": [ "Get", "Post", "Delete", "Put" ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
       "UpstreamScheme": "http"
     },
     {
