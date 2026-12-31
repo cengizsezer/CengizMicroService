@@ -12,7 +12,8 @@ namespace WebApp.Application.Services.Interfaces
             bool pasifleriGoster = false);
 
         Task<int?> CreateAsync(CreateDeclarationRequest request);
-        Task<bool> UpdateAsync(int id, UpdateDeclarationRequest request);
+        /// <returns>null: kaydedildi; dolu: gösterilecek hata.</returns>
+        Task<string?> UpdateAsync(int id, UpdateDeclarationRequest request);
         Task<bool> DeleteAsync(int id);
 
     }

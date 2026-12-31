@@ -23,7 +23,8 @@ namespace CatalogService.Api.Features.Declarations.Services
             IReadOnlyList<BeyannameTuru> turler,
             IReadOnlyList<BeyannameFirmasi> firmalar,
             IReadOnlyList<Declaration> beyannameler,
-            IReadOnlyList<BeyannameEk> ekler)
+            IReadOnlyList<BeyannameEk> ekler,
+            IReadOnlyList<TakipBelgesi>? gibBelgeleri = null)
         {
             var ozet = new BeyannameOzetDto { Yil = yil, Ay = ay };
 
@@ -60,6 +61,10 @@ namespace CatalogService.Api.Features.Declarations.Services
                 .GroupBy(e => e.DeclarationId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
+            var gibBeyannameye = (gibBelgeleri ?? Array.Empty<TakipBelgesi>())
+                .GroupBy(t => t.DeclarationId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
             var satirFirmalari = firmalar
                 .Select(f => (Anahtar: f.Id, Satir: new BeyannameOzetSatirDto
                 {
@@ -88,7 +93,7 @@ namespace CatalogService.Api.Features.Declarations.Services
                 foreach (var tur in sirali)
                 {
                     kovalar.TryGetValue((anahtarFirma, tur.Id), out var kayitlar);
-                    satir.Hucreler.Add(Hucre(tur, kayitlar, eklerBeyannameye));
+                    satir.Hucreler.Add(Hucre(tur, kayitlar, eklerBeyannameye, gibBeyannameye));
                 }
 
                 satir.DoluHucreSayisi = satir.Hucreler.Count(h => h.Durum != BeyannameHucreDurum.Yok);
@@ -120,7 +125,8 @@ namespace CatalogService.Api.Features.Declarations.Services
         private static BeyannameOzetHucreDto Hucre(
             BeyannameTuru tur,
             List<Declaration>? kayitlar,
-            Dictionary<int, List<BeyannameEk>> eklerBeyannameye)
+            Dictionary<int, List<BeyannameEk>> eklerBeyannameye,
+            Dictionary<int, List<TakipBelgesi>> gibBeyannameye)
         {
             var hucre = new BeyannameOzetHucreDto { TuruId = tur.Id };
 
@@ -142,7 +148,14 @@ namespace CatalogService.Api.Features.Declarations.Services
 
             foreach (var kayit in siraliKayitlar)
             {
-                hucre.Kayitlar.Add(KayitDto(kayit));
+                var baglar = gibBeyannameye.GetValueOrDefault(kayit.Id);
+                var dto = GibOzeti.Dto(kayit, baglar);
+                hucre.Kayitlar.Add(dto);
+                hucre.TutarBos ??= dto.TutarBos;
+                hucre.TutarVar |= kayit.TutarKaynagi == AlanKaynagi.Gib || kayit.Amount != 0;
+                hucre.Uyarilar.AddRange(dto.GibUyarilari);
+                foreach (var t in (GibOzeti.Hesapla(baglar)?.Gecerli ?? Array.Empty<TakipBelgesi>()).OrderByDescending(t => t.Belge!.Tahakkuk))
+                    hucre.Ekler.Add(new BeyannameEkTuruDto { BelgeId = t.BelgeId, Tur = t.Belge!.Tahakkuk ? BeyannameEkTuru.Tahakkuk : BeyannameEkTuru.Beyanname });
 
                 if (!eklerBeyannameye.TryGetValue(kayit.Id, out var ekler)) continue;
 
@@ -165,24 +178,6 @@ namespace CatalogService.Api.Features.Declarations.Services
                 ? BeyannameHucreDurum.Onaylandi
                 : BeyannameHucreDurum.Hazirlandi;
         }
-
-        private static DeclarationDto KayitDto(Declaration d) => new()
-        {
-            Id = d.Id,
-            TenantNo = d.TenantNo,
-            CompanyName = d.CompanyName,
-            DeclarationType = d.DeclarationType,
-            Year = d.Year,
-            Month = d.Month,
-            Amount = d.Amount,
-            DueDate = d.DueDate,
-            DeclarationStatus = d.DeclarationStatus,
-            PaymentStatus = d.PaymentStatus,
-            PaymentDate = d.PaymentDate,
-            Note = d.Note,
-            CustomerCompanyId = d.CustomerCompanyId,
-            FirmaId = d.FirmaId
-        };
 
         public static BeyannameTuruDto TuruDto(BeyannameTuru tur) => new()
         {

@@ -11,8 +11,9 @@ namespace CatalogService.Api.Features.Declarations.Dtos
         public int Year { get; set; }
         public int Month { get; set; }
 
-        public decimal Amount { get; set; }
-        public DateTime DueDate { get; set; }
+        /// <summary>Boş yalnız GİB'den gelen, tutarı bilinmeyen kaydı düzenlerken gelir ve tutarı boş bırakır.</summary>
+        public decimal? Amount { get; set; }
+        public DateTime? DueDate { get; set; }
 
         public DeclarationStatus DeclarationStatus { get; set; }
 

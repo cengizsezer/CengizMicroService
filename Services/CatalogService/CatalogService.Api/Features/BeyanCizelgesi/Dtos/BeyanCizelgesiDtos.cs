@@ -45,6 +45,10 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Dtos
         public BeyanDurumu Durum { get; set; }
         /// <summary>Durum kayıttan değil hesaptan geliyor (3 aylık muhtasar çeyrek dışı → BuDonemYok, ya da boş).</summary>
         public bool Otomatik { get; set; }
+        /// <summary>GİB'den inen beyannamenin son yükleme zamanı; belge yoksa null ("verilmedi" anlamına gelmez).</summary>
+        public DateTime? GibYukleme { get; set; }
+        /// <summary>GİB'de beyanname var ama hücre elle başka işaretli ya da firmada kapalı; işaret değiştirilmedi.</summary>
+        public bool GibFarki { get; set; }
     }
 
     public class SayacDto

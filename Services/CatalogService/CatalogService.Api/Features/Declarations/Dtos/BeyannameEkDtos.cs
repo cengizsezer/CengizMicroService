@@ -13,6 +13,12 @@ namespace CatalogService.Api.Features.Declarations.Dtos
         public long Length { get; set; }
         public DateTime CreatedAt { get; set; }
         public string? YukleyenKullanici { get; set; }
+
+        /// <summary>Doluysa belge GİB'den indirildi (Id ve FileId 0): <c>/catalog/beyanname-indirme/belge/{BelgeId}</c> ucundan açılır, buradan silinmez.</summary>
+        public Guid? BelgeId { get; set; }
+
+        /// <summary>GİB belgesinde: false ise sonraki bir beyanname bunun yerine geçti.</summary>
+        public bool Gecerli { get; set; } = true;
     }
 
     /// <summary>

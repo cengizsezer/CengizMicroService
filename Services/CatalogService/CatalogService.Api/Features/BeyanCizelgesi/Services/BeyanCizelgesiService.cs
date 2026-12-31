@@ -34,7 +34,8 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
     /// <summary>
     /// Beyanname → Beyan Çizelgesi. Satırlar AKTİF firmalar (Firma.Aktif); muhtasar dönemi Firma'dan,
     /// e-defter FirmaSicilBilgisi'nden okunur. Kurallar <see cref="BeyanCizelgesiKurucu"/>'da.
-    /// Beyan Takip / Yapılacaklar / Kapanış Kontrolü ile veri paylaşmaz.
+    /// Beyan Takip / Yapılacaklar / Kapanış Kontrolü ile veri paylaşmaz; GİB'den inen beyannameler (BeyannameBelgeleri)
+    /// kayıtsız hücrenin varsayılanını Verildi yapar.
     /// Durum ve ayar kayıtları yalnız varsayılandan sapmadır: varsayılana dönen kayıt silinir.
     /// </summary>
     public class BeyanCizelgesiService : IBeyanCizelgesiService
@@ -68,7 +69,23 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
                                   .Where(x => x.Yil == yil && x.Ay == ay)
                                   .ToDictionaryAsync(x => x.FirmaId, x => x.Metin, ct);
 
-            return BeyanCizelgesiKurucu.Kur(yil, ay, firmalar, ayarlar, kayitlar, notlar);
+            return BeyanCizelgesiKurucu.Kur(yil, ay, firmalar, ayarlar, kayitlar, notlar, await GibAsync(null, yil, ay, ct));
+        }
+
+        /// <summary>
+        /// GİB'den inen beyannameler (son yükleme zamanıyla). Çizelgeye yazılmaz, okunurken varsayılan durumu belirler;
+        /// elle işaretlenmiş hücre kayıt olduğu için etkilenmez.
+        /// </summary>
+        private async Task<Dictionary<(int, string), DateTime>> GibAsync(int? firmaId, int yil, int ay, CancellationToken ct)
+        {
+            var donem = $"{yil:D4}-{ay:D2}";
+            return (await _db.IndirilenBelgeler.AsNoTracking()
+                    .Where(b => b.Donem == donem && (firmaId == null || b.FirmaId == firmaId))
+                    .Select(b => new { b.FirmaId, b.Tur, b.YuklemeZamani }).ToListAsync(ct))
+                .Select(b => (b.FirmaId, Kod: BeyanCizelgesiKurucu.GibKolonu(b.Tur), b.YuklemeZamani))
+                .Where(b => b.Kod is not null)
+                .GroupBy(b => (b.FirmaId, b.Kod!))
+                .ToDictionary(g => g.Key, g => g.Max(b => b.YuklemeZamani));
         }
 
         /// <summary>Seçili ayın .xlsx dökümü; sayılar ekranla aynı kurucudan (<see cref="BeyanCizelgesiExcel"/>).</summary>
@@ -91,10 +108,12 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
             var ayar = await _db.BeyanFirmaAyarlari.AsNoTracking()
                                 .Where(a => a.FirmaId == istek.FirmaId && a.BeyanKodu == istek.BeyanKodu)
                                 .Select(a => (bool?)a.Var).FirstOrDefaultAsync(ct);
-            if (!BeyanCizelgesiKurucu.FirmadaVarMi(istek.BeyanKodu, firma.EDefter, ayar))
+            var gib = await GibAsync(istek.FirmaId, istek.Yil, istek.Ay, ct);
+            DateTime? gibYukleme = gib.TryGetValue((istek.FirmaId, istek.BeyanKodu), out var z) ? z : null;
+            if (!BeyanCizelgesiKurucu.FirmadaVarMi(istek.BeyanKodu, firma.EDefter, ayar, gibYukleme is not null))
                 throw new BeyanCizelgesiException("beyanKodu", "Bu beyanname bu firmada yok; durumu değiştirilemez.");
 
-            var varsayilan = BeyanCizelgesiKurucu.VarsayilanDurum(istek.BeyanKodu, firma.MuhtasarDonemi, istek.Ay);
+            var varsayilan = BeyanCizelgesiKurucu.VarsayilanDurum(istek.BeyanKodu, firma.MuhtasarDonemi, istek.Ay, gibYukleme is not null);
             try
             {
                 await DurumUpsertAsync(istek, varsayilan, ct);
@@ -112,7 +131,8 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
                 FirmaId = istek.FirmaId, Yil = istek.Yil, Ay = istek.Ay,
                 Hucre = new HucreDto
                 {
-                    Kod = istek.BeyanKodu, Var = true, Durum = istek.Durum, Otomatik = istek.Durum == varsayilan
+                    Kod = istek.BeyanKodu, Var = true, Durum = istek.Durum, Otomatik = istek.Durum == varsayilan,
+                    GibYukleme = gibYukleme, GibFarki = gibYukleme is not null && istek.Durum != BeyanDurumu.Verildi
                 }
             };
         }

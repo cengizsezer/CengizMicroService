@@ -54,7 +54,7 @@ namespace CatalogService.UnitTests.BeyannameIndirme
             }
             public CatalogContext Db() => new(new DbContextOptionsBuilder<CatalogContext>().UseInMemoryDatabase(Ad).Options, new FixedTenantAccessor("500"));
             // Her çağrı ayrı istek gibi: yeni context.
-            public IndirmeServisi S() => new(Db(), Erisim, Ajan, Saat);
+            public IndirmeServisi S() { var db = Db(); return new(db, Erisim, Ajan, Saat, new(db, Erisim, Saat), NullLogger<IndirmeServisi>.Instance); }
             public Task<YoklamaYaniti> Yokla(string ajan = "9", Guid? calisan = null) => S().YoklaAsync(ajan, new("OFIS", "1.0", calisan, null), default);
             public async Task<Guid> Baslat(params int[] firmalar) => await S().BaslatAsync(Kisi(), new(Bas, Bit, firmalar.ToList()), default);
             public Task<bool> Belge(Guid is_, int firma, string anahtar, bool tahakkuk = false, byte[]? pdf = null, string ajan = "9", string tur = "KDV1", string donem = "2026-11") =>
@@ -245,6 +245,7 @@ namespace CatalogService.UnitTests.BeyannameIndirme
             b.Services.AddAuthentication("t").AddScheme<AuthenticationSchemeOptions, BaslikGirisi>("t", _ => { });
             b.Services.AddAuthorization(AjanPolitikalari.Ekle);
             b.Services.AddScoped(_ => o.S());
+            b.Services.AddScoped(_ => new TakipBaglayici(o.Db(), o.Erisim, o.Saat));
             b.Services.AddControllers().ConfigureApplicationPartManager(m =>
             {
                 m.FeatureProviders.Clear();
@@ -272,6 +273,9 @@ namespace CatalogService.UnitTests.BeyannameIndirme
             Assert.Equal(HttpStatusCode.Unauthorized, (await Git(null, HttpMethod.Get, ekran)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await Git("insan", HttpMethod.Get, ekran)).StatusCode);
             foreach (var ajan in new[] { "orka", "beyan" }) Assert.Equal(HttpStatusCode.Forbidden, (await Git(ajan, HttpMethod.Get, ekran)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Git(null, HttpMethod.Get, Kok + "/takip")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Git("insan", HttpMethod.Get, Kok + "/takip")).StatusCode);
+            foreach (var ajan in new[] { "orka", "beyan" }) Assert.Equal(HttpStatusCode.Forbidden, (await Git(ajan, HttpMethod.Post, Kok + "/takip", JsonContent.Create(new { belgeIdler = Array.Empty<Guid>() }))).StatusCode);
             foreach (var kim in new[] { "insan", "orka" }) Assert.Equal(HttpStatusCode.Forbidden, (await Git(kim, HttpMethod.Post, Kok + "/ajan/yokla", Yoklama())).StatusCode);
             // [Authorize] taşımayan eski uçlar: beyanname programına kapalı, ORKA ajanı için davranış değişmedi.
             Assert.Equal(HttpStatusCode.Forbidden, (await Git("beyan", HttpMethod.Get, "/yetkisiz-eski-uc")).StatusCode);

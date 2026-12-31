@@ -55,7 +55,9 @@ namespace CatalogService.Api.Features.Declarations.Services
                 .Where(e => beyannameIdleri.Contains(e.DeclarationId))
                 .ToListAsync(ct);
 
-            return BeyannameOzetKurucu.Kur(yil, ay, turler, firmalar, beyannameler, ekler);
+            return BeyannameOzetKurucu.Kur(yil, ay, turler, firmalar, beyannameler, ekler,
+                await _db.TakipBelgeleri.AsNoTracking().Include(t => t.Belge)
+                    .Where(t => beyannameIdleri.Contains(t.DeclarationId)).ToListAsync(ct));
         }
     }
 }

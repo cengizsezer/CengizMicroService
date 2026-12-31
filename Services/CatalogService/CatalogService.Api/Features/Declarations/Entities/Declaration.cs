@@ -1,5 +1,19 @@
 ﻿namespace CatalogService.Api.Features.Declarations.Entities
 {
+    /// <summary>
+    /// Tutar ve vadenin kaynağı. Amount/DueDate sütunları NOT NULL olduğu için "boş" bilgisi burada tutulur;
+    /// 0 tutar ile okunamamış tutar böyle ayrılır.
+    /// </summary>
+    public enum AlanKaynagi : byte
+    {
+        /// <summary>Kullanıcı girdi; GİB belgesi değiştirmez.</summary>
+        Elle = 0,
+        /// <summary>Tahakkuk fişinden okundu.</summary>
+        Gib = 1,
+        /// <summary>Bilinmiyor (tahakkuk okunamadı ya da gelmedi); sütundaki değer yer tutucudur.</summary>
+        Bos = 2
+    }
+
     public class Declaration
     {
         public int Id { get; set; }
@@ -31,5 +45,14 @@
         /// Boşsa eşleşmeyen kayıttır; Takip'te "Eşleşmeyen firma" grubunda eski CompanyName ile görünür.
         /// </summary>
         public int? FirmaId { get; set; }
+
+        /// <summary><see cref="Amount"/> nereden geldi. Eski kayıtların hepsi Elle: GİB belgesi onları ezmez.</summary>
+        public AlanKaynagi TutarKaynagi { get; set; }
+
+        /// <summary><see cref="DueDate"/> nereden geldi.</summary>
+        public AlanKaynagi VadeKaynagi { get; set; }
+
+        /// <summary>DueDate sütunu boş bırakılamıyor; <see cref="AlanKaynagi.Bos"/> iken bu yer tutucu yazılır, ekrana çıkmaz.</summary>
+        public static readonly DateTime BosVade = new(1900, 1, 1);
     }
 }

@@ -44,19 +44,28 @@
                     <RadzenRow Gap="1rem">
                         <RadzenColumn Size="12" SizeMD="4">
                             <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">Tutar</RadzenText>
-                            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0"><b>@Para(kayit.Amount)</b></RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0"><b>@(kayit.TutarBos ?? Para(kayit.Amount))</b></RadzenText>
                         </RadzenColumn>
                         <RadzenColumn Size="12" SizeMD="4">
                             <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">Son ödeme</RadzenText>
-                            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">@kayit.DueDate.ToString("dd.MM.yyyy")</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">@(kayit.VadeBos ? "—" : kayit.DueDate.ToString("dd.MM.yyyy"))</RadzenText>
                         </RadzenColumn>
                         <RadzenColumn Size="12" SizeMD="4">
                             <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">Durum</RadzenText>
                             <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
-                                @kayit.DeclarationStatus · @OdemeAdi(kayit.PaymentStatus)
+                                @DurumAdi(kayit.DeclarationStatus) · @OdemeAdi(kayit.PaymentStatus)
                             </RadzenText>
                         </RadzenColumn>
                     </RadzenRow>
+
+                    @foreach (var uyari in kayit.GibUyarilari)
+                    {
+                        <div style="color:var(--dm-uyari); font-size:13px">⚠ @uyari</div>
+                    }
+                    @if (kayit.GibAciklama is not null)
+                    {
+                        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">@kayit.GibAciklama</RadzenText>
+                    }
 
                     @if (!string.IsNullOrWhiteSpace(kayit.Note))
                     {
@@ -88,6 +97,15 @@
     private bool degisti;
 
     private static string Para(decimal tutar) => tutar.ToString("N2", Tr) + " ₺";
+
+    private static string DurumAdi(DeclarationStatus durum) => durum switch
+    {
+        DeclarationStatus.Preparing => "Hazırlanıyor",
+        DeclarationStatus.Ready => "Hazır",
+        DeclarationStatus.Approved => "Onaylandı",
+        DeclarationStatus.Submitted => "Gönderildi",
+        _ => "Taslak"
+    };
 
     private static string OdemeAdi(PaymentStatus durum) => durum switch
     {

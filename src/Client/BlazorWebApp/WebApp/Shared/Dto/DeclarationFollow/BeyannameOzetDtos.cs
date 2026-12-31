@@ -51,6 +51,9 @@ namespace CatalogService.Api.Features.Declarations.Dtos
     public class BeyannameEkTuruDto
     {
         public int EkId { get; set; }
+
+        /// <summary>GİB'den indirilen belge; EkId 0'dır.</summary>
+        public Guid? BelgeId { get; set; }
         public BeyannameEkTuru Tur { get; set; }
     }
 
@@ -60,6 +63,11 @@ namespace CatalogService.Api.Features.Declarations.Dtos
         public int? DeclarationId { get; set; }
         public BeyannameHucreDurum Durum { get; set; }
         public decimal Tutar { get; set; }
+
+        /// <summary>Tutar gösterilir mi: 0 yalnız tahakkuktan okunmuşsa anlamlıdır.</summary>
+        public bool TutarVar { get; set; }
+        public string? TutarBos { get; set; }
+        public List<string> Uyarilar { get; set; } = new();
         public int KayitSayisi { get; set; }
         public List<BeyannameEkTuruDto> Ekler { get; set; } = new();
 
@@ -113,6 +121,12 @@ namespace CatalogService.Api.Features.Declarations.Dtos
         public long Length { get; set; }
         public DateTime CreatedAt { get; set; }
         public string? YukleyenKullanici { get; set; }
+
+        /// <summary>Doluysa belge GİB'den indirildi (Id ve FileId 0); CreatedAt GİB'e yükleme zamanıdır.</summary>
+        public Guid? BelgeId { get; set; }
+
+        /// <summary>GİB belgesinde: false ise sonraki bir beyanname bunun yerine geçti.</summary>
+        public bool Gecerli { get; set; } = true;
     }
 
     public class BeyannameEkOlusturDto

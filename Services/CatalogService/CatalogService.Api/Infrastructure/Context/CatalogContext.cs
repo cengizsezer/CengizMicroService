@@ -53,6 +53,9 @@ namespace CatalogService.Api.Infrastructure.Context
         /// <summary>Beyanname belgeleri (tahakkuk/beyanname/dekont); dosyanın kendisi FileApiService'te.</summary>
         public DbSet<BeyannameEk> BeyannameEkleri => Set<BeyannameEk>();
 
+        /// <summary>Takip kaydı ↔ programın GİB'den indirdiği belge.</summary>
+        public DbSet<TakipBelgesi> TakipBelgeleri => Set<TakipBelgesi>();
+
         // Firma Bilgileri: kapsam catalog.Firmalar.Id, global query filter yok
         // (kapsam her sorguda görünür yazılıyor — Banka Otomasyon'daki karar).
         public DbSet<Features.FirmaBilgileri.Domain.FirmaSicilBilgisi> FirmaSicilBilgileri
@@ -320,6 +323,7 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new CustomerCompanyTypeConfiguration());
             builder.ApplyConfiguration(new BeyannameTuruEntityTypeConfiguration());
             builder.ApplyConfiguration(new BeyannameEkEntityTypeConfiguration());
+            builder.ApplyConfiguration(new TakipBelgesiEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaSicilBilgisiEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaOrtakEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaImzaYetkilisiEntityTypeConfiguration());

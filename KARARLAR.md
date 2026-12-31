@@ -3938,3 +3938,23 @@ düzeyinde; bu turda dokunulmadı.
   rolüne açık; kural tek yerde, `BeyannameFirmaErisimi`.
 - Kopan iş en çok 3 kez yeniden verilir. Programın kendi durdurduğu iş kendiliğinden yeniden
   başlamaz; kullanıcı yeniden İndir'e basar.
+
+## 158. GİB'den inen beyanname Takip, Özet ve Beyan Çizelgesi'ne yerleşir
+
+- Bağ `BeyannameTakipBelgeleri` tablosunda; PDF kopyalanmaz, yalnız `/beyanname-indirme/belge/{id}`
+  ucundan açılır. Kural tek yerde (`TakipBaglayici`): yükleme anı, "Takip'e işle" önizlemesi ve
+  uygulaması aynı kodu kullanır.
+- Tutar tahakkukun ÖDENECEK sütunudur. Satır toplamı fişin TOPLAM'ını tutmazsa hiçbir tutar
+  yazılmaz, "tutar tutmuyor" görünür; fiş hiç okunamazsa "tutar okunamadı". Okunan 0,00 boş değildir.
+- Hücre fişin ödenecek TOPLAMINI gösterir: KDV1 = 0015 + 1048, muhtasar (0003) = 0003 + 1046 +
+  1048. 1046 ve 1048 için sütun ya da tür açılmaz (kullanıcı kararı, 2026-12-31); kod dökümü
+  detayda ve hücre ipucunda. Fişin her satırı tek hücreye gider: kendi sütunu olan kod (ör. 0095)
+  oraya, kalanı ana hücreye. Hücrelerin toplamı fiş toplamıdır, kod iki kez sayılmaz.
+  4101 sütunu GİB'den doldurulmaz.
+- `Declarations.Amount` ve `DueDate` zorunlu kaldı; değerin elle mi, GİB'den mi, boş mu olduğu
+  `TutarKaynagi` / `VadeKaynagi` sütununda. Eski kayıtlar "elle" sayılır: ezilmez, fark uyarı olur.
+  Ödenmiş kaydın tutarı düzeltme gelse de değişmez.
+- Düzeltmede aynı şubenin son yükleneni geçerlidir, öncekiler belge penceresinde durur. Farklı
+  şubeler toplanır.
+- Beyan Çizelgesi'ne kayıt yazılmaz: belge varsa hücrenin varsayılanı "Verildi" olur, elle
+  işaret üstün gelir. Belgesi olmayan firmaya "verilmedi" denmez.

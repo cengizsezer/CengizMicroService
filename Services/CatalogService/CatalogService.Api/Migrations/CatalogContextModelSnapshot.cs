@@ -1517,6 +1517,12 @@ namespace CatalogService.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<byte>("TutarKaynagi")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("VadeKaynagi")
+                        .HasColumnType("tinyint");
+
                     b.Property<int>("Year")
                         .HasColumnType("int");
 
@@ -1529,6 +1535,43 @@ namespace CatalogService.Api.Migrations
                     b.HasIndex("TenantNo", "Year", "Month");
 
                     b.ToTable("Declarations", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Declarations.Entities.TakipBelgesi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("BelgeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DeclarationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EklenmeZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("Tutar")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly?>("Vade")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BelgeId");
+
+                    b.HasIndex("DeclarationId", "BelgeId")
+                        .IsUnique();
+
+                    b.ToTable("BeyannameTakipBelgeleri", "catalog");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.Education.Domain.EducationItem", b =>
@@ -6388,6 +6431,25 @@ namespace CatalogService.Api.Migrations
                         .WithMany()
                         .HasForeignKey("FirmaId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Declarations.Entities.TakipBelgesi", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.BeyannameIndirme.IndirilenBelge", "Belge")
+                        .WithMany()
+                        .HasForeignKey("BelgeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CatalogService.Api.Features.Declarations.Entities.Declaration", "Declaration")
+                        .WithMany()
+                        .HasForeignKey("DeclarationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Belge");
+
+                    b.Navigation("Declaration");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.Expenses.Domain.ProductDetail", b =>

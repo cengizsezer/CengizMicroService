@@ -45,6 +45,8 @@
 
     .by-hucre-ic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .by-tutar { font-size: 11px; color: var(--dm-soluk); font-variant-numeric: tabular-nums; }
+    .by-tutar-bos { font-style: italic; color: var(--dm-uyari); }
+    .by-fark { color: var(--dm-uyari); font-weight: 700; }
     .by-matris tr.by-pasif td.by-firma { color: var(--dm-soluk); }
     .by-matris tr.by-eslesmeyen td.by-firma { font-style: italic; }
     .by-etiket { font-size: 10.5px; border-radius: 8px; padding: 1px 6px; margin-left: 6px; background: var(--dm-kagit-golge); color: var(--dm-soluk); }
@@ -73,6 +75,9 @@
             </RadzenColumn>
 
             <RadzenColumn Size="12" SizeMD="4">
+                <RadzenButton Text="GİB'den getir" Icon="cloud_download" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" class="rz-mb-2"
+                              title="Toplu Beyanname İndir sayfasını bu dönemle açar"
+                              Click="@(() => Nav.NavigateTo($"/beyannameler/toplu-indir?donem={yil}-{ay:00}"))" />
                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
                     <RadzenCheckBox TValue="bool" Value="@pasifleriGoster" ValueChanged="@PasifleriGosterDegisti" Name="ozetPasifleriGoster" />
                     <RadzenLabel Text="Pasif firmaları da göster" Component="ozetPasifleriGoster" />
@@ -181,10 +186,14 @@
                                 <td class="by-hucre @Sinif(hucre)" title="@Ipucu(hucre)"
                                     @onclick="@(() => HucreAc(satir, tur, hucre))">
                                     <span class="by-hucre-ic">
-                                        <span>@Isaret(hucre)</span>
-                                        @if (hucre is not null && hucre.Tutar != 0)
+                                        <span>@Isaret(hucre)@if (hucre is { Uyarilar.Count: > 0 }) { <span class="by-fark" aria-label="Tahakkukla fark var"> ⚠</span> }</span>
+                                        @if (hucre is { TutarVar: true })
                                         {
                                             <span class="by-tutar">@Para(hucre.Tutar)</span>
+                                        }
+                                        @if (hucre?.TutarBos is not null)
+                                        {
+                                            <span class="by-tutar by-tutar-bos">@hucre.TutarBos</span>
                                         }
                                         @if (hucre is not null && hucre.Ekler.Count > 0)
                                         {
@@ -279,12 +288,15 @@
         _ => "–"
     };
 
-    private static string Ipucu(BeyannameOzetHucreDto? hucre) => hucre?.Durum switch
+    private static string Ipucu(BeyannameOzetHucreDto? hucre) => string.Join("\n", new[] { DurumIpucu(hucre) }
+        .Concat(hucre?.Kayitlar.Select(k => k.GibAciklama).OfType<string>() ?? Array.Empty<string>()).Concat(hucre?.Uyarilar ?? new()));
+
+    private static string DurumIpucu(BeyannameOzetHucreDto? hucre) => hucre?.Durum switch
     {
         BeyannameHucreDurum.Hazirlandi => "Hazırlandı, onay bekliyor",
         BeyannameHucreDurum.Onaylandi => "Onaylandı, ödeme bekliyor",
         BeyannameHucreDurum.Odendi => "Ödendi",
-        _ => "Beyanname yok"
+        _ => "Kayıt yok"
     };
 
     private async Task HucreAc(BeyannameOzetSatirDto satir, BeyannameTuruDto tur, BeyannameOzetHucreDto? hucre)

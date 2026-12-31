@@ -23,7 +23,15 @@ namespace CatalogService.Api.Features.BeyannameIndirme
     public class BeyannameIndirmeController : ControllerBase
     {
         private readonly IndirmeServisi _s;
-        public BeyannameIndirmeController(IndirmeServisi s) => _s = s;
+        private readonly TakipBaglayici _takip;
+        public BeyannameIndirmeController(IndirmeServisi s, TakipBaglayici takip) => (_s, _takip) = (s, takip);
+
+        /// <summary>Takip'e bağlanmamış belgeler için ne yapılacağı; yazmaz.</summary>
+        [HttpGet("takip")]
+        public Task<TakipRaporu> TakipOnizle(CancellationToken ct) => _takip.OnizleAsync(User, ct);
+
+        [HttpPost("takip")]
+        public Task<TakipRaporu> TakibeIsle([FromBody] TakipIstegi istek, CancellationToken ct) => _takip.UygulaAsync(User, istek.BelgeIdler, ct);
 
         [HttpGet]
         public Task<EkranDto> Ekran([FromQuery] DateOnly baslangic, [FromQuery] DateOnly bitis, CancellationToken ct) => _s.EkranAsync(User, baslangic, bitis, ct);

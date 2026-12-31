@@ -1,11 +1,13 @@
 ﻿using CatalogService.Api.Features.Declarations.Dtos;
 using CatalogService.Api.Features.Declarations.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CatalogService.Api.Features.Declarations.Controllers
 {
     [ApiController]
     [Route("api/catalog/[controller]")]
+    [Authorize]
     public class DeclarationsController : ControllerBase
     {
         private readonly IDeclarationQueryService _queryService;

@@ -22,9 +22,11 @@ namespace CatalogService.Api.Features.BeyannameIndirme
         private readonly BeyannameFirmaErisimi _erisim;
         private readonly BeyannameAjanDurumu _ajan;
         private readonly TimeProvider _saat;
+        private readonly TakipBaglayici _takip;
+        private readonly ILogger<IndirmeServisi> _log;
 
-        public IndirmeServisi(CatalogContext db, BeyannameFirmaErisimi erisim, BeyannameAjanDurumu ajan, TimeProvider saat)
-            => (_db, _erisim, _ajan, _saat) = (db, erisim, ajan, saat);
+        public IndirmeServisi(CatalogContext db, BeyannameFirmaErisimi erisim, BeyannameAjanDurumu ajan, TimeProvider saat, TakipBaglayici takip, ILogger<IndirmeServisi> log)
+            => (_db, _erisim, _ajan, _saat, _takip, _log) = (db, erisim, ajan, saat, takip, log);
 
         private DateTime Simdi => _saat.GetUtcNow().UtcDateTime;
         // Türkiye 2016'dan beri sabit UTC+3; container saati UTC.
@@ -214,6 +216,10 @@ namespace CatalogService.Api.Features.BeyannameIndirme
                 Icerik = new BelgeIcerigi { BelgeId = id, Pdf = pdf }
             });
             await _db.SaveChangesAsync(ct);
+
+            // Belge saklandı; Takip'e bağlanamaması yüklemeyi bozmaz, "Takip'e işle" listesinde kalır.
+            try { await _takip.IsleAsync(new[] { id }, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Belge {BelgeId} Takip'e bağlanamadı", id); }
             return true;
         }
 

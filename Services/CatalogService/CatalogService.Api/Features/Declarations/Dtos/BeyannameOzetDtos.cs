@@ -54,6 +54,15 @@
 
         public decimal Tutar { get; set; }
 
+        /// <summary>Tutar gösterilir mi: 0 yalnız tahakkuktan okunmuşsa anlamlıdır.</summary>
+        public bool TutarVar { get; set; }
+
+        /// <summary>Kayıtlardan birinin tutarı bilinmiyorsa nedeni ("tutar okunamadı", "tutar tutmuyor").</summary>
+        public string? TutarBos { get; set; }
+
+        /// <summary>Kayıt ile tahakkuk arasındaki farklar.</summary>
+        public List<string> Uyarilar { get; set; } = new();
+
         /// <summary>Aynı firmada aynı türden birden fazla kayıt varsa sayısı; normalde 1.</summary>
         public int KayitSayisi { get; set; }
 
@@ -74,6 +83,9 @@
     {
         public int EkId { get; set; }
         public Entities.BeyannameEkTuru Tur { get; set; }
+
+        /// <summary>GİB'den indirilen belge; EkId 0'dır.</summary>
+        public Guid? BelgeId { get; set; }
     }
 
     /// <summary>Matrisin bir satırı: firma + hücreleri + satır toplamı.</summary>

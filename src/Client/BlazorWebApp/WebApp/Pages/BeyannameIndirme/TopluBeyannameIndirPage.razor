@@ -10,6 +10,7 @@
 @inject IBeyannameIndirmeApiClient Api
 @inject NotificationService Bildirim
 @inject IJSRuntime JS
+@inject DialogService Pencere
 
 @*
     Beyanname → Toplu Beyanname İndir. İşi ofisteki program yapar; bu sayfa yalnız sıraya koyar ve sonucu okur.
@@ -65,6 +66,7 @@
                 <input type="date" aria-label="Yükleme tarihi bitişi" max="@Bugun.ToString("yyyy-MM-dd")" value="@bitis.ToString("yyyy-MM-dd")" @onchange="e => TarihSec(e, false)" />
             </label>
             <div class="bosluk"></div>
+            <button type="button" class="dugme acik" disabled="@mesgul" title="Daha önce inmiş, Takip'e bağlanmamış belgeler" @onclick="TakibeIsle">Takip'e işle</button>
             <button type="button" class="dugme acik" disabled="@(mesgul || SeciliBelgeler.Count == 0)" @onclick="ZipIndir">ZIP indir (@SeciliBelgeler.Count PDF)</button>
             <button type="button" class="dugme" disabled="@(mesgul || secili.Count == 0)" @onclick="Baslat">İndir (@secili.Count firma)</button>
         </div>
@@ -190,9 +192,14 @@
     private IEnumerable<IndirmeFirmaSatiri> VknliFirmalar => ekran!.Firmalar.Where(f => f.VknVar);
     private List<Guid> SeciliBelgeler => ekran?.Belgeler.Where(b => secili.Contains(b.FirmaId)).Select(b => b.Id).ToList() ?? new();
 
+    /// <summary>Takip/Özet'in "GİB'den getir" düğmesinden: vergilendirme dönemi, yyyy-MM.</summary>
+    [SupplyParameterFromQuery(Name = "donem")] public string? IstenenDonem { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
-        AyiAyarla(new DateOnly(Bugun.Year, Bugun.Month, 1).AddMonths(-1));
+        // İçinde bulunulan ayın beyannamesi henüz yüklenmemiştir; o durumda da önceki ay açılır.
+        var onceki = new DateOnly(Bugun.Year, Bugun.Month, 1).AddMonths(-1);
+        AyiAyarla(DateOnly.TryParseExact($"{IstenenDonem}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) && d < onceki ? d : onceki);
         await Yukle();
         _ = Izle();
     }
@@ -252,6 +259,12 @@
     private Task Baslat() => Yap(() => Api.BaslatAsync(baslangic, bitis, secili), "Başlatılamadı");
     private Task Iptal(Guid id) => Yap(() => Api.IptalAsync(id), "İptal edilemedi");
     private Task ZipIndir() => Yap(() => Kaydet(Api.ZipAsync(SeciliBelgeler)), "ZIP indirilemedi");
+    private async Task TakibeIsle()
+    {
+        if (await Pencere.OpenAsync<TakibeIsleDialog>("Takip'e işle", null, new DialogOptions { Width = "min(1150px, 96vw)", Resizable = true, Draggable = true }) is int sayi)
+            Bildirim.Notify(NotificationSeverity.Success, "Takip'e işlendi", $"{sayi} beyanname bağlandı.", 6000);
+    }
+
     private Task PdfIndir(Guid id) => Yap(() => Kaydet(Api.BelgeAsync(id)), "PDF indirilemedi");
 
     private async Task<string?> Kaydet(Task<(string? Ad, byte[]? Icerik, string? Hata)> istek)

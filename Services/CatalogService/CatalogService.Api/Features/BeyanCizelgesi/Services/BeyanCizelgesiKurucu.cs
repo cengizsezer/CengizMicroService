@@ -1,6 +1,7 @@
 using System.Globalization;
 using CatalogService.Api.Features.BeyanCizelgesi.Domain;
 using CatalogService.Api.Features.BeyanCizelgesi.Dtos;
+using CatalogService.Api.Features.BeyannameIndirme;
 using CatalogService.Api.Features.Firmalar.Domain;
 
 namespace CatalogService.Api.Features.BeyanCizelgesi.Services
@@ -30,16 +31,29 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
         }
 
         /// <param name="ayar">Firmanın bu kod için ayar kaydı (sapma); yoksa <c>null</c>.</param>
-        public static bool FirmadaVarMi(string beyanKodu, bool? eDefter, bool? ayar)
-            => ayar ?? VarsayilanVar(beyanKodu, eDefter);
+        /// <param name="gibde">Bu dönemin beyannamesi GİB'den indiyse, elle "yok" denmemiş hücre açılır.</param>
+        public static bool FirmadaVarMi(string beyanKodu, bool? eDefter, bool? ayar, bool gibde = false)
+            => ayar ?? (gibde || VarsayilanVar(beyanKodu, eDefter));
+
+        /// <summary>GİB'in tür yazısından sütun kodu; çizelgede karşılığı yoksa null.</summary>
+        public static string? GibKolonu(string tur) => TakipBaglayici.AnaKod(tur) switch
+        {
+            "0015" => BeyanKolonlari.Kdv1,
+            "4017" => BeyanKolonlari.Kdv2,
+            "0003" => BeyanKolonlari.Muhtasar1003A,
+            "0040" => BeyanKolonlari.Damga,
+            _ => null
+        };
 
         /// <summary>
         /// Kayıt yokken hücrenin durumu. Muhtasarı 3 aylık firmada 1003A yalnız çeyrek sonu aylarında
         /// (Mart, Haziran, Eylül, Aralık) beklenir; diğer aylarda "Bu dönem yok" hesaplanır (saklanmaz).
         /// Muhtasar dönemi seçilmemişse aylık sayılır.
         /// </summary>
-        public static BeyanDurumu VarsayilanDurum(string beyanKodu, MuhtasarDonemi muhtasar, int ay)
-            => beyanKodu == BeyanKolonlari.Muhtasar1003A && muhtasar == MuhtasarDonemi.UcAylik && ay % 3 != 0
+        /// <param name="gibde">Bu firma, dönem ve tür için GİB'den onaylı beyanname inmiş: varsayılan Verildi olur.</param>
+        public static BeyanDurumu VarsayilanDurum(string beyanKodu, MuhtasarDonemi muhtasar, int ay, bool gibde = false)
+            => gibde ? BeyanDurumu.Verildi
+                : beyanKodu == BeyanKolonlari.Muhtasar1003A && muhtasar == MuhtasarDonemi.UcAylik && ay % 3 != 0
                 ? BeyanDurumu.BuDonemYok
                 : BeyanDurumu.Bekliyor;
 
@@ -66,7 +80,8 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
             IReadOnlyList<FirmaBilgi> firmalar,
             IReadOnlyDictionary<(int FirmaId, string Kod), bool> ayarlar,
             IReadOnlyList<BeyanDurumKaydi> kayitlar,
-            IReadOnlyDictionary<int, string> notlar)
+            IReadOnlyDictionary<int, string> notlar,
+            IReadOnlyDictionary<(int FirmaId, string Kod), DateTime>? gib = null)
         {
             var kayit = kayitlar.Where(k => k.Yil == yil && k.Ay == ay)
                                 .GroupBy(k => (k.FirmaId, k.BeyanKodu))
@@ -90,15 +105,18 @@ namespace CatalogService.Api.Features.BeyanCizelgesi.Services
 
                 foreach (var kolon in BeyanKolonlari.Hepsi)
                 {
+                    DateTime? gibYukleme = gib is not null && gib.TryGetValue((firma.Id, kolon.Kod), out var z) ? z : null;
                     var var_ = FirmadaVarMi(kolon.Kod, firma.EDefter,
-                        ayarlar.TryGetValue((firma.Id, kolon.Kod), out var a) ? a : null);
+                        ayarlar.TryGetValue((firma.Id, kolon.Kod), out var a) ? a : null, gibYukleme is not null);
                     var kayitli = kayit.TryGetValue((firma.Id, kolon.Kod), out var d);
                     var hucre = new HucreDto
                     {
                         Kod = kolon.Kod,
                         Var = var_,
-                        Durum = kayitli ? d : VarsayilanDurum(kolon.Kod, firma.MuhtasarDonemi, ay),
-                        Otomatik = !kayitli
+                        Durum = kayitli ? d : VarsayilanDurum(kolon.Kod, firma.MuhtasarDonemi, ay, gibYukleme is not null),
+                        Otomatik = !kayitli,
+                        GibYukleme = gibYukleme,
+                        GibFarki = gibYukleme is not null && (!var_ || (kayitli && d != BeyanDurumu.Verildi))
                     };
                     satir.Hucreler.Add(hucre);
 

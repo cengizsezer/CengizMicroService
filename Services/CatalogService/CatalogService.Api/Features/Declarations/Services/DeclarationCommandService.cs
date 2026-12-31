@@ -25,6 +25,8 @@ namespace CatalogService.Api.Features.Declarations.Services
         public async Task<int> CreateAsync(CreateDeclarationRequest request)
         {
             var firma = await FirmaAsync(request.FirmaId, aktifOlmali: true);
+            if (request.DueDate is not { } vade)
+                throw new BeyannameKuralException("dueDate", "Son tarihi girin.");
 
             var entity = new Declaration
             {
@@ -33,8 +35,8 @@ namespace CatalogService.Api.Features.Declarations.Services
                 DeclarationType = request.DeclarationType?.Trim() ?? string.Empty,
                 Year = request.Year,
                 Month = request.Month,
-                Amount = request.Amount,
-                DueDate = request.DueDate,
+                Amount = request.Amount ?? 0,
+                DueDate = vade,
                 DeclarationStatus = request.DeclarationStatus,
                 PaymentStatus = request.PaymentStatus,
                 PaymentDate = request.PaymentDate,
@@ -58,13 +60,26 @@ namespace CatalogService.Api.Features.Declarations.Services
             // Firma değişmiyorsa pasif firmanın kaydı da düzenlenebilir; değişiyorsa yeni firma aktif olmalı.
             var firma = await FirmaAsync(request.FirmaId, aktifOlmali: request.FirmaId != entity.FirmaId);
 
+            // GİB belgesi firma, dönem ve türle bağlandı; kayıt başka hücreye taşınırsa belge yanlış yerde görünürdü.
+            var tasiniyor = request.FirmaId != entity.FirmaId || request.Year != entity.Year || request.Month != entity.Month
+                            || BeyannameTuruEsleyici.Normalize(request.DeclarationType) != BeyannameTuruEsleyici.Normalize(entity.DeclarationType);
+            if (tasiniyor && await _context.TakipBelgeleri.AnyAsync(t => t.DeclarationId == id))
+                throw new BeyannameKuralException("firmaId", "Bu kayda GİB'den inen belge bağlı; firması, dönemi ve türü değiştirilemez.");
+            if (request.Amount is null && entity.TutarKaynagi != AlanKaynagi.Bos)
+                throw new BeyannameKuralException("amount", "Tutarı girin.");
+            if (request.DueDate is null && entity.VadeKaynagi != AlanKaynagi.Bos)
+                throw new BeyannameKuralException("dueDate", "Son tarihi girin.");
+
             entity.TenantNo = request.TenantNo?.Trim() ?? string.Empty;
             entity.CompanyName = firma.Ad;
             entity.DeclarationType = request.DeclarationType?.Trim() ?? string.Empty;
             entity.Year = request.Year;
             entity.Month = request.Month;
-            entity.Amount = request.Amount;
-            entity.DueDate = request.DueDate;
+            // Kullanıcının değiştirdiği değer artık elle girilmiştir; sonraki GİB belgesi onu ezmez.
+            if (request.Amount is { } tutar && (entity.TutarKaynagi == AlanKaynagi.Bos || tutar != entity.Amount))
+                (entity.Amount, entity.TutarKaynagi) = (tutar, AlanKaynagi.Elle);
+            if (request.DueDate is { } vade && (entity.VadeKaynagi == AlanKaynagi.Bos || vade.Date != entity.DueDate.Date))
+                (entity.DueDate, entity.VadeKaynagi) = (vade, AlanKaynagi.Elle);
             entity.DeclarationStatus = request.DeclarationStatus;
             entity.PaymentStatus = request.PaymentStatus;
             entity.PaymentDate = request.PaymentDate;

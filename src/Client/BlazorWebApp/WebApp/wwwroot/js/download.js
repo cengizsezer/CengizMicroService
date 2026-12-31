@@ -6,6 +6,10 @@
     URL.revokeObjectURL(url);
 };
 
+// Yetkili uçtan alınan PDF'i pencerede göstermek için geçici adres; pencere kapanınca bırakılır.
+window.pdfAdresi = (bytes) => URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
+window.pdfAdresiBirak = (url) => URL.revokeObjectURL(url);
+
 // Genel yardımcı: sayfa bazlı viewport değiştirme (bordro açık sayfası)
 window.setViewport = (content) => {
     const meta = document.querySelector('meta[name=viewport]');

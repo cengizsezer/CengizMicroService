@@ -61,11 +61,16 @@ namespace WebApp.Application.Services
             return result?.Id;
         }
 
-        public async Task<bool> UpdateAsync(int id, UpdateDeclarationRequest request)
+        public async Task<string?> UpdateAsync(int id, UpdateDeclarationRequest request)
         {
             var response = await _httpClient.PutAsJsonAsync($"{Prefix}/{id}", request);
-            return response.IsSuccessStatusCode;
+            if (response.IsSuccessStatusCode) return null;
+            try { return (await response.Content.ReadFromJsonAsync<KuralHatasi>())?.Message ?? Kaydedilemedi; }
+            catch (Exception) { return Kaydedilemedi; }   // gövdesi JSON olmayan hata (gateway, 500)
         }
+
+        private const string Kaydedilemedi = "Sunucu kaydı kabul etmedi.";
+        private sealed record KuralHatasi(string? Message);
 
         public async Task<bool> DeleteAsync(int id)
         {

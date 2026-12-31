@@ -32,7 +32,7 @@
     private async Task Tazele()
     {
         var ekler = await BeyannameApi.EkleriGetAsync(DeclarationId);
-        turler = ekler.Select(e => new BeyannameEkTuruDto { EkId = e.Id, Tur = e.Tur }).ToList();
+        turler = ekler.Where(e => e.Gecerli).Select(e => new BeyannameEkTuruDto { EkId = e.Id, Tur = e.Tur, BelgeId = e.BelgeId }).ToList();
     }
 
     private async Task Ac()

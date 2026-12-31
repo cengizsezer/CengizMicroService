@@ -65,7 +65,8 @@ namespace CatalogService.Api.Features.Anasayfa.Services
             ozet.BankaOnayBekleyenToplam = bankaOzetleri.Sum(o => o.OnayBekleyen);
 
             ozet.YaklasanOdemeler = yaklasanBeyannameler
-                .Where(b => b.PaymentStatus != PaymentStatus.Paid)
+                // Vadesi bilinmeyen ve tahakkuku sıfır çıkan kayıt yaklaşan ödeme değildir.
+                .Where(b => b.PaymentStatus != PaymentStatus.Paid && b.VadeKaynagi != AlanKaynagi.Bos && !(b.TutarKaynagi == AlanKaynagi.Gib && b.Amount == 0))
                 .OrderBy(b => b.DueDate)
                 .ThenBy(b => b.Id)
                 .Take(EnFazlaOdeme)

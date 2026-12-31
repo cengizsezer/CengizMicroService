@@ -40,11 +40,28 @@ namespace CatalogService.Api.Features.Declarations.Services
         public BeyannameEkService(CatalogContext db) => _db = db;
 
         public async Task<List<BeyannameEkDto>> GetAsync(int declarationId, CancellationToken ct = default)
-            => await _db.BeyannameEkleri.AsNoTracking()
+        {
+            var ekler = await _db.BeyannameEkleri.AsNoTracking()
                 .Where(e => e.DeclarationId == declarationId)
                 .OrderBy(e => e.Tur)
                 .Select(e => Dto(e))
                 .ToListAsync(ct);
+
+            var baglar = await _db.TakipBelgeleri.AsNoTracking().Include(t => t.Belge)
+                .Where(t => t.DeclarationId == declarationId).ToListAsync(ct);
+            var gecerli = GibOzeti.Hesapla(baglar)?.Gecerli;
+            ekler.AddRange(baglar.OrderByDescending(t => t.Belge!.YuklemeZamani).Select(t => new BeyannameEkDto
+            {
+                DeclarationId = declarationId,
+                BelgeId = t.BelgeId,
+                Tur = t.Belge!.Tahakkuk ? BeyannameEkTuru.Tahakkuk : BeyannameEkTuru.Beyanname,
+                FileName = $"{t.Belge.Tur} {t.Belge.Donem}{(GibOzeti.Parcala(t.Belge).Sube is { Length: > 0 } s && s != "0" ? $" · şube {s}" : "")}",
+                Length = t.Belge.Boyut,
+                CreatedAt = t.Belge.YuklemeZamani,
+                Gecerli = gecerli!.Contains(t)
+            }));
+            return ekler;
+        }
 
         public async Task<BeyannameEkSonuc> EkleAsync(int declarationId, BeyannameEkOlusturDto istek,
                                                       string? kullanici, CancellationToken ct = default)

@@ -8,13 +8,28 @@
     (kırmızı), yoksa soluk. Matriste ve takip listesinde aynı bileşen kullanılır ki iki
     ekranda "belge var mı" sorusu aynı görünsün.
 
-    Bileşen yalnız GÖSTERİR; tıklama üst bileşene geçer (o da detay penceresini açar).
+    GİB'den inen belgenin ikonu PDF'i doğrudan açar; diğer tıklamalar üst bileşene geçer (o da detay penceresini açar).
 *@
+
+@using Radzen
+@using WebApp.Application.Services
+@inject IBeyannameIndirmeApiClient IndirmeApi
+@inject IJSRuntime JS
+@inject DialogService DialogService
+@inject NotificationService NotificationService
 
 <span class="by-ek-ikonlar" @onclick="Tiklandi" @onclick:stopPropagation="@Durdur">
     @foreach (var tur in Turler)
     {
         var var = Ekler?.Any(e => e.Tur == tur) == true;
+        if (Ekler?.FirstOrDefault(e => e.Tur == tur && e.BelgeId is not null)?.BelgeId is { } belgeId)
+        {
+            <button type="button" class="by-ek-ac" title="@($"{Ad(tur)}: PDF'i aç")" aria-label="@($"{Ad(tur)} PDF'ini aç")" disabled="@aciliyor"
+                    @onclick="@(() => GibAc(belgeId))" @onclick:stopPropagation="true">
+                <RadzenIcon Icon="picture_as_pdf" Style="font-size:15px; color:var(--dm-hata)" />
+            </button>
+            continue;
+        }
         <RadzenIcon Icon="picture_as_pdf"
                     title="@($"{Ad(tur)}: {(var ? "belge var" : "belge yok")}")"
                     Style="@($"font-size:15px; color:{(var ? "var(--dm-hata)" : "var(--dm-ikincil-cerceve)")}")" />
@@ -23,6 +38,8 @@
 
 <style>
     .by-ek-ikonlar { display:inline-flex; gap:2px; align-items:center; line-height:1; }
+    .by-ek-ac { border:0; background:none; padding:0; line-height:1; cursor:pointer; }
+    .by-ek-ac:focus-visible { outline:2px solid var(--dm-mat); outline-offset:1px; }
 </style>
 
 @code {
@@ -46,6 +63,16 @@
         BeyannameEkTuru.Dekont => "Dekont",
         _ => tur.ToString()
     };
+
+    private bool aciliyor;
+
+    private async Task GibAc(Guid belgeId)
+    {
+        if (aciliyor) return;
+        aciliyor = true;
+        try { await GibBelgesi.AcAsync(belgeId, IndirmeApi, JS, DialogService, NotificationService); }
+        finally { aciliyor = false; }
+    }
 
     private async Task Tiklandi()
     {

@@ -15,6 +15,11 @@ namespace WebApp.Application.Services
     }
     public record IndirmeIsFirmasi(int FirmaId, IndirmeFirmaDurumu Durum, string? Not, int Indi, int Atlandi, int Hatali);
 
+    // Sunucu: TakipBaglayici.
+    public record TakipIslemi(List<Guid> BelgeIdler, string Firma, string Donem, string Tur, DateTime Yukleme, string? Engel, List<TakipHedefi> Hedefler);
+    public record TakipHedefi(string Sutun, string Yapilacak, decimal? Tutar, DateOnly? Vade, string? TutarBos, string? Aciklama, List<string> Uyarilar);
+    public record TakipRaporu(List<TakipIslemi> Islemler, int Kalan);
+
     /// <summary>Beyanname → Toplu Beyanname İndir (<c>/catalog/beyanname-indirme</c>). Her çağrı (sonuç, hata) döner.</summary>
     public interface IBeyannameIndirmeApiClient
     {
@@ -23,6 +28,9 @@ namespace WebApp.Application.Services
         Task<string?> IptalAsync(Guid isId);
         Task<(string? Ad, byte[]? Icerik, string? Hata)> BelgeAsync(Guid id);
         Task<(string? Ad, byte[]? Icerik, string? Hata)> ZipAsync(IEnumerable<Guid> belgeIdler);
+        /// <summary>Takip'e bağlanmamış belgeler için ne yapılacağı; yazmaz.</summary>
+        Task<(TakipRaporu? Rapor, string? Hata)> TakipOnizleAsync();
+        Task<(TakipRaporu? Rapor, string? Hata)> TakibeIsleAsync(IEnumerable<Guid> belgeIdler);
     }
 
     public class BeyannameIndirmeApiClient : IBeyannameIndirmeApiClient
@@ -55,6 +63,16 @@ namespace WebApp.Application.Services
         public Task<(string?, byte[]?, string?)> BelgeAsync(Guid id) => Dosya(() => _http.GetAsync($"{Kok}/belge/{id}"), "beyanname.pdf");
 
         public Task<(string?, byte[]?, string?)> ZipAsync(IEnumerable<Guid> belgeIdler) => Dosya(() => _http.PostAsJsonAsync($"{Kok}/zip", new { belgeIdler }), "Beyannameler.zip");
+
+        public Task<(TakipRaporu?, string?)> TakipOnizleAsync() => Rapor(() => _http.GetAsync($"{Kok}/takip"));
+
+        public Task<(TakipRaporu?, string?)> TakibeIsleAsync(IEnumerable<Guid> belgeIdler) => Rapor(() => _http.PostAsJsonAsync($"{Kok}/takip", new { belgeIdler }));
+
+        private static async Task<(TakipRaporu?, string?)> Rapor(Func<Task<HttpResponseMessage>> istek)
+        {
+            var (y, hata) = await Gonder(istek);
+            using (y) return y is null ? (null, hata) : (await y.Content.ReadFromJsonAsync<TakipRaporu>(), null);
+        }
 
         private static async Task<(string?, byte[]?, string?)> Dosya(Func<Task<HttpResponseMessage>> istek, string yedekAd)
         {

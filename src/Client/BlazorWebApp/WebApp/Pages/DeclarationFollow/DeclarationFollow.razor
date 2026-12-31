@@ -29,14 +29,26 @@
 
 <PageTitle>Beyanname Takip</PageTitle>
 
+<style>
+    .bt-bos { color: var(--dm-uyari); font-style: italic; }
+    .bt-fark { color: var(--dm-uyari); cursor: help; margin-left: 4px; }
+</style>
+
 <RadzenStack Gap="1rem">
 
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" class="mat-ustu">
         <RadzenText Text="Beyanname Takip" TextStyle="TextStyle.H4" class="rz-mb-3" />
 
-        <RadzenButton Text="Yeni Beyanname Ekle"
-                      Icon="add_circle"
-                      Click="@OpenCreateDialog" />
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenButton Text="GİB'den getir"
+                          Icon="cloud_download"
+                          ButtonStyle="ButtonStyle.Light"
+                          title="Toplu Beyanname İndir sayfasını bu dönemle açar"
+                          Click="@(() => Navigation.NavigateTo($"/beyannameler/toplu-indir?donem={selectedYear}-{selectedMonth:00}"))" />
+            <RadzenButton Text="Yeni Beyanname Ekle"
+                          Icon="add_circle"
+                          Click="@OpenCreateDialog" />
+        </RadzenStack>
     </RadzenStack>
 
     <RadzenCard Variant="Variant.Outlined">
@@ -128,13 +140,24 @@
 
                         <RadzenDataGridColumn Property="Amount" Title="Tutar">
                             <Template Context="item">
-                                @item.Amount.ToString("C", trCulture)
+                                @if (item.TutarBos is not null)
+                                {
+                                    <span class="bt-bos" title="@item.GibAciklama">@item.TutarBos</span>
+                                }
+                                else
+                                {
+                                    <span title="@item.GibAciklama">@item.Amount.ToString("C", trCulture)</span>
+                                }
+                                @if (item.GibUyarilari.Count > 0)
+                                {
+                                    <span class="bt-fark" role="img" aria-label="@string.Join(" ", item.GibUyarilari)" title="@string.Join(" ", item.GibUyarilari)">⚠</span>
+                                }
                             </Template>
                         </RadzenDataGridColumn>
 
                         <RadzenDataGridColumn Property="DueDate" Title="Son Tarih">
                             <Template Context="item">
-                                @item.DueDate.ToString("dd.MM.yyyy")
+                                @(item.VadeBos ? "—" : item.DueDate.ToString("dd.MM.yyyy"))
                             </Template>
                         </RadzenDataGridColumn>
 
@@ -404,6 +427,7 @@
         {
             Year = selectedYear,
             Month = selectedMonth,
+            Amount = 0,
             DueDate = DateTime.Today,
             DeclarationStatus = DeclarationStatus.Draft,
             PaymentStatus = PaymentStatus.Pending
@@ -449,8 +473,8 @@
             DeclarationType = item.DeclarationType,
             Year = item.Year,
             Month = item.Month,
-            Amount = item.Amount,
-            DueDate = item.DueDate,
+            Amount = item.TutarBos is null ? item.Amount : null,
+            DueDate = item.VadeBos ? null : item.DueDate,
             DeclarationStatus = item.DeclarationStatus,
             PaymentStatus = item.PaymentStatus,
             PaymentDate = item.PaymentDate,
@@ -489,24 +513,24 @@
                 PaymentDate = form.PaymentDate,
                 Note = form.Note
             };
-            var ok = await DeclarationApiService.UpdateAsync(item.Id, updateRequest);
+            var hata = await DeclarationApiService.UpdateAsync(item.Id, updateRequest);
 
-            if (ok)
+            if (hata is null)
             {
                 await LoadData();
             }
             else
             {
-                KaydedilemediBildir();
+                KaydedilemediBildir(hata);
             }
         }
     }
 
-    private void KaydedilemediBildir() => NotificationService.Notify(new NotificationMessage
+    private void KaydedilemediBildir(string detay = "Firma seçili ve Firmalarım'da aktif olmalı; son tarih girilmeli.") => NotificationService.Notify(new NotificationMessage
     {
         Severity = NotificationSeverity.Error,
         Summary = "Beyanname kaydedilemedi",
-        Detail = "Firma seçili ve Firmalarım'da aktif olmalı.",
+        Detail = detay,
         Duration = 5000
     });
 

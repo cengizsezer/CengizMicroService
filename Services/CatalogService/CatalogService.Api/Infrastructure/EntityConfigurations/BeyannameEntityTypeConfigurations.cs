@@ -53,4 +53,18 @@ namespace CatalogService.Api.Infrastructure.EntityConfigurations
             entity.HasIndex(x => new { x.DeclarationId, x.Tur }).IsUnique();
         }
     }
+
+    /// <summary>Takip kaydı ↔ programın indirdiği belge. Kayıt silinince bağ silinir, belge kalır.</summary>
+    public class TakipBelgesiEntityTypeConfiguration : IEntityTypeConfiguration<TakipBelgesi>
+    {
+        public void Configure(EntityTypeBuilder<TakipBelgesi> entity)
+        {
+            entity.ToTable("BeyannameTakipBelgeleri", CatalogContext.DEFAULT_SCHEMA);
+            entity.Property(x => x.Tutar).HasColumnType("decimal(18,2)");
+            entity.Property(x => x.Aciklama).HasMaxLength(300);
+            entity.HasOne(x => x.Declaration).WithMany().HasForeignKey(x => x.DeclarationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Belge).WithMany().HasForeignKey(x => x.BelgeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => new { x.DeclarationId, x.BelgeId }).IsUnique();
+        }
+    }
 }

@@ -21,5 +21,16 @@ namespace CatalogService.Api.Features.Declarations.Dtos
 
         /// <summary>Firmalarım (dbo.Firmalar) bağı; boş = eşleşmeyen eski kayıt.</summary>
         public int? FirmaId { get; set; }
+
+        /// <summary>Programın GİB'den indirdiği belge bağlı.</summary>
+        public bool GibBagli { get; set; }
+
+        /// <summary>Doluysa tutar bilinmiyor; Amount yerine bu metin gösterilir.</summary>
+        public string? TutarBos { get; set; }
+
+        /// <summary>Vade bilinmiyor; DueDate gösterilmez.</summary>
+        public bool VadeBos { get; set; }
+        public string? GibAciklama { get; set; }
+        public List<string> GibUyarilari { get; set; } = new();
     }
 }

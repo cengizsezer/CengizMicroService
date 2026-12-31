@@ -1,0 +1,112 @@
+@using System.Globalization
+@using WebApp.Application.Services
+
+@inject IBeyannameIndirmeApiClient Api
+@inject DialogService Pencere
+
+@*
+    Takip'e bağlanmamış belgeler: sunucu ne yapacağını listeler (yazmadan), kullanıcı onaylayınca aynı kod uygular.
+    Tutar, vade ve uyarılar sunucudan gelir; burada hesap yok.
+*@
+
+<style>
+    .ti { display:flex; flex-direction:column; gap:12px; padding:8px 24px 20px; font-size:13px; color:var(--dm-metin, #1E2A24); }
+    .ti .kap { overflow:auto; max-height:60vh; border:1px solid var(--dm-cizgi); border-radius:8px; background:var(--dm-kagit); }
+    .ti table { border-collapse:separate; border-spacing:0; width:100%; }
+    .ti th, .ti td { border-bottom:1px solid var(--dm-cizgi); padding:6px 8px; text-align:left; vertical-align:top; }
+    .ti thead th { position:sticky; top:0; background:var(--dm-kagit-golge); white-space:nowrap; }
+    .ti .sayi { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .ti td:nth-child(2) { white-space:nowrap; }
+    .ti .soluk { color:var(--dm-soluk); }
+    .ti .uyari { color:var(--dm-uyari); }
+</style>
+
+<div class="ti">
+    @if (rapor is null)
+    {
+        <div role="status">@(hata ?? "Belgeler okunuyor…")</div>
+    }
+    else if (rapor.Islemler.Count == 0)
+    {
+        <div>Takip'e bağlanmamış belge yok.</div>
+    }
+    else
+    {
+        <div>
+            <b>@Islenecek.Count beyanname işlenecek.</b>
+            Elle girilen tutar, vade, not ve ödeme durumu değişmez; fark varsa uyarı gösterilir.
+            @if (rapor.Kalan > 0)
+            {
+                <span>Bir seferde bu kadarı işleniyor; @rapor.Kalan beyanname daha var, sonra yeniden açın.</span>
+            }
+        </div>
+        @if (hata is not null)
+        {
+            <div class="uyari" role="alert">@hata</div>
+        }
+        <div class="kap">
+            <table>
+                <thead><tr><th scope="col">Firma</th><th scope="col">Dönem</th><th scope="col">Tür</th><th scope="col">Yükleme</th><th scope="col">Sütun</th><th scope="col">Yapılacak</th><th scope="col" class="sayi">Tutar</th><th scope="col">Vade</th></tr></thead>
+                <tbody>
+                    @foreach (var i in rapor.Islemler.OrderBy(i => i.Engel is not null).ThenBy(i => i.Firma, StringComparer.Create(Tr, true)).ThenBy(i => i.Donem).ThenBy(i => i.Yukleme))
+                    {
+                        @if (i.Engel is not null)
+                        {
+                            <tr class="soluk"><td>@i.Firma</td><td>@i.Donem</td><td>@i.Tur</td><td>@i.Yukleme.ToString("dd.MM.yyyy")</td><td colspan="4">İşlenmeyecek: @i.Engel</td></tr>
+                        }
+                        @foreach (var h in i.Hedefler)
+                        {
+                            <tr>
+                                <td>@i.Firma</td><td>@i.Donem</td><td>@i.Tur</td><td>@i.Yukleme.ToString("dd.MM.yyyy")</td>
+                                <td>@h.Sutun</td>
+                                <td>
+                                    @h.Yapilacak
+                                    @foreach (var u in h.Uyarilar)
+                                    {
+                                        <div class="uyari">⚠ @u</div>
+                                    }
+                                    @if (h.Aciklama is not null)
+                                    {
+                                        <div class="soluk">@h.Aciklama</div>
+                                    }
+                                </td>
+                                <td class="sayi">@(h.Tutar?.ToString("N2", Tr) ?? h.TutarBos)</td>
+                                <td>@(h.Vade?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="Vazgeç" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Pencere.Close())" />
+        @if (Islenecek.Count > 0)
+        {
+            <RadzenButton Text="@($"Onayla ve işle ({Islenecek.Count})")" Size="ButtonSize.Small" Disabled="@mesgul" Click="@Uygula" />
+        }
+    </RadzenStack>
+</div>
+
+@code {
+    private static readonly CultureInfo Tr = new("tr-TR");
+    private TakipRaporu? rapor;
+    private string? hata;
+    private bool mesgul;
+
+    private List<TakipIslemi> Islenecek => rapor?.Islemler.Where(i => i.Engel is null).ToList() ?? new();
+
+    protected override async Task OnInitializedAsync() => (rapor, hata) = await Api.TakipOnizleAsync();
+
+    private async Task Uygula()
+    {
+        mesgul = true;
+        try
+        {
+            var (sonuc, h) = await Api.TakibeIsleAsync(Islenecek.SelectMany(i => i.BelgeIdler));
+            hata = h;
+            if (sonuc is not null) Pencere.Close(sonuc.Islemler.Count(i => i.Engel is null));
+        }
+        finally { mesgul = false; }
+    }
+}

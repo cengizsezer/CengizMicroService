@@ -88,6 +88,7 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<CatalogService.Api.Features.BeyannameIndirme.BeyannameAjanDurumu>();
 builder.Services.AddSingleton<CatalogService.Api.Features.BeyannameIndirme.BeyannameFirmaErisimi>();
 builder.Services.AddScoped<CatalogService.Api.Features.BeyannameIndirme.IndirmeServisi>();
+builder.Services.AddScoped<CatalogService.Api.Features.BeyannameIndirme.TakipBaglayici>();
 builder.Services.ConfigureDbContext(configuration);
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());

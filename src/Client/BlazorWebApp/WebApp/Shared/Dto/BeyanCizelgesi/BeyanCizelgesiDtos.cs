@@ -46,6 +46,10 @@ namespace WebApp.Shared.Dto.BeyanCizelgesi
         public bool Var { get; set; }
         public BeyanDurumu Durum { get; set; }
         public bool Otomatik { get; set; }
+        /// <summary>GİB'den inen beyannamenin son yükleme zamanı; belge yoksa null.</summary>
+        public DateTime? GibYukleme { get; set; }
+        /// <summary>GİB'de beyanname var ama hücre elle başka işaretli ya da firmada kapalı.</summary>
+        public bool GibFarki { get; set; }
     }
 
     public class SayacDto

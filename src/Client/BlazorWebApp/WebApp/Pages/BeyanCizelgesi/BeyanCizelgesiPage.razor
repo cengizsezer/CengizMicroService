@@ -13,7 +13,7 @@
 
 @*
     Beyanname → Beyan Çizelgesi. Satırlar aktif firmalar, sütunlar beyannameler; her ayın durumları ayrı.
-    Beyan Takip / Yapılacaklar / Kapanış Kontrolü'nden AYRI modül. Kurallar ve bütün sayılar sunucuda
+    Beyan Takip / Yapılacaklar / Kapanış Kontrolü'nden AYRI modül; GİB'den inen beyanname boş hücreyi ✓ yapar. Kurallar ve bütün sayılar sunucuda
     (BeyanCizelgesiKurucu): istemci yalnız tıklanan hücreyi hemen değiştirir, sayaçlar kayıt bitince yeniden çekilir.
 *@
 
@@ -151,16 +151,20 @@
                                     <td class="bc-durum-hucre">
                                         @if (h is null || !h.Var)
                                         {
-                                            <span class="bc-firmada-yok" title="@FirmadaYokIpucu">
+                                            <span class="bc-firmada-yok" title="@(h is { GibFarki: true } ? $"{GibMetni(h)}; bu firmada yok işaretli. Firmalarım'dan değiştirebilirsiniz." : FirmadaYokIpucu)">
+                                                @if (h is { GibFarki: true })
+                                                {
+                                                    <span class="bc-fark" aria-hidden="true">⚠</span>
+                                                }
                                                 <span class="bc-gizli">@s.Unvan, @k.Ad: bu firmada yok</span>
                                             </span>
                                         }
                                         else
                                         {
                                             <button type="button" class="bc-durum @DurumSinifi(h)"
-                                                    aria-label="@($"{s.Unvan}, {k.Ad}, {DurumAdi(h)}")"
+                                                    aria-label="@($"{s.Unvan}, {k.Ad}, {DurumAdi(h)}{(h.GibYukleme is null ? "" : $", {GibMetni(h)}")}")"
                                                     title="@DurumIpucu(h)"
-                                                    @onclick="() => HucreTikla(s, h, k)">@DurumIsareti(h.Durum)</button>
+                                                    @onclick="() => HucreTikla(s, h, k)">@DurumIsareti(h.Durum)@if (Fark(h)) { <span class="bc-fark" aria-hidden="true">⚠</span> }</button>
                                         }
                                     </td>
                                 }
@@ -389,8 +393,14 @@
         _ => "bekliyor"
     };
 
+    private static string GibMetni(HucreDto h) => $"GİB'den, {h.GibYukleme:dd.MM.yyyy}";
+
+    /// <summary>Tıklamada anında değişsin diye GibFarki yerine durumdan: açık hücrede kural aynıdır.</summary>
+    private static bool Fark(HucreDto h) => h.GibYukleme is not null && h.Durum != BeyanDurumu.Verildi;
+
     private static string DurumIpucu(HucreDto h)
-        => (h.Durum == BeyanDurumu.BuDonemYok && h.Otomatik
+        => (h.GibYukleme is null ? "" : Fark(h) ? $"⚠ {GibMetni(h)} onaylı beyanname var; hücre elle \"{DurumAdi(h)}\" işaretli. " : $"{GibMetni(h)}. ")
+           + (h.Durum == BeyanDurumu.BuDonemYok && h.Otomatik
                ? "Muhtasar 3 aylık: bu ay beyan yok (otomatik). "
                : "")
            + "Tıklayınca: boş → Taslak → Verildi → Problem → Bu dönem yok";

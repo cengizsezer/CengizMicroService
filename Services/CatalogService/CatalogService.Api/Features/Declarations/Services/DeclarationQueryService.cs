@@ -47,6 +47,10 @@ namespace CatalogService.Api.Features.Declarations.Services
 
             var firmalar = (await BeyannameFirmasi.HepsiAsync(_context)).ToDictionary(f => f.Id);
 
+            var idler = declarations.Select(d => d.Id).ToList();
+            var baglar = (await _context.TakipBelgeleri.AsNoTracking().Include(t => t.Belge).Where(t => idler.Contains(t.DeclarationId)).ToListAsync())
+                .GroupBy(t => t.DeclarationId).ToDictionary(g => g.Key, g => g.ToList());
+
             return Gorunur(declarations, firmalar, pasifleriGoster)
                 .GroupBy(x => x.FirmaId)
                 .Select(g =>
@@ -67,7 +71,7 @@ namespace CatalogService.Api.Features.Declarations.Services
                         TotalAmount = g.Sum(x => x.Amount),
                         PaidAmount = g.Where(x => x.PaymentStatus == PaymentStatus.Paid).Sum(x => x.Amount),
                         PendingAmount = g.Where(x => x.PaymentStatus != PaymentStatus.Paid).Sum(x => x.Amount),
-                        Declarations = g.Select(Dto).OrderBy(x => x.DueDate).ToList()
+                        Declarations = g.Select(d => GibOzeti.Dto(d, baglar.GetValueOrDefault(d.Id))).OrderBy(x => x.DueDate).ToList()
                     };
                 })
                 // Eşleşmeyen grup en sonda.
@@ -138,23 +142,5 @@ namespace CatalogService.Api.Features.Declarations.Services
                                                         bool pasifleriGoster)
             => kayitlar.Where(d => d.FirmaId is not int id
                                    || (firmalar.TryGetValue(id, out var f) && (f.Aktif || pasifleriGoster)));
-
-        private static DeclarationDto Dto(Declaration x) => new()
-        {
-            Id = x.Id,
-            CustomerCompanyId = x.CustomerCompanyId,
-            FirmaId = x.FirmaId,
-            TenantNo = x.TenantNo,
-            CompanyName = x.CompanyName,
-            DeclarationType = x.DeclarationType,
-            Year = x.Year,
-            Month = x.Month,
-            Amount = x.Amount,
-            DueDate = x.DueDate,
-            DeclarationStatus = x.DeclarationStatus,
-            PaymentStatus = x.PaymentStatus,
-            PaymentDate = x.PaymentDate,
-            Note = x.Note
-        };
     }
 }

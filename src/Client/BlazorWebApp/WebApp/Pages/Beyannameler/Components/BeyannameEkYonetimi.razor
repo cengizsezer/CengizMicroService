@@ -3,11 +3,14 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Radzen
 @using Radzen.Blazor
+@using WebApp.Application.Services
 @using WebApp.Application.Services.Interfaces
 @using WebApp.Shared.Components
 
 @inject IBeyannameOzetApiService BeyannameApi
 @inject IFileApiService FileApi
+@inject IBeyannameIndirmeApiClient IndirmeApi
+@inject IJSRuntime JS
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 
@@ -32,7 +35,8 @@
 
     @foreach (var tur in Turler)
     {
-        var ek = Ekler.FirstOrDefault(e => e.Tur == tur);
+        var ek = Ekler.FirstOrDefault(e => e.Tur == tur && e.BelgeId is null);
+        var gib = Ekler.Where(e => e.Tur == tur && e.BelgeId is not null && e.Gecerli).ToList();
         var kilitli = tur == BeyannameEkTuru.Dekont && !Odendi;
 
         <RadzenCard Variant="Variant.Outlined" class="rz-p-3">
@@ -41,9 +45,13 @@
 
                 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
                     <RadzenIcon Icon="picture_as_pdf"
-                                Style="@($"font-size:22px; color:{(ek is null ? "var(--dm-ikincil-cerceve)" : "var(--dm-hata)")}")" />
+                                Style="@($"font-size:22px; color:{(ek is null && gib.Count == 0 ? "var(--dm-ikincil-cerceve)" : "var(--dm-hata)")}")" />
                     <RadzenStack Gap="0">
                         <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0"><b>@Ad(tur)</b></RadzenText>
+                        @foreach (var g in gib)
+                        {
+                            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">@GibMetni(g)</RadzenText>
+                        }
                         <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 rz-color-secondary">
                             @if (ek is not null)
                             {
@@ -53,7 +61,7 @@
                             {
                                 @("Dekont yalnız ödendi işaretli beyannameye eklenebilir.")
                             }
-                            else
+                            else if (gib.Count == 0)
                             {
                                 @("Belge yok")
                             }
@@ -62,6 +70,11 @@
                 </RadzenStack>
 
                 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.4rem" AlignItems="AlignItems.Center">
+                    @foreach (var g in gib)
+                    {
+                        <RadzenButton Icon="visibility" Text="Aç" Size="ButtonSize.Small" title="@GibMetni(g)"
+                                      ButtonStyle="ButtonStyle.Light" Click="@(() => GibAc(g))" />
+                    }
                     @if (ek is not null)
                     {
                         <RadzenButton Icon="visibility" Text="Görüntüle" Size="ButtonSize.Small"
@@ -84,6 +97,20 @@
         </RadzenCard>
     }
 
+    @if (Ekler.Any(e => !e.Gecerli))
+    {
+        <details class="by-gecmis">
+            <summary>Önceki beyannameler (@Ekler.Count(e => !e.Gecerli) belge)</summary>
+            @foreach (var g in Ekler.Where(e => !e.Gecerli))
+            {
+                <div>
+                    @Ad(g.Tur) · @GibMetni(g)
+                    <button type="button" @onclick="@(() => GibAc(g))">Aç</button>
+                </div>
+            }
+        </details>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Hata))
     {
         <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" AllowClose="false">@Hata</RadzenAlert>
@@ -96,6 +123,10 @@
                 font-size:13px; color:var(--dm-mat); background:var(--dm-kagit); }
     .by-yukle:hover { background:var(--dm-mat-acik); }
     .by-yukle.pasif { opacity:.5; pointer-events:none; }
+    .by-gecmis { font-size:13px; color:var(--dm-soluk); }
+    .by-gecmis summary { cursor:pointer; }
+    .by-gecmis div { padding:4px 0 0 16px; }
+    .by-gecmis button { border:0; background:none; padding:0 4px; color:var(--dm-mat); text-decoration:underline; cursor:pointer; }
 </style>
 
 @code {
@@ -252,6 +283,10 @@
             Yukleniyor = false;
         }
     }
+
+    private static string GibMetni(BeyannameEkDto g) => $"GİB'den · {g.FileName} · yükleme {g.CreatedAt:dd.MM.yyyy HH:mm}";
+
+    private Task GibAc(BeyannameEkDto g) => GibBelgesi.AcAsync(g.BelgeId!.Value, IndirmeApi, JS, DialogService, NotificationService);
 
     private async Task Goruntule(BeyannameEkDto ek)
     {
