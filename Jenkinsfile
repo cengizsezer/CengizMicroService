@@ -12,23 +12,43 @@ pipeline {
       steps {
         withCredentials([
           file(credentialsId: 'google-vision-json', variable: 'VISIONFILE'),
-          string(credentialsId: 'openai-api-key',  variable: 'OPENAI_KEY')
+          string(credentialsId: 'openai-api-key',  variable: 'OPENAI_KEY'),
+          string(credentialsId: 'jwt-signing-key',   variable: 'JWT_KEY'),
+          string(credentialsId: 'mssql-sa-password', variable: 'SA_PW')
         ]) {
           sh '''
-            set -eux
+            set +x   # Jenkins kabuğu -x ile açılır; sır taşıyan adımda komutlar loga yazılmasın
+            set -eu
+            LC_ALL=C
+
+            # Çalışan site kapatılmadan önce denetlenir. Yalnız harf, rakam, - ve _ : diğer karakterler
+            # .env ve bağlantı dizesinde farklı okunabilir.
+            denetle() {
+              case "$2" in
+                '') echo "HATA: Jenkins'te $1 boş."; exit 1 ;;
+                *[!A-Za-z0-9_-]*) echo "HATA: $1 yalnız harf, rakam, - ve _ içerebilir."; exit 1 ;;
+              esac
+              [ "${#2}" -ge "$3" ] || { echo "HATA: $1 en az $3 karakter olmalı."; exit 1; }
+            }
+            denetle jwt-signing-key "$JWT_KEY" 32
+            denetle mssql-sa-password "$SA_PW" 16
 
             # Vision key'i workspace altına koy (repo ile birlikte mount edeceğiz)
             mkdir -p Services/OCRService/OCRService.Api/Config
             cp "$VISIONFILE" Services/OCRService/OCRService.Api/Config/vision-sa.json
 
             # .env dosyasını üret (sadece CI/Sunucu için)
+            umask 077
+            rm -f .env
             cat > .env <<EOF
 ASPNETCORE_ENVIRONMENT=Production
 OPENAI_API_KEY=${OPENAI_KEY}
+JWT_SIGNING_KEY=${JWT_KEY}
+SA_PASSWORD=${SA_PW}
 GOOGLE_APPLICATION_CREDENTIALS=/app/Services/OCRService/OCRService.Api/Config/vision-sa.json
 EOF
 
-            echo "Created .env for CI with OPENAI_API_KEY, GOOGLE_APPLICATION_CREDENTIALS"
+            echo ".env yazıldı (değerler loga yazılmaz)"
           '''
         }
       }
@@ -38,8 +58,10 @@ EOF
       steps {
         sh '''
           set -eux
+          # Önce derle: hata verirse adım burada durur, çalışan site açık kalır.
+          docker-compose ${COMPOSE_FILES} build
           docker-compose ${COMPOSE_FILES} down || true
-          docker-compose ${COMPOSE_FILES} up --build -d
+          docker-compose ${COMPOSE_FILES} up -d
         '''
       }
     }
@@ -57,7 +79,6 @@ EOF
   post {
     always {
       sh 'docker-compose ${COMPOSE_FILES} ps || true'
-      archiveArtifacts artifacts: '.env', fingerprint: false, onlyIfSuccessful: false
     }
   }
 }

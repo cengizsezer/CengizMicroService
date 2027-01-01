@@ -15,6 +15,7 @@ services:
   web.apigateway:
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY bos, .env dosyasina yazilmali}
       - ASPNETCORE_URLS=http://+:5000
       - TZ=Europe/Istanbul
     ports:
@@ -27,6 +28,8 @@ services:
   identityservice:
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY bos, .env dosyasina yazilmali}
+      - ConnectionStrings__DatabaseConnection=Server=s_sqlserver;Initial Catalog=UserDataBase;Persist Security Info=True;User ID=sa;Password=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali};TrustServerCertificate=true;Encrypt=False
       - ASPNETCORE_URLS=http://+:5005
       - ConsulConfig__Address=http://s_consul:8500
       - ConsulConfig__ServiceAddress=http://c_identityservice:5005
@@ -51,6 +54,8 @@ services:
   catalogservice.api:
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY bos, .env dosyasina yazilmali}
+      - ConnectionStrings__DatabaseConnection=Server=s_sqlserver;Initial Catalog=UserDataBase;Persist Security Info=True;User ID=sa;Password=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali};TrustServerCertificate=true;Encrypt=False
       - ASPNETCORE_URLS=http://+:5004
       - ConsulConfig__Address=http://s_consul:8500
       - ConsulConfig__ServiceAddress=http://c_catalogservice:5004
@@ -81,6 +86,8 @@ services:
     container_name: c_fileapiservice        # ConsulConfig__ServiceAddress ile uyumlu
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY bos, .env dosyasina yazilmali}
+      - ConnectionStrings__DatabaseConnection=Server=s_sqlserver;Initial Catalog=UserDataBase;Persist Security Info=True;User ID=sa;Password=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali};TrustServerCertificate=true;Encrypt=False
       - ASPNETCORE_URLS=http://+:5009
       - ConsulConfig__Address=http://s_consul:8500
       - ConsulConfig__ServiceAddress=http://c_fileapiservice:5009
@@ -113,6 +120,7 @@ services:
     tty: true
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - ConnectionStrings__DatabaseConnection=Server=s_sqlserver;Initial Catalog=UserDataBase;Persist Security Info=True;User ID=sa;Password=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali};TrustServerCertificate=true;Encrypt=False
       - TZ=Europe/Istanbul
     networks:
       - net_backendservices
@@ -162,6 +170,8 @@ services:
     command: ["dotnet", "CatalogService.Api.dll", "--seed-force"]
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?JWT_SIGNING_KEY bos, .env dosyasina yazilmali}
+      - ConnectionStrings__DatabaseConnection=Server=s_sqlserver;Initial Catalog=UserDataBase;Persist Security Info=True;User ID=sa;Password=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali};TrustServerCertificate=true;Encrypt=False
       - TZ=Europe/Istanbul
     networks:
       - net_backendservices
@@ -204,7 +214,8 @@ services:
       - 1433:1433
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=0-jofnvbsvCS!
+      # Yalnız boş veri klasöründe geçerli; var olan sunucuda şifre ALTER LOGIN ile değişir.
+      - MSSQL_SA_PASSWORD=${SA_PASSWORD:?SA_PASSWORD bos, .env dosyasina yazilmali}
     volumes:
       - sqlserver_data:/var/opt/mssql/data
       - sqlserver_log:/var/opt/mssql/log

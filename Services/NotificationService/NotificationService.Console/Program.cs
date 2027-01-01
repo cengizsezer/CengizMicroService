@@ -32,7 +32,10 @@ public class Program
         var serilogConfig = BuildSerilogConfiguration();
 
         System.Console.WriteLine(">>> ENV: " + Env);
-        System.Console.WriteLine(">>> DB: " + appConfig.GetConnectionString("DatabaseConnection"));
+        Ortak.ZorunluAyar.Denetle(appConfig, "NotificationService", veritabani: true);
+        // Bağlantı dizesi şifre taşır; loga yalnız sunucu ve veritabanı adı yazılır.
+        var veritabani = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(appConfig.GetConnectionString("DatabaseConnection"));
+        System.Console.WriteLine($">>> DB: {veritabani.DataSource} / {veritabani.InitialCatalog}");
         System.Console.WriteLine(">>> MQ Host: " + appConfig["RabbitMQ:HostName"]);
 
         Log.Logger = new LoggerConfiguration()

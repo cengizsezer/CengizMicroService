@@ -29,6 +29,8 @@ var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 
+Ortak.ZorunluAyar.Denetle(configuration, "FileApiService", imza: true, veritabani: true);
+
 var serilogConfiguration = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
     .AddJsonFile("Configurations/serilog.json", optional: false)

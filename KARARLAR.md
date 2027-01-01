@@ -3958,3 +3958,15 @@ düzeyinde; bu turda dokunulmadı.
   şubeler toplanır.
 - Beyan Çizelgesi'ne kayıt yazılmaz: belge varsa hücrenin varsayılanı "Verildi" olur, elle
   işaret üstün gelir. Belgesi olmayan firmaya "verilmedi" denmez.
+
+## 159. İmza anahtarı ve sa şifresi depoda değil, Jenkins'te
+
+- Jenkins kayıtları `jwt-signing-key` ve `mssql-sa-password` → `.env` → compose → servislerde
+  `Jwt__SigningKey` ve `ConnectionStrings__DatabaseConnection`. `appsettings.Docker.json` içinde boş.
+- Değer yalnız harf, rakam, `-` ve `_`: `$`, `;` ve tırnak `.env` ile bağlantı dizesinde bozulur.
+- Üç kat denetim: Jenkins adımı (site kapatılmadan önce), compose `:?`, servisin açılışı
+  (`Ortak/ZorunluAyar.cs`). Hiçbiri değeri yazmaz.
+- `.env` artık arşivlenmez. `MSSQL_SA_PASSWORD` var olan veri klasöründe etkisizdir; şifre
+  `ALTER LOGIN` ile değişir.
+- `appsettings.Development.json` içindeki eski anahtar yalnız yerel geliştirme içindir; canlıda
+  kullanılmaz.

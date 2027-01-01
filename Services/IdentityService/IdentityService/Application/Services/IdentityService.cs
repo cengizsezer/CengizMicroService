@@ -372,7 +372,7 @@ namespace IdentityService.Application.Services
                 claims.Add(new Claim("perm", p));
 
             // İmza anahtarı
-            var signingKey = _configuration["Jwt:SigningKey"] ?? _configuration["Jwt:Key"];
+            var signingKey = _configuration["Jwt:SigningKey"];
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey!));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 

@@ -216,7 +216,7 @@ namespace IdentityService.Application.Services.Agent
                 new(AjanClaimleri.AjanTuru, ajan.Tur)
             };
 
-            var signingKey = _config["Jwt:SigningKey"] ?? _config["Jwt:Key"];
+            var signingKey = _config["Jwt:SigningKey"];
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey!));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 

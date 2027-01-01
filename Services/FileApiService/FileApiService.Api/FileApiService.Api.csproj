@@ -43,4 +43,7 @@
 		<None Include="Configurations\**\*.json" CopyToOutputDirectory="Always" />
 	</ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\Ortak\ZorunluAyar.cs" Link="Ortak\ZorunluAyar.cs" />
+  </ItemGroup>
 </Project>

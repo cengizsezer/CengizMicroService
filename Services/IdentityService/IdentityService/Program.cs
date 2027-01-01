@@ -30,6 +30,8 @@ var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 
+Ortak.ZorunluAyar.Denetle(configuration, "IdentityService", imza: true, veritabani: true);
+
 var serilogConfig = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
     .AddJsonFile("Configurations/serilog.json", optional: false)

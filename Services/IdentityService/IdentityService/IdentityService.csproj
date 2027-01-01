@@ -41,4 +41,7 @@
 		<ProjectReference Include="..\..\..\EventBus.Factory\EventBus.Factory.csproj" />
 	</ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\..\Ortak\ZorunluAyar.cs" Link="Ortak\ZorunluAyar.cs" />
+  </ItemGroup>
 </Project>

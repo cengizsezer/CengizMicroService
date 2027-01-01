@@ -22,6 +22,8 @@ var configuration = new ConfigurationBuilder()
     .AddEnvironmentVariables()
     .Build();
 
+Ortak.ZorunluAyar.Denetle(configuration, "Web.ApiGateway", imza: true);
+
 // Environment'e özel ocelot config
 var ocelotConfiguration = new ConfigurationBuilder()
     .SetBasePath(Directory.GetCurrentDirectory())
