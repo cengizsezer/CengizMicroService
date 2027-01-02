@@ -1,0 +1,111 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+@inject IProgramDosyaApiClient Dosyalar
+@inject DialogService Dialog
+
+<section class="msv-kart">
+    <h2>Resmî Gazete’den alınan belgeler</h2>
+    <p>Her belge Resmî Gazete’den bir kez indirilip sitenin kendi deposunda saklanır. Bağlantı kaynağı gösterir.</p>
+    @if (Yonetebilir)
+    {
+        <div class="msv-dgl msv-ic">
+            @if (eksik > 0) { <button type="button" class="msv-dg" disabled="@(durum is not null)" @onclick="HepsiniIndir">Eksik PDF’leri indir (@eksik)</button> }
+            <button type="button" class="msv-dg iki" disabled="@(durum is not null)" @onclick="@(() => Duzenle(null))">Belge ekle</button>
+        </div>
+    }
+    @if (durum is not null) { <p role="status">@durum</p> }
+    @foreach (var h in hatalar) { <p class="msv-hata" role="alert">@h</p> }
+
+    @if (belgeler.Count == 0) { <p>@Yil yılının belgeleri henüz eklenmedi.</p> }
+    else
+    {
+        <table class="msv-stack">
+            <thead><tr><th scope="col">Belge</th><th scope="col">Resmî Gazete</th><th scope="col">Aç</th></tr></thead>
+            <tbody>
+                @foreach (var b in belgeler)
+                {
+                    <tr @key="b.Id">
+                        <td><b>@b.Ad</b><br /><span>@(b.DosyaId is null ? "PDF henüz indirilmedi" : $"Saklandı: {b.DosyaUtc?.ToLocalTime():dd.MM.yyyy}")</span></td>
+                        <td>@b.ResmiGazete</td>
+                        <td>
+                            <MusavirBelgeDugmeleri Belge="b">
+                                @if (Yonetebilir)
+                                {
+                                    @if (b.DosyaId is null) { <button type="button" class="msv-dg" disabled="@(durum is not null)" @onclick="@(() => Indir(new() { b }))">İndir</button> }
+                                    <label class="msv-dg iki">PDF yükle<InputFile @key="@((b.Id, anahtar))" accept=".pdf" disabled="@(durum is not null)" OnChange="@(e => Yukle(b, e))" /></label>
+                                    <button type="button" class="msv-dg iki" @onclick="@(() => Duzenle(b))">Düzenle</button>
+                                }
+                            </MusavirBelgeDugmeleri>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MusavirDto Veri { get; set; } = default!;
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public bool Yonetebilir { get; set; }
+    [Parameter] public EventCallback Degisti { get; set; }
+
+    private List<MusavirBelgeDto> belgeler = new();
+    private readonly List<string> hatalar = new();
+    private string? durum;
+    private int eksik, anahtar;
+
+    protected override void OnParametersSet()
+    {
+        belgeler = Veri.Belgeler.Where(b => b.Yil == Yil).ToList();
+        eksik = belgeler.Count(b => b.DosyaId is null);
+    }
+
+    private Task HepsiniIndir() => Indir(belgeler.Where(b => b.DosyaId is null).ToList());
+
+    /// <summary>Tek tek indirilir; biri inmezse öbürleri sürer, inmeyen elle yüklenebilir.</summary>
+    private async Task Indir(List<MusavirBelgeDto> liste)
+    {
+        hatalar.Clear();
+        for (var i = 0; i < liste.Count; i++)
+        {
+            durum = $"İndiriliyor ({i + 1}/{liste.Count}): {liste[i].Kod}";
+            StateHasChanged();
+            await Bagla(liste[i], await Dosyalar.GazeteIndirAsync(liste[i].Adres));
+        }
+        await Bitir();
+    }
+
+    private async Task Yukle(MusavirBelgeDto b, InputFileChangeEventArgs e)
+    {
+        hatalar.Clear();
+        durum = $"Yükleniyor: {b.Kod}";
+        StateHasChanged();
+        await Bagla(b, await Dosyalar.GazeteYukleAsync(e.File));
+        anahtar++;
+        await Bitir();
+    }
+
+    private async Task Bagla(MusavirBelgeDto b, (GazeteDosyaDto? Sonuc, string? Hata) s)
+    {
+        var hata = s.Hata ?? (s.Sonuc is null ? "Dosya alınamadı." : await Api.DosyaBaglaAsync(b.Id, s.Sonuc.Id));
+        if (hata is not null) hatalar.Add($"{b.Kod}: {hata}");
+    }
+
+    private async Task Bitir()
+    {
+        durum = null;
+        await Degisti.InvokeAsync();
+    }
+
+    private async Task Duzenle(MusavirBelgeDto? b)
+    {
+        var tamam = await Dialog.OpenAsync<MusavirBelgeDialog>(b is null ? "Belge ekle" : "Belgeyi düzenle", new()
+        {
+            [nameof(MusavirBelgeDialog.Belge)] = b!, [nameof(MusavirBelgeDialog.Bolumler)] = Veri.Bolumler, [nameof(MusavirBelgeDialog.Yil)] = Yil
+        }, new DialogOptions { Width = "min(560px, 96vw)" });
+        if (tamam is true) await Degisti.InvokeAsync();
+    }
+}

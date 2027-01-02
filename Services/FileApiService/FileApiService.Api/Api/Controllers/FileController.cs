@@ -122,7 +122,7 @@ namespace FileApiService.Api.Api.Controllers
         public async Task<ActionResult<HttpDataResponse<FileDto>>> Download([FromQuery] int id, [FromServices] IDownloadFileQueryHandler h,
             [FromServices] IFileQueriesRepository kayitlar, CancellationToken ct)
         {
-            if (!await KayitAcikAsync(id, kayitlar, ct)) return NotFound();
+            if (!await KayitAcikAsync(id, kayitlar, ct, DosyaYetkisi.ResmiGazeteSahibi)) return NotFound();
             return await h.HandleAsync(new DownloadFileQuery(id), ct);
         }
 
@@ -153,10 +153,11 @@ namespace FileApiService.Api.Api.Controllers
             return Ok(res); // { data: true/false } — sizin pattern’le uyumlu
         }
 
-        private async Task<bool> KayitAcikAsync(int id, IFileQueriesRepository kayitlar, CancellationToken ct)
+        private async Task<bool> KayitAcikAsync(int id, IFileQueriesRepository kayitlar, CancellationToken ct, string? herkeseAcikSahip = null)
         {
             var kayit = await kayitlar.GetMetaByIdAsync(id, ct);
-            return kayit.IsSuccess && DosyaYetkisi.KayitAcik(User, kayit.Value.CompanyId);
+            return kayit.IsSuccess && (DosyaYetkisi.KayitAcik(User, kayit.Value.CompanyId)
+                                       || (herkeseAcikSahip is not null && kayit.Value.CompanyId == herkeseAcikSahip));
         }
     }
 }

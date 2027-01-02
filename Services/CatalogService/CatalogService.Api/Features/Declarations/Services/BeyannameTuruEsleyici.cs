@@ -35,7 +35,8 @@ namespace CatalogService.Api.Features.Declarations.Services
             foreach (var tur in turler)
                 if (Normalize(tur.Deger) == hedef) return tur;
 
-            var kod = KodOku(hedef);
+            // Sütunun adı "SGK Primi" iken o adla yazılmış kayıtlar da aynı sütuna düşer.
+            var kod = KodOku(hedef) ?? (hedef == "SGK PRIMI" ? "4101" : null);
             if (kod is not null)
                 foreach (var tur in turler)
                     if (!string.IsNullOrWhiteSpace(tur.Kod) && Normalize(tur.Kod) == kod) return tur;

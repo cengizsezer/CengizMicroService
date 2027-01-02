@@ -1,0 +1,199 @@
+@page "/musavir"
+@page "/musavir/{Slug}"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using WebApp.Application.Services
+@using WebApp.Application.Services.Interfaces
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+@inject IPermissionService PermissionService
+@inject DialogService Dialog
+@inject NavigationManager Nav
+
+@*
+    Yıllık had ve tutarlar. Bölümler sol menüde (MenuAlanlari), içerik veritabanında; bölüm kodu adreste (/musavir/gv).
+    Veri bir kez okunur, yıl ve arama istemcide. Bordro hesaplayıcı ve öteki modüller buradan okumaz.
+*@
+
+<div class="msv-kok mat-sayfa">
+    <div class="msv-bas">
+        <h1>@Baslik</h1>
+        @if (veri is not null)
+        {
+            <div class="msv-yil" role="group" aria-label="Yıl">
+                @foreach (var y in veri.Yillar.TakeLast(4))
+                {
+                    <button type="button" aria-pressed="@(y.Yil == yil ? "true" : "false")" @onclick="@(() => YilSec(y.Yil))">@y.Yil</button>
+                }
+                @if (yonetebilir) { <button type="button" title="Yeni yıl ekle" aria-label="Yeni yıl ekle" @onclick="YilEkle">+</button> }
+            </div>
+            <input class="msv-ara" type="search" placeholder="Had ara: yemek, fatura, 313…" aria-label="Had ara" autocomplete="off"
+                   value="@ara" @oninput="@(e => ara = e.Value?.ToString() ?? "")" />
+        }
+    </div>
+
+    @if (yukleniyor)
+    {
+        <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" ShowValue="false" />
+    }
+    else if (veri is null)
+    {
+        <section class="msv-kart"><p>Veriler alınamadı. Sayfayı yenileyin.</p></section>
+    }
+    else if (Araniyor)
+    {
+        <section class="msv-kart">
+            <h2>Arama sonuçları</h2>
+            @if (bulunan.Count == 0) { <p>Bu kelimeyle kalem yok. Madde numarasıyla da arayabilirsiniz, örneğin 313.</p> }
+            else { <MusavirSatirlari Yil="yil" OncekiYil="oncekiYil" Kalemler="@bulunan.Select(b => (b.Kalem, (string?)b.Bolum.Ad)).ToList()" Sec="KalemAc" /> }
+        </section>
+    }
+    else if (Slug == Arsiv)
+    {
+        <MusavirArsivi Veri="veri" Yil="yil" Yonetebilir="yonetebilir" Degisti="Yukle" />
+    }
+    else if (bolum is not null)
+    {
+        @foreach (var b in YilBelgeleri(bolum))
+        {
+            <section class="msv-teblig">
+                <div><b>@b.Ad</b><span>Resmî Gazete @b.ResmiGazete · Yürürlük @b.Yururluk@(b.DosyaId is null ? " · PDF henüz indirilmedi" : "")</span></div>
+                <MusavirBelgeDugmeleri Belge="b" />
+            </section>
+        }
+        @if (!YilBelgeleri(bolum).Any())
+        {
+            @foreach (var b in veri.Belgeler.Where(b => b.BolumId == bolum.Id && b.Yil == yil + 1 && b.OncekiKarsilik is not null))
+            {
+                <section class="msv-teblig"><div><b>@yil karşılığı: @b.OncekiKarsilik</b><span>Belgesi henüz eklenmedi.</span></div></section>
+            }
+        }
+        <div class="msv-kartlar">
+            @foreach (var k in bolum.Kartlar.Where(k => MusavirMetin.Gorunur(k, yil)))
+            {
+                <MusavirKartGorunumu @key="k.Id" Kart="k" Yil="yil" OncekiYil="oncekiYil" KalemSec="KalemAc" IcerikSec="IcerikAc" />
+            }
+        </div>
+    }
+    else
+    {
+        <div class="msv-ana">
+            @foreach (var k in veri.Bolumler.SelectMany(b => b.Kalemler).Where(k => k.AnaAd is not null).OrderBy(k => k.AnaSira))
+            {
+                var onceki = oncekiYil is { } o ? k.Deger(o) : null;
+                <button type="button" @onclick="@(() => KalemAc(k))">
+                    <span>@k.AnaAd</span><b>@MusavirMetin.Bicim(k.Deger(yil))</b>
+                    <span>@(onceki is null ? $"{yil} tutarı" : $"{oncekiYil}: {MusavirMetin.Bicim(onceki)}")@(MusavirMetin.Artis(onceki, k.Deger(yil)) is { Length: > 0 } a ? " · " + a : "")</span>
+                </button>
+            }
+        </div>
+        <div class="msv-kartlar">
+            @foreach (var k in veri.GenelKartlar.Where(k => MusavirMetin.Gorunur(k, yil)))
+            {
+                <MusavirKartGorunumu @key="k.Id" Kart="k" Yil="yil" OncekiYil="oncekiYil" KalemSec="KalemAc" IcerikSec="IcerikAc" />
+            }
+            <section class="msv-kart genis">
+                <h2>Bölümler</h2>
+                <div class="msv-grup">
+                    @foreach (var b in veri.Bolumler)
+                    {
+                        var n = MusavirMetin.Bekleyen(b, yil);
+                        <a href="@($"/musavir/{b.Kod}?yil={yil}")"><b>@b.Ad</b><span>@string.Join(", ", YilBelgeleri(b).Select(x => x.Kod).Append(n > 0 ? $"{n} kalem kesin değil" : "").Where(s => s != ""))</span></a>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private const string Arsiv = "arsiv";
+
+    [Parameter] public string? Slug { get; set; }
+    [SupplyParameterFromQuery(Name = "yil")] public string? YilSorgu { get; set; }
+
+    private MusavirDto? veri;
+    private MusavirBolumDto? bolum;
+    private bool yukleniyor = true, yonetebilir;
+    private int yil;
+    private int? oncekiYil;
+    private string ara = "";
+    private string? sonSlug;
+    private List<MusavirBulunan> bulunan = new();
+
+    private bool Araniyor
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(ara)) return false;
+            bulunan = MusavirMetin.Ara(veri!, ara);
+            return true;
+        }
+    }
+
+    private string Baslik => veri is not null && !string.IsNullOrWhiteSpace(ara) ? $"{MusavirMetin.Ara(veri, ara).Count} sonuç"
+        : Slug == Arsiv ? "Tebliğ PDF arşivi" : bolum?.Ad ?? (yil > 0 ? $"{yil} hadleri" : "Müşavir");
+
+    protected override async Task OnInitializedAsync()
+    {
+        yonetebilir = await PermissionService.HasPermissionAsync("AjanYonetimi.Edit");
+        await Yukle();
+        yukleniyor = false;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Slug != sonSlug) { sonSlug = Slug; ara = ""; }
+        Hazirla();
+    }
+
+    private async Task Yukle()
+    {
+        veri = await Api.HepsiAsync();
+        Hazirla();
+    }
+
+    private void Hazirla()
+    {
+        if (veri is null || veri.Yillar.Count == 0) return;
+        var yillar = veri.Yillar.Select(y => y.Yil).ToList();
+        // Adresteki yıl, yoksa bu yıl, o da tanımlı değilse son yıl.
+        yil = int.TryParse(YilSorgu, out var s) && yillar.Contains(s) ? s : yillar.Contains(DateTime.Today.Year) ? DateTime.Today.Year : yillar[^1];
+        oncekiYil = yillar.Contains(yil - 1) ? yil - 1 : null;
+        bolum = veri.Bolumler.FirstOrDefault(b => string.Equals(b.Kod, Slug, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private IEnumerable<MusavirBelgeDto> YilBelgeleri(MusavirBolumDto b) => veri!.Belgeler.Where(x => x.BolumId == b.Id && x.Yil == yil);
+
+    private void YilSec(int y) => Nav.NavigateTo($"/musavir{(Slug is null ? "" : "/" + Slug)}?yil={y}");
+
+    private async Task KalemAc(MusavirKalemDto k)
+    {
+        var b = veri!.Bolumler.First(x => x.Kalemler.Any(s => s.Id == k.Id));
+        var sonuc = await Dialog.OpenSideAsync<MusavirKalemPaneli>(k.Ad, new()
+        {
+            [nameof(MusavirKalemPaneli.Kalem)] = k, [nameof(MusavirKalemPaneli.Bolum)] = b,
+            [nameof(MusavirKalemPaneli.Yil)] = veri.Yillar.First(y => y.Yil == yil),
+            [nameof(MusavirKalemPaneli.OncekiYil)] = oncekiYil!, [nameof(MusavirKalemPaneli.Belgeler)] = YilBelgeleri(b).ToList()
+        }, new SideDialogOptions { Width = "min(460px, 100vw)", CloseDialogOnOverlayClick = true, ShowMask = true });
+        if (sonuc is true) await Yukle();
+    }
+
+    private Task IcerikAc(MusavirKartDto k) => Pencere<MusavirIcerikDialog>(k.Baslik, new()
+    {
+        [nameof(MusavirIcerikDialog.Kart)] = k, [nameof(MusavirIcerikDialog.Yil)] = yil
+    }, 800);
+
+    private async Task YilEkle()
+    {
+        var yeni = veri!.Yillar[^1].Yil + 1;
+        if (await Pencere<MusavirYilDialog>($"{yeni} yılını ekle", new() { [nameof(MusavirYilDialog.Yil)] = yeni }, 460)) YilSec(yeni);
+    }
+
+    private async Task<bool> Pencere<T>(string baslik, Dictionary<string, object> p, int genislik) where T : ComponentBase
+    {
+        var tamam = await Dialog.OpenAsync<T>(baslik, p, new DialogOptions { Width = $"min({genislik}px, 96vw)" }) is true;
+        if (tamam) await Yukle();
+        return tamam;
+    }
+}

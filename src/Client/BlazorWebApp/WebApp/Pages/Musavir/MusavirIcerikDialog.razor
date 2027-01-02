@@ -1,0 +1,37 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+@inject DialogService Dialog
+
+<div class="msv-kok msv-panel">
+    <form @onsubmit="Kaydet" @onsubmit:preventDefault="true">
+        <label for="msv-metin">@Yil metni</label>
+        <p>Her satır ayrı yazılır, sütunlar | işaretiyle ayrılır. @(Kart.Tur == MusavirKartTuru.Tablo ? "İlk satır tablonun başlığıdır." : "| işaretinden önceki kısım başlıktır.")</p>
+        <textarea id="msv-metin" rows="12" maxlength="8000" @bind="metin"></textarea>
+        @if (hata is not null) { <p class="msv-hata" role="alert">@hata</p> }
+        <div class="msv-dgl">
+            <button class="msv-dg" disabled="@mesgul">Kaydet</button>
+            <button type="button" class="msv-dg iki" @onclick="@(() => Dialog.Close())">Vazgeç</button>
+        </div>
+    </form>
+    <MusavirGecmisi KartId="Kart.Id" />
+</div>
+
+@code {
+    [Parameter] public MusavirKartDto Kart { get; set; } = default!;
+    [Parameter] public int Yil { get; set; }
+    private string? metin, hata;
+    private bool mesgul;
+
+    // Yeni yılda boş başlamasın: son girilen yılın metni taslak olarak gelir, kaydedilmeden görünmez.
+    protected override void OnInitialized()
+        => metin = (Kart.Icerikler.FirstOrDefault(i => i.Yil == Yil) ?? Kart.Icerikler.LastOrDefault(i => i.Yil < Yil))?.Metin;
+
+    private async Task Kaydet()
+    {
+        mesgul = true;
+        hata = await Api.IcerikKaydetAsync(Kart.Id, Yil, metin ?? "");
+        mesgul = false;
+        if (hata is null) Dialog.Close(true);
+    }
+}

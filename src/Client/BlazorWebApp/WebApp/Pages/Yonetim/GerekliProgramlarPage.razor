@@ -1,0 +1,148 @@
+@page "/yonetim/gerekli-programlar"
+@attribute [Authorize]
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using WebApp.Application.Services
+@using WebApp.Application.Services.Interfaces
+@using WebApp.Pages.Yapilacaklar
+@inject IProgramDosyaApiClient Api
+@inject IPermissionService PermissionService
+@inject DialogService Dialog
+@inject NotificationService Notif
+@inject NavigationManager Nav
+
+@*
+    Ofis bilgisayarına kurulan programlar. Giriş yapan herkes indirir; yükleme ve silme yöneticinindir
+    (sunucu aynı izni ayrıca sınar). Program listesi sunucuda: FileApiService Programlar/ProgramTanimlari.cs.
+*@
+
+<YsStiller />
+<style>
+    .gp-kunye { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 16px; margin:.6rem 0; font-size:13px; }
+    .gp-kunye dt { color:var(--dm-soluk); font-weight:400; }
+    .gp-kunye dd { margin:0; overflow-wrap:anywhere; }
+    .gp-kunye code { color:var(--dm-murekkep); font-size:13px; }
+    .gp-adimlar { margin:.3rem 0 .6rem; padding-left:1.3rem; font-size:14px; }
+    .gp-adimlar li { padding:2px 0; }
+    .gp-yonetim { border-top:1px solid var(--dm-cizgi-ince); margin-top:.8rem; padding-top:.6rem; }
+    .gp-eski { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; font-size:13px; padding:4px 0; }
+</style>
+
+<div class="ys-kok mat-sayfa">
+    <div class="ys-ust mat-ustu">
+        <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">Gerekli Programlar</RadzenText>
+    </div>
+
+    @if (yukleniyor)
+    {
+        <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" ShowValue="false" />
+    }
+    else if (programlar is null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" Shade="Shade.Lighter" AllowClose="false">Program listesi alınamadı. Sayfayı yenileyin.</RadzenAlert>
+    }
+    else
+    {
+        @foreach (var p in programlar)
+        {
+            var son = p.Paketler.FirstOrDefault();
+            <div class="ys-kart">
+                <div class="ys-kart-basi">@p.Ad</div>
+                <p class="rz-m-0">@p.Aciklama</p>
+
+                @if (son is null)
+                {
+                    <div class="ys-bos">Henüz paket yüklenmedi.</div>
+                }
+                else
+                {
+                    <dl class="gp-kunye">
+                        <dt>Sürüm</dt><dd><b>@son.Surum</b></dd>
+                        <dt>Tarih</dt><dd>@Tarih(son)</dd>
+                        <dt>Boyut</dt><dd>@Boyut(son.Boyut)</dd>
+                        <dt>SHA-256</dt><dd><code>@son.Sha256</code></dd>
+                    </dl>
+                    <RadzenButton Text="İndir" Icon="download" ButtonStyle="ButtonStyle.Primary" Disabled="@(mesgul is not null)" Click="@(() => Indir(p))" />
+                }
+
+                <div class="ys-grup-ad rz-mt-3">Kurulum</div>
+                <ol class="gp-adimlar">
+                    @foreach (var a in p.Adimlar)
+                    {
+                        <li>@a</li>
+                    }
+                </ol>
+
+                @if (yonetebilir)
+                {
+                    <div class="gp-yonetim">
+                        <div class="ys-grup-ad">Yönetici</div>
+                        <label for="@($"paket-{p.Kod}")" style="display:block;font-size:13px;margin:.3rem 0">Yeni sürüm yükle (ZIP, en çok 200 MB)</label>
+                        <InputFile id="@($"paket-{p.Kod}")" @key="dosyaAnahtari" accept=".zip" disabled="@(mesgul is not null)" OnChange="@(e => Yukle(p, e))" />
+                        @if (mesgul == p.Kod)
+                        {
+                            <div class="ys-bos" role="status">Yükleniyor, sayfayı kapatmayın. Bu işlem birkaç dakika sürebilir.</div>
+                        }
+                        @foreach (var x in p.Paketler)
+                        {
+                            <div class="gp-eski">
+                                <span>@x.Surum · @Tarih(x) · @(x.Yukleyen ?? "—")</span>
+                                <RadzenButton Text="Sil" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Light" Disabled="@(mesgul is not null)" Click="@(() => Sil(p, x))" />
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+    private List<ProgramDto>? programlar;
+    private bool yukleniyor = true, yonetebilir;
+    private string? mesgul;
+    private int dosyaAnahtari;
+
+    protected override async Task OnInitializedAsync()
+    {
+        yonetebilir = await PermissionService.HasPermissionAsync("AjanYonetimi.Edit");
+        programlar = await Api.ProgramlarAsync();
+        yukleniyor = false;
+    }
+
+    private static string Tarih(ProgramPaketDto p) => p.YuklemeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr);
+    private static string Boyut(long b) => (b / 1024m / 1024m).ToString("N1", Tr) + " MB";
+
+    private async Task Indir(ProgramDto p)
+    {
+        var (s, hata) = await Api.ProgramIndirAsync(p.Kod);
+        // Depo dosyayı ZIP türüyle verir; tarayıcı sayfadan ayrılmadan indirir.
+        if (s is not null) Nav.NavigateTo(s.Url, forceLoad: true);
+        else Notif.Notify(NotificationSeverity.Error, "İndirilemedi", hata);
+    }
+
+    private async Task Yukle(ProgramDto p, InputFileChangeEventArgs e)
+    {
+        mesgul = p.Kod;
+        StateHasChanged();
+        var hata = await Api.ProgramYukleAsync(p.Kod, e.File);
+        await Bitir(hata, "Paket yüklendi");
+    }
+
+    private async Task Sil(ProgramDto p, ProgramPaketDto x)
+    {
+        if (await Dialog.Confirm($"{x.Surum} sürümü silinsin mi?", "Paketi sil", new ConfirmOptions { OkButtonText = "Sil", CancelButtonText = "Vazgeç" }) != true) return;
+        mesgul = "sil";
+        await Bitir(await Api.ProgramSilAsync(p.Kod, x.Id), "Paket silindi");
+    }
+
+    private async Task Bitir(string? hata, string tamam)
+    {
+        if (hata is null) { programlar = await Api.ProgramlarAsync(); Notif.Notify(NotificationSeverity.Success, tamam); }
+        else Notif.Notify(NotificationSeverity.Error, "Yapılamadı", hata, 8000);
+        mesgul = null;
+        dosyaAnahtari++; // aynı dosya yeniden seçilebilsin
+    }
+}

@@ -4821,6 +4821,315 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("Mukellefler", (string)null);
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirBelge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Adres")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("BolumId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DosyaEkleyen")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("DosyaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DosyaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kod")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("OncekiKarsilik")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ResmiGazete")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Yururluk")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BolumId");
+
+                    b.HasIndex("Kod")
+                        .IsUnique();
+
+                    b.ToTable("MusavirBelgeleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirBolum", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Kod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("YenidenDegerleme")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kod")
+                        .IsUnique();
+
+                    b.ToTable("MusavirBolumleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirDeger", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BelgeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Durum")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KalemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Metin")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("Sayi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BelgeId");
+
+                    b.HasIndex("KalemId", "Yil")
+                        .IsUnique();
+
+                    b.ToTable("MusavirDegerleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirGecmis", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Eski")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("EskiDurum")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("KalemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("KartId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kullanici")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Yeni")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("YeniDurum")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ZamanUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KalemId");
+
+                    b.HasIndex("KartId");
+
+                    b.ToTable("MusavirGecmisi", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirIcerik", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KartId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KartId", "Yil")
+                        .IsUnique();
+
+                    b.ToTable("MusavirIcerikleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirKalem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("AnaAd")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int?>("AnaSira")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KartId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kod")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Madde")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KartId");
+
+                    b.HasIndex("Kod")
+                        .IsUnique();
+
+                    b.ToTable("MusavirKalemleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirKart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("BolumId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Genis")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("IlkYil")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BolumId");
+
+                    b.HasIndex("Kod")
+                        .IsUnique();
+
+                    b.ToTable("MusavirKartlari", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirYil", b =>
+                {
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("YenidenDegerleme")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.HasKey("Yil");
+
+                    b.ToTable("MusavirYillari", "catalog");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.Parolalar.Domain.Parola", b =>
                 {
                     b.Property<int>("Id")
@@ -6965,6 +7274,80 @@ namespace CatalogService.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("UstHesap");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirBelge", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirBolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bolum");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirDeger", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirBelge", "Belge")
+                        .WithMany()
+                        .HasForeignKey("BelgeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirKalem", "Kalem")
+                        .WithMany()
+                        .HasForeignKey("KalemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Belge");
+
+                    b.Navigation("Kalem");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirGecmis", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirKalem", null)
+                        .WithMany()
+                        .HasForeignKey("KalemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirKart", null)
+                        .WithMany()
+                        .HasForeignKey("KartId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirIcerik", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirKart", "Kart")
+                        .WithMany()
+                        .HasForeignKey("KartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Kart");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirKalem", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirKart", "Kart")
+                        .WithMany()
+                        .HasForeignKey("KartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Kart");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Musavir.MusavirKart", b =>
+                {
+                    b.HasOne("CatalogService.Api.Features.Musavir.MusavirBolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bolum");
                 });
 
             modelBuilder.Entity("CatalogService.Api.Features.Parolalar.Domain.Parola", b =>

@@ -110,6 +110,19 @@ namespace CatalogService.UnitTests.BeyannameIndirme
         }
 
         [Fact]
+        public async Task Zipte_her_sgk_fisi_numarasiyla_durur()
+        {
+            var o = new Ortam();
+            var id = await o.Baslat(1);
+            await o.Yokla();
+            for (var i = 1; i <= 3; i++)
+                Assert.True(await o.S().BelgeEkleAsync("9", id, 1, new($"SGK|2026-11|Merkez|20261215102400|S{i}-3", "SGK", "2026-11", true, new(2026, 12, 15, 10, 24, 0), null), Pdf, default));
+            var idler = (await o.S().EkranAsync(Kisi(), Bas, Bit, default)).Belgeler.Select(b => b.Id).ToList();
+            using var zip = new ZipArchive(new MemoryStream(await o.S().ZipAsync(Kisi(), idler, default)));
+            Assert.Equal(new[] { "Bir/2026-11/SGK tahakkuk 1.pdf", "Bir/2026-11/SGK tahakkuk 2.pdf", "Bir/2026-11/SGK tahakkuk 3.pdf" }, zip.Entries.Select(x => x.FullName));
+        }
+
+        [Fact]
         public async Task Baska_kiracinin_kullanicisi_firma_ve_belge_goremez()
         {
             var o = new Ortam();

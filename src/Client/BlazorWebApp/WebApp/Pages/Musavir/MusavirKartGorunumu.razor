@@ -1,0 +1,54 @@
+@using WebApp.Shared.Dto.Musavir
+@* Bir kart: kalem satırları, kural listesi ya da tablo. Kalemler doluysa (arama sonucu) kartın kendi kalemleri yerine onlar gösterilir. *@
+
+<section class="msv-kart @(Kart.Genis ? "genis" : null)">
+    <h2>
+        <span>@Kart.Baslik</span>
+        @if (Kart.Tur != MusavirKartTuru.Kalem)
+        {
+            <button type="button" class="msv-duzenle" @onclick="@(() => IcerikSec.InvokeAsync(Kart))" aria-label="@($"{Kart.Baslik}: düzenle")" title="Düzenle">
+                <span class="rzi">edit</span>
+            </button>
+        }
+    </h2>
+    @if (Kart.Tur == MusavirKartTuru.Kalem)
+    {
+        <MusavirSatirlari Yil="Yil" OncekiYil="OncekiYil" Kalemler="@Kart.Kalemler.Select(k => (k, (string?)null)).ToList()" Sec="KalemSec" />
+    }
+    else if (Kart.Icerikler.FirstOrDefault(i => i.Yil == Yil) is not { } icerik)
+    {
+        <p>@Yil için henüz girilmedi.</p>
+    }
+    else if (Kart.Tur == MusavirKartTuru.Liste)
+    {
+        <ul class="msv-kurallar">
+            @foreach (var s in MusavirMetin.Satirlar(icerik.Metin))
+            {
+                <li><b>@s[0]</b>@string.Join(" | ", s.Skip(1))</li>
+            }
+        </ul>
+    }
+    else
+    {
+        var t = MusavirMetin.Satirlar(icerik.Metin);
+        <div class="msv-kaydir">
+            <table>
+                <thead><tr>@foreach (var h in t[0]) { <th scope="col">@h</th> }</tr></thead>
+                <tbody>
+                    @foreach (var s in t.Skip(1))
+                    {
+                        <tr>@for (var i = 0; i < s.Length; i++) { <td>@s[i]</td> }</tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MusavirKartDto Kart { get; set; } = default!;
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public int? OncekiYil { get; set; }
+    [Parameter] public EventCallback<MusavirKalemDto> KalemSec { get; set; }
+    [Parameter] public EventCallback<MusavirKartDto> IcerikSec { get; set; }
+}

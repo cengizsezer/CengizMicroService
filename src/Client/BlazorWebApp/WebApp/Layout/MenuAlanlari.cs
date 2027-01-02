@@ -76,6 +76,28 @@ namespace WebApp.Layout
                 new("Takvim", "event", "/calendarpage", Izin: "Calendarpage.View")
             }) { YanMenuYok = true },
 
+            // Bölüm satırları veritabanındaki bölüm kodlarıyla (musavir-hadleri.json) aynı; seçili yıl adreste taşınır.
+            new MenuAlani("Müşavir", new MenuSatiri[]
+            {
+                // Kendi adresi var: "/musavir" olsaydı Radzen onu bütün bölümlerde de seçili gösterirdi.
+                new("Genel bakış", "dashboard", "/musavir/genel", EkOnekler: "/musavir"),
+                new("Gelir vergisi", "payments", "/musavir/gv"),
+                new("Vergi usul (VUK)", "gavel", "/musavir/vuk"),
+                new("KDV ve e-Belge", "receipt_long", "/musavir/kdv"),
+                new("YMM tasdik sınırları", "verified", "/musavir/ymm"),
+                new("Kurumlar vergisi istisnaları", "business", "/musavir/kv"),
+                new("Ar-Ge ve teknopark", "science", "/musavir/arge"),
+                new("Ücret ve SGK", "badge", "/musavir/ucret"),
+                new("Damga vergisi", "approval", "/musavir/dv"),
+                new("Harçlar", "account_balance", "/musavir/harc"),
+                new("Emlak ve değerli konut", "home", "/musavir/emlak"),
+                new("Veraset ve intikal", "family_restroom", "/musavir/viv"),
+                new("Motorlu taşıtlar", "directions_car", "/musavir/mtv"),
+                new("Çevre temizlik vergisi", "recycling", "/musavir/ctv"),
+                new("Mali müşavirlik ücretleri", "request_quote", "/musavir/tarife"),
+                new("Tebliğ PDF arşivi", "picture_as_pdf", "/musavir/arsiv")
+            }) { SorguyuTasir = true },
+
             new MenuAlani("Firma Panosu", new MenuSatiri[]
             {
                 new("İş Takip", "grid_on", "/is-takip-panosu"),
@@ -157,6 +179,7 @@ namespace WebApp.Layout
                     new("Parolalar", "key", "/yonetim/parolalar"),
                     // Ajan yönetimi rolde değil izinde (KARARLAR §131); sayfa aynı izni kendi de sorguluyor.
                     new("Ajanlar", "smart_toy", "/yonetim/ajanlar", Izin: "AjanYonetimi.View"),
+                    new("Gerekli Programlar", "install_desktop", "/yonetim/gerekli-programlar"),
                     new("Admin", "manage_accounts", "/admin/users", Rol: Admin)
                 }),
                 new("Şirket", "business_center", Alt: new MenuSatiri[]

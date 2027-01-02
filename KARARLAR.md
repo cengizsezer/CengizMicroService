@@ -3950,7 +3950,7 @@ düzeyinde; bu turda dokunulmadı.
   1048. 1046 ve 1048 için sütun ya da tür açılmaz (kullanıcı kararı, 2026-12-31); kod dökümü
   detayda ve hücre ipucunda. Fişin her satırı tek hücreye gider: kendi sütunu olan kod (ör. 0095)
   oraya, kalanı ana hücreye. Hücrelerin toplamı fiş toplamıdır, kod iki kez sayılmaz.
-  4101 sütunu GİB'den doldurulmaz.
+  4101 sütunu yalnız SGK'nın kendi fişlerinden dolar (§160).
 - `Declarations.Amount` ve `DueDate` zorunlu kaldı; değerin elle mi, GİB'den mi, boş mu olduğu
   `TutarKaynagi` / `VadeKaynagi` sütununda. Eski kayıtlar "elle" sayılır: ezilmez, fark uyarı olur.
   Ödenmiş kaydın tutarı düzeltme gelse de değişmez.
@@ -3970,3 +3970,48 @@ düzeyinde; bu turda dokunulmadı.
   `ALTER LOGIN` ile değişir.
 - `appsettings.Development.json` içindeki eski anahtar yalnız yerel geliştirme içindir; canlıda
   kullanılmaz.
+
+## 160. SGK tahakkuku stopajdan ayrı hücrededir
+
+- Özet'te SGK sütunu stopajın hemen sağında, başlığı "SGK". Kurulu veritabanında sıra ve ad
+  `SgkSutunuStopajinYaninda` migration'ıyla değişir; Tanımlar'da elle değiştirilmiş tanıma dokunmaz.
+- SGK tutarı stopaj hücresine eklenmez. MUHSGK fişinde 4101 satırı çıkarsa o da eklenmez,
+  hücre açıklamasında "SGK sütununa ait" diye yazar.
+- Program her fişi `SGK|dönem|şube|yükleme|S2-3` anahtarıyla yükler (3 fişin 2.si). Hücre,
+  fişlerin hepsi gelip okununca toplam gösterir; biri eksikse "eksik fiş var", firması ya da dönemi
+  doğrulanamamışsa "kontrol edin" yazar. Yarım toplam yazılmaz.
+- SGK'nın beyannamesi yoktur: simgesi gösterilmez, eksik sayılmaz. Fişlerin her biri ayrı açılır.
+- Beyan Çizelgesi'nde SGK sütunu yoktur, fiş orada hiçbir şeyi değiştirmez.
+- `SgkFisOkuyucu` fişin "ÖDENECEK NET TUTAR" satırını alır (üç gerçek fişle denendi), ara toplamları
+  almaz. Fişte son ödeme tarihi yazmaz: vade boş kalır, hesaplanmaz.
+- Program inmiş fişi yeniden doğrulayıp notu değiştirirse site aynı dosyada notu günceller, tutarı
+  yeniden okur; "kontrol edin" böyle kalkar.
+- DOĞRULANMADI: Düzeltme beyannamesinin fişi yalnız
+  farkı içeriyorsa "son yüklenen geçerli" kuralı SGK için yeniden ele alınmalı.
+
+## 161. Gerekli Programlar: paket dosya deposunda, yükleme yöneticide
+
+- Ayarlar › Yönetim › Gerekli Programlar. Program listesi kodda (`FileApiService` `Programlar/ProgramTanimlari.cs`);
+  yeni program bir satır. Yüklenen paketlerin künyesi `ProgramPaketleri` tablosunda, ZIP MinIO'da
+  (`programlar/…`). ZIP depoya ve imaja girmez.
+- İndirme girişli herkese açık, 3 dakikalık adresle. Yükleme ve silme `perm=AjanYonetimi.Edit`
+  (ajan token'ı giremez). Yeni izin açılmadı: paketi kuran ile ajan anahtarını veren aynı kişi.
+- Sürüm dosya adından okunur (`BeyannameIndirici-1.2.3.zip`), SHA-256 sunucuda hesaplanır. Aynı sürüm
+  ikinci kez yüklenmez. Kökünde exe olmayan ya da PDF, log, Excel gibi dosya taşıyan ZIP reddedilir.
+- 200 MB sınırı üç yerde birlikte değişir: nginx `/api/file/v1/programlar`, gateway `Program.cs`
+  (yalnız girişli istek), `ProgramPaketServisi.EnFazlaBayt`. Öteki yüklemeler 20 MB kalır.
+
+## 162. Müşavir: yıllık hadler veritabanında, başka modüle bağlı değil
+
+- Tablolar `catalog.Musavir*` (global). Başlangıç verisi `SeedFiles/musavir-hadleri.json`: her açılışta
+  yalnız olmayan kayıt eklenir, sayfadan düzeltilen ezilmez. JSON'da var olan bir tutarı değiştirmek
+  canlıyı DEĞİŞTİRMEZ; düzeltme sayfadan yapılır.
+- Yıl eklemek kod gerektirmez: "+" yılı bütün kalemlerle "Bekleniyor" açar, tutar, metin ve belge
+  sayfadan girilir. Bölüm eklemek menü satırı ister (`MenuAlanlari`); test ikisini karşılaştırır.
+- Tutar ve metin düzeltme Vergi Takvimi gibi girişli herkese açık, ajan giremez; eski değer, kişi ve
+  zaman `MusavirGecmisi`'nde. Yıl, belge ve PDF işleri `AjanYonetimi.Edit` ister.
+- "Kesin" yalnız tebliğ metninde aynen görülen değerdir. 2026 tutarlarının durumu boştur: tebliğle
+  karşılaştırılmadı. Boş 2026 tutarı tahminle doldurulmadı.
+- PDF'i sunucu yalnız `https://(www.)resmigazete.gov.tr/….pdf` adresinden, yönlendirme izlemeden
+  indirir ve `%PDF-` ile başladığına bakar. Site program adı göndermeyen isteğe yanıt vermiyor.
+- Bordro hesaplayıcı ve öteki modüller buradan okumaz, burası onların parametrelerine dokunmaz.

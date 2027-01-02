@@ -208,6 +208,9 @@ builder.Services.AddScoped<CatalogService.Api.Features.Anasayfa.Services.IFirmaK
 // Kullanılan sistemler: ortak sistem listesi (Yönetim → Sistemler) + firma atamaları.
 builder.Services.AddScoped<CatalogService.Api.Features.Sistemler.Services.ISistemService,
                            CatalogService.Api.Features.Sistemler.Services.SistemService>();
+
+// Müşavir: yıllık hadler ve tebliğler.
+builder.Services.AddScoped<CatalogService.Api.Features.Musavir.MusavirService>();
 builder.Services.AddScoped<IFirmaService, FirmaService>();
 builder.Services.AddScoped<IMukellefService, MukellefService>();
 builder.Services.AddScoped<IMukellefImportService, MukellefImportService>();
@@ -719,6 +722,10 @@ IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = 'pkf')
             // Kullanılan sistemler: ortak liste (Luca, ORKA, DijitalPlanet…); eksik olanı ekler.
             await SeedAdimi.CalistirAsync(logger, "Sistemler", ctxOnce,
                 () => CatalogService.Api.Features.Sistemler.SistemSeed.SeedVeLoglaAsync(ctxOnce, logger));
+
+            // Müşavir: 2026/2027 hadleri; yalnız olmayan kayıt eklenir, sayfadan düzeltilene dokunulmaz.
+            await SeedAdimi.CalistirAsync(logger, "Müşavir", ctxOnce,
+                () => CatalogService.Api.Features.Musavir.MusavirSeed.SeedVeLoglaAsync(ctxOnce, app.Environment.ContentRootPath, logger));
 
             // İş tarifleri (Prompt 14): tek seferlik, tablo boşsa mevcut işlerden üretilir. Farklı
             // metinli kayıt bağlanmaz, başlık başlık loglanır. Sistemler'den sonra (SistemId FK).

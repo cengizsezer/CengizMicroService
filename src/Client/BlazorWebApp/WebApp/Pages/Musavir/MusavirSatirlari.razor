@@ -1,0 +1,25 @@
+@using WebApp.Shared.Dto.Musavir
+
+<div class="msv-sat bs @(OncekiYil is null ? "tek" : null)">
+    <span>Kalem</span>
+    @if (OncekiYil is not null) { <span class="es">@OncekiYil</span> }
+    <span class="es">@Yil (TL)</span>
+</div>
+@foreach (var (k, ek) in Kalemler)
+{
+    var bu = k.Deger(Yil);
+    var onceki = OncekiYil is { } o ? k.Deger(o) : null;
+    <button type="button" class="msv-sat @(OncekiYil is null ? "tek" : null)" @onclick="@(() => Sec.InvokeAsync(k))">
+        <span>@k.Ad<em>@(ek is null ? "" : ek + " · ")@k.Madde @if (bu?.Durum is MusavirDurum.TeyitEt or MusavirDurum.Bekleniyor) { <MusavirRozet Durum="bu.Durum" /> }</em></span>
+        @if (OncekiYil is not null) { <span class="es">@MusavirMetin.Bicim(onceki)</span> }
+        <span class="ye">@MusavirMetin.Bicim(bu)@if (MusavirMetin.Artis(onceki, bu) is { Length: > 0 } a) { <em>@a</em> }</span>
+    </button>
+}
+
+@code {
+    /// <summary>Kalem ve altında gösterilecek ek bilgi (aramada bölüm adı).</summary>
+    [Parameter, EditorRequired] public List<(MusavirKalemDto Kalem, string? Ek)> Kalemler { get; set; } = default!;
+    [Parameter] public int Yil { get; set; }
+    [Parameter] public int? OncekiYil { get; set; }
+    [Parameter] public EventCallback<MusavirKalemDto> Sec { get; set; }
+}

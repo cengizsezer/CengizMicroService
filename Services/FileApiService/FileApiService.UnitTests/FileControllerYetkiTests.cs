@@ -27,7 +27,7 @@ namespace FileApiService.UnitTests;
 public sealed class FileControllerYetkiTests : IAsyncLifetime
 {
     private const string Anahtar = "yalniz-test-icin-uydurma-anahtar-0123456789";
-    private const int Kayit201 = 1, Kayit105 = 2, KayitGenel = 3;
+    private const int Kayit201 = 1, Kayit105 = 2, KayitGenel = 3, KayitGazete = 4;
     private readonly Sahte _sahte = new();
     private WebApplication _app = null!;
 
@@ -120,6 +120,13 @@ public sealed class FileControllerYetkiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Resmi_gazete_belgesini_herkes_acar_kimse_bu_uctan_silemez()
+    {
+        Assert.Equal(HttpStatusCode.OK, await Iste("GET", "download?id=4", Token()));
+        Assert.Equal(HttpStatusCode.NotFound, await Iste("DELETE", "delete?id=4", Token()));
+    }
+
+    [Fact]
     public async Task Kiracisiz_token_kiraci_kaydini_acamaz() => Assert.Equal(HttpStatusCode.NotFound, await Iste("GET", "download?id=1", Token(kiraci: null)));
 
     [Theory, MemberData(nameof(Uclar))]
@@ -185,6 +192,7 @@ public sealed class FileControllerYetkiTests : IAsyncLifetime
             Kayit201 => Result.Ok(new FileMetaDto { CompanyId = "201" }),
             Kayit105 => Result.Ok(new FileMetaDto { CompanyId = "105" }),
             KayitGenel => Result.Ok(new FileMetaDto { CompanyId = "GENERIC" }),
+            KayitGazete => Result.Ok(new FileMetaDto { CompanyId = DosyaYetkisi.ResmiGazeteSahibi }),
             _ => Result.Fail<FileMetaDto>("yok")
         });
         public Task<IEnumerable<FileInfoDto>> GetFilesInfo(string? a, string? b, string? c, string? d, string? e, CancellationToken ct) => throw new NotSupportedException();

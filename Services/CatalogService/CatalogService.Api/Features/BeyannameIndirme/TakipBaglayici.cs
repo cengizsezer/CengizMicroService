@@ -46,6 +46,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             "KDV1" => "0015",
             "KDV2" => "4017",
             "MUHSGK" => Muhtasar,
+            GibOzeti.Sgk => Sgk,
             "DAMGA" or "DAMGAVERGISI" => "0040",
             "KGECICI" or "GECICI" or "GECICIVERGI" or "KURUMGECICI" or "KURUMGECICIVERGI" => "0033",
             "KURUMLAR" or "KURUMLARVERGISI" => "0010",
@@ -136,8 +137,8 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             if (firma is null) return Sonuc("Firma bulunamadı.");
             if (AnaKod(tur) is not { } anaKod) return Sonuc("Bu beyanname türünün Takip'te sütunu yok.");
 
-            var fisBelgesi = b.Belgeler.FirstOrDefault(x => x.Tahakkuk);
-            var fis = fisBelgesi is null ? null : TahakkukOkuyucu.Oku(await _db.BelgeIcerikleri.AsNoTracking().Where(x => x.BelgeId == fisBelgesi.Id).Select(x => x.Pdf).SingleAsync(ct));
+            var fisBelgesi = tur == GibOzeti.Sgk ? null : b.Belgeler.FirstOrDefault(x => x.Tahakkuk);   // SGK fişleri aşağıda tek tek okunur
+            var fis = fisBelgesi is null ? null : TahakkukOkuyucu.Oku(await Pdf(fisBelgesi.Id, ct));
             if (fis?.Vkn is { } vkn && vkn != firma.VergiKimlikNo?.Trim()) return Sonuc("Tahakkuktaki VKN firmanınkiyle aynı değil.");
             if (fis?.Donem is { } d && d != donem) return Sonuc("Tahakkuktaki dönem belgenin dönemiyle aynı değil.");
 
@@ -148,13 +149,13 @@ namespace CatalogService.Api.Features.BeyannameIndirme
 
             // Fişin her satırı tek bir hücreye gider: kendi sütunu (ya da kaydı) olan kod oraya, geri kalanı ana kodun hücresine.
             // Böylece hücrelerin toplamı fişin ödenecek toplamıdır ve hiçbir kod iki kez sayılmaz.
-            // 4101 GİB'den doldurulmaz (SGK'nın kendi tahakkuku inmiyor).
+            // 4101 sütunu yalnız SGK'nın kendi fişlerinden dolar; MUHSGK fişindeki 4101 satırı hiçbir hücreye eklenmez (§160).
             var satirlar = fis?.Satirlar ?? Array.Empty<TahakkukSatiri>();
             bool KaydiVar(string kod) => hucreler.Any(x => KayitKodu(x) == kod);
             var kodlar = satirlar.Select(s => s.Kod).Where(k => k != Sgk && (Sutun(k) is not null || KaydiVar(k))).ToList();
             // Önceki beyannamenin bağlı olduğu sütun düzeltmede yoksa da yeni beyanname onu geçersiz kılar.
             kodlar.AddRange(hucreler.Where(x => baglar[x].Any(t => t.Belge!.Tur == tur && GibOzeti.Parcala(t.Belge).Sube == b.Sube)).Select(KayitKodu).OfType<string>());
-            bool Ayri(string kod) => kod != anaKod && (kodlar.Contains(kod) || (kod == Sgk && KaydiVar(Sgk)));
+            bool Ayri(string kod) => kod != anaKod && (kodlar.Contains(kod) || kod == Sgk);
             // MUHSGK fişinde 0003 yoksa ve ona düşen başka tutar da yoksa boş 0003 kaydı açılmaz.
             if (anaKod != Muhtasar || kodlar.Count == 0 || satirlar.Any(s => s.Odenecek != 0 && !Ayri(s.Kod))) kodlar.Insert(0, anaKod);
             kodlar = kodlar.Distinct().ToList();
@@ -185,10 +186,14 @@ namespace CatalogService.Api.Features.BeyannameIndirme
                 var liste = baglar[kayit];
                 var oncekiVar = liste.Any(t => t.Belge!.Tur == tur && GibOzeti.Parcala(t.Belge) is var p && p.Sube == b.Sube && p.Beyan != GibOzeti.Parcala(b.Ornek).Beyan);
 
+                // Programın notu sonradan değişebilir ("kontrol edin" kalkar): bağlı SGK fişi de yeniden okunur.
+                if (tur == GibOzeti.Sgk)
+                    foreach (var bagli in liste.Where(t => b.Belgeler.Any(x => x.Id == t.BelgeId)).ToList()) SgkYaz(bagli, await Pdf(bagli.BelgeId, ct));
                 foreach (var belge in b.Belgeler.Where(x => liste.All(t => t.BelgeId != x.Id)))
                 {
                     var bag = new TakipBelgesi { Declaration = kayit, BelgeId = belge.Id, Belge = belge, EklenmeZamani = _saat.GetUtcNow().UtcDateTime };
-                    if (belge.Tahakkuk) FisiYaz(bag, fis!, kod, kod == anaKod ? s => !Ayri(s.Kod) : s => s.Kod == kod, kodGerekli: kod != Muhtasar);
+                    if (tur == GibOzeti.Sgk) SgkYaz(bag, await Pdf(belge.Id, ct));
+                    else if (belge.Tahakkuk) FisiYaz(bag, fis!, kod, kod == anaKod ? s => !Ayri(s.Kod) : s => s.Kod == kod, kodGerekli: kod != Muhtasar);
                     _db.TakipBelgeleri.Add(bag);
                     if (!liste.Contains(bag)) liste.Add(bag);
                 }
@@ -216,10 +221,23 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             else
             {
                 (bag.Tutar, bag.Vade) = (satirlar.Sum(s => s.Odenecek), satirlar.Min(s => s.Vade));
-                var kalan = fis.Satirlar.Where(s => !buHucrenin(s)).ToList();
-                metin = $"Tahakkuk: {Dokum(satirlar)}." + (kalan.Count == 0 ? "" : $" Ayrı hücrede: {Dokum(kalan)}.");
+                var kalan = fis.Satirlar.Where(s => !buHucrenin(s) && s.Kod != Sgk).ToList();
+                var sgk = fis.Satirlar.Where(s => s.Kod == Sgk).ToList();
+                metin = $"Tahakkuk: {Dokum(satirlar)}." + (kalan.Count == 0 ? "" : $" Ayrı hücrede: {Dokum(kalan)}.") + (sgk.Count == 0 ? "" : $" Eklenmedi, SGK sütununa ait: {Dokum(sgk)}.");
             }
             bag.Aciklama = metin.Length > 300 ? metin[..299] + "…" : metin;
+        }
+
+        private Task<byte[]> Pdf(Guid belgeId, CancellationToken ct) => _db.BelgeIcerikleri.AsNoTracking().Where(x => x.BelgeId == belgeId).Select(x => x.Pdf).SingleAsync(ct);
+
+        private static void SgkYaz(TakipBelgesi bag, byte[] pdf)
+        {
+            var (no, toplam) = GibOzeti.SgkNo(bag.Belge!);
+            var ad = toplam > 1 ? $"SGK fişi {no}/{toplam}" : "SGK fişi";
+            if (GibOzeti.SgkKontrol(bag.Belge!)) { (bag.Tutar, bag.Vade, bag.Aciklama) = (null, null, $"{ad}: {bag.Belge!.Not}; tutarı alınmadı."); return; }
+            var fis = SgkFisOkuyucu.Oku(pdf);
+            (bag.Tutar, bag.Vade) = (fis.Tutar, fis.Vade);
+            bag.Aciklama = fis.Tutar is { } t ? $"{ad}: {GibOzeti.Para(t)}." : $"{ad}: tutar alınmadı, {fis.Neden}.";
         }
 
         private static void Guncelle(Declaration d, GibDurumu g)

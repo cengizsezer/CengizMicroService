@@ -11,6 +11,9 @@ namespace WebApp.Pages.Beyannameler.Components
     /// </summary>
     public static class GibBelgesi
     {
+        /// <summary>SGK'nın beyannamesi yoktur, yalnız tahakkuk fişleri vardır: o sütunda beyanname simgesi gösterilmez.</summary>
+        public static bool SgkMi(string? beyannameTuru) => beyannameTuru?.Trim() is { } t && (t.StartsWith("SGK", StringComparison.OrdinalIgnoreCase) || t.StartsWith("4101", StringComparison.Ordinal));
+
         public static async Task AcAsync(Guid belgeId, IBeyannameIndirmeApiClient api, IJSRuntime js, DialogService pencere, NotificationService bildirim)
         {
             var (ad, icerik, hata) = await api.BelgeAsync(belgeId);

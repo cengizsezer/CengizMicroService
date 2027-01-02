@@ -11,6 +11,10 @@ public class MenuAlanlariTests
     [InlineData("/donem-klasorleri", "Firma Panosu", "Dönem Klasörleri")]
     [InlineData("/kapanis-kontrol?sekme=firma&yil=2026&ay=11", "Firma Panosu", "Kapanış Kontrolü")]
     [InlineData("/calendarpage", "Takvim", "Takvim")]
+    [InlineData("/musavir?yil=2026", "Müşavir", "Genel bakış")]
+    [InlineData("/musavir/gv?yil=2026", "Müşavir", "Gelir vergisi")]
+    [InlineData("/musavir/arsiv", "Müşavir", "Tebliğ PDF arşivi")]
+    [InlineData("/yonetim/gerekli-programlar", "Ayarlar", "Gerekli Programlar")]
     [InlineData("/assignedtaskpage", "Firma Panosu", "Görevlerim")]
     [InlineData("/beyannameler", "Beyanname", null)]
     [InlineData("/beyannameler/ozet", "Beyanname", "Özet")]
@@ -58,7 +62,7 @@ public class MenuAlanlariTests
     [Fact]
     public void Ust_bant_sirasi_Hesaplamalar_Finans_ile_Bilgi_arasinda()
         => Assert.Equal(
-            new[] { "Anasayfa", "Takvim", "Firma Panosu", "Beyanname", "Mutabakat", "Raporlar", "Analiz", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
+            new[] { "Anasayfa", "Takvim", "Müşavir", "Firma Panosu", "Beyanname", "Mutabakat", "Raporlar", "Analiz", "Finans", "Hesaplamalar", "Bilgi", "Ayarlar" },
             MenuAlanlari.Hepsi.Select(a => a.Ad));
 
     [Fact]

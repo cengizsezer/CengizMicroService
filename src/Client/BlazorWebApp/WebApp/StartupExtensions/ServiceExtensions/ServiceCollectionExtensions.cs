@@ -172,6 +172,9 @@ namespace WebApp.StartupExtensions.ServiceExtensions
                 new FirmaKlasorleriApiClient(sp.GetRequiredService<HttpClient>()));
             services.AddScoped<ISistemApiClient>(sp =>
                 new SistemApiClient(sp.GetRequiredService<HttpClient>()));
+            // Müşavir: yıllık hadler ve tebliğler.
+            services.AddScoped<IMusavirApiClient>(sp =>
+                new MusavirApiClient(sp.GetRequiredService<HttpClient>()));
             services.AddScoped<ISonFirmalarStore>(sp =>
                 new SonFirmalarStore(sp.GetRequiredService<Blazored.LocalStorage.ILocalStorageService>()));
 
@@ -270,17 +273,24 @@ namespace WebApp.StartupExtensions.ServiceExtensions
         public static IServiceCollection AddFileApiClient(this IServiceCollection services,
             WebAssemblyHostBuilder builder)
         {
-            services.AddHttpClient<IFileApiService, FileApiService>((sp, http) =>
-            {
-                var nav = sp.GetRequiredService<NavigationManager>();
-                var baseUrl = builder.HostEnvironment.IsDevelopment()
-                    ? "http://localhost:5009/api/file/v1/"
-                    : new Uri(new Uri(nav.BaseUri), "api/file/v1/").ToString();
-                http.BaseAddress = new Uri(baseUrl);
-            })
-            .AddHttpMessageHandler<AuthTokenHandler>()
-            .AddHttpMessageHandler<TenantHeaderHandler>()
-            .AddHttpMessageHandler<RefreshTokenCorridor>();
+            Uri Kok(IServiceProvider sp) => builder.HostEnvironment.IsDevelopment()
+                ? new Uri("http://localhost:5009/api/file/v1/")
+                : new Uri(new Uri(sp.GetRequiredService<NavigationManager>().BaseUri), "api/file/v1/");
+
+            services.AddHttpClient<IFileApiService, FileApiService>((sp, http) => http.BaseAddress = Kok(sp))
+                .AddHttpMessageHandler<AuthTokenHandler>()
+                .AddHttpMessageHandler<TenantHeaderHandler>()
+                .AddHttpMessageHandler<RefreshTokenCorridor>();
+
+            // Kurulum paketi yüklemesi dakikalar sürer; süresi yalnız bu istemcide uzun.
+            services.AddHttpClient<IProgramDosyaApiClient, ProgramDosyaApiClient>((sp, http) =>
+                {
+                    http.BaseAddress = Kok(sp);
+                    http.Timeout = TimeSpan.FromMinutes(30);
+                })
+                .AddHttpMessageHandler<AuthTokenHandler>()
+                .AddHttpMessageHandler<TenantHeaderHandler>()
+                .AddHttpMessageHandler<RefreshTokenCorridor>();
 
             return services;
         }

@@ -1,0 +1,31 @@
+@using WebApp.Application.Services.Interfaces
+@using WebApp.Shared.Components
+@using WebApp.Shared.Dto.Musavir
+@inject IFileApiService Dosyalar
+@inject DialogService Dialog
+
+<div class="msv-dgl">
+    @if (Belge.DosyaId is not null)
+    {
+        <button type="button" class="msv-dg" @onclick="Goster">PDF’i gör</button>
+    }
+    <a class="msv-dg iki" href="@Belge.Adres" target="_blank" rel="noopener">Resmî Gazete ↗</a>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MusavirBelgeDto Belge { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task Goster()
+    {
+        string? url = null;
+        try { url = (await Dosyalar.GetDownloadAsync(Belge.DosyaId!.Value))?.PresignedUrl; }
+        catch (Exception) { /* pencere "adres alınamadı" der */ }
+        await Dialog.OpenAsync<PdfGoruntuleyiciDialog>(Belge.Kod, new()
+        {
+            [nameof(PdfGoruntuleyiciDialog.PresignedUrl)] = url ?? "",
+            [nameof(PdfGoruntuleyiciDialog.Baslik)] = Belge.Ad
+        }, PdfGoruntuleyiciDialog.PencereSecenekleri());
+    }
+}

@@ -50,12 +50,12 @@ namespace CatalogService.Api.Features.Declarations.Services
             var baglar = await _db.TakipBelgeleri.AsNoTracking().Include(t => t.Belge)
                 .Where(t => t.DeclarationId == declarationId).ToListAsync(ct);
             var gecerli = GibOzeti.Hesapla(baglar)?.Gecerli;
-            ekler.AddRange(baglar.OrderByDescending(t => t.Belge!.YuklemeZamani).Select(t => new BeyannameEkDto
+            ekler.AddRange(baglar.OrderByDescending(t => t.Belge!.YuklemeZamani).ThenBy(t => GibOzeti.SgkNo(t.Belge!).No).Select(t => new BeyannameEkDto
             {
                 DeclarationId = declarationId,
                 BelgeId = t.BelgeId,
                 Tur = t.Belge!.Tahakkuk ? BeyannameEkTuru.Tahakkuk : BeyannameEkTuru.Beyanname,
-                FileName = $"{t.Belge.Tur} {t.Belge.Donem}{(GibOzeti.Parcala(t.Belge).Sube is { Length: > 0 } s && s != "0" ? $" · şube {s}" : "")}",
+                FileName = $"{t.Belge.Tur} {t.Belge.Donem}{(GibOzeti.Parcala(t.Belge).Sube is { Length: > 0 } s && s != "0" ? $" · şube {s}" : "")}{(GibOzeti.SgkNo(t.Belge) is { Toplam: > 1 } n ? $" · fiş {n.No}/{n.Toplam}" : "")}",
                 Length = t.Belge.Boyut,
                 CreatedAt = t.Belge.YuklemeZamani,
                 Gecerli = gecerli!.Contains(t)

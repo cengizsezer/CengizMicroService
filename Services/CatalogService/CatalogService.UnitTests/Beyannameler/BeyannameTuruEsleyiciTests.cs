@@ -69,8 +69,8 @@ namespace CatalogService.UnitTests.Beyannameler
         public void Kodsuz_saklanan_tur_kodla_da_bulunur()
         {
             // Eski listede "SGK" kodsuzdu; kayıtlarda "4101 SGK PRİMİ" de olabiliyor.
-            Assert.Equal("SGK Primi", BeyannameTuruEsleyici.Esle(Turler(), "SGK")?.Ad);
-            Assert.Equal("SGK Primi", BeyannameTuruEsleyici.Esle(Turler(), "4101 SGK PRİMİ")?.Ad);
+            Assert.Equal("SGK", BeyannameTuruEsleyici.Esle(Turler(), "SGK")?.Ad);
+            Assert.Equal("SGK", BeyannameTuruEsleyici.Esle(Turler(), "4101 SGK PRİMİ")?.Ad);
         }
 
         [Fact]

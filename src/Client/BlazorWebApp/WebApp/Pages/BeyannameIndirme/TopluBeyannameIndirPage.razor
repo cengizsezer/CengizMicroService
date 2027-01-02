@@ -118,13 +118,13 @@
                         <tr>
                             <th scope="col"><input type="checkbox" aria-label="Bütün firmaları seç" checked="@(VknliFirmalar.Any() && secili.Count == VknliFirmalar.Count())" @onchange="HepsiniSec" /></th>
                             <th scope="col">Firma</th><th scope="col">Tür</th><th scope="col">Dönem</th>
-                            <th scope="col">Beyanname</th><th scope="col">Tahakkuk</th><th scope="col">Durum</th>
+                            <th scope="col">Beyanname</th><th scope="col">Tahakkuk</th><th scope="col" title="SGK tahakkuk fişleri">SGK</th><th scope="col">Durum</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!VknliFirmalar.Any())
                         {
-                            <tr><td colspan="7" class="bilgi">VKN'si kayıtlı aktif firma yok.</td></tr>
+                            <tr><td colspan="8" class="bilgi">VKN'si kayıtlı aktif firma yok.</td></tr>
                         }
                         @foreach (var f in VknliFirmalar)
                         {
@@ -143,7 +143,7 @@
                                     <td class="firma" title="@f.Unvan">@(n == 0 ? f.KisaAd : "")</td>
                                     @if (s is null)
                                     {
-                                        <td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td>
+                                        <td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td><td class="soluk">—</td>
                                     }
                                     else
                                     {
@@ -151,6 +151,16 @@
                                         <td title="@($"GİB'e yükleme: {s.Yukleme:dd.MM.yyyy HH:mm}")">@s.Donem</td>
                                         <td>@PdfDugmesi(s.Beyanname, f)</td>
                                         <td>@PdfDugmesi(s.Tahakkuk, f)</td>
+                                        <td>
+                                            @if (s.Sgk.Count == 0)
+                                            {
+                                                <span class="soluk">—</span>
+                                            }
+                                            @for (var j = 0; j < s.Sgk.Count; j++)
+                                            {
+                                                @PdfDugmesi(s.Sgk[j], f, s.Sgk.Count > 1 ? j + 1 : null)
+                                            }
+                                        </td>
                                     }
                                     <td>@if (n == 0) { @FirmaDurumu(f.Id) }</td>
                                 </tr>
@@ -178,7 +188,7 @@
     private static readonly CultureInfo Tr = new("tr-TR");
     private static DateOnly Bugun => DateOnly.FromDateTime(DateTime.Today);
 
-    private sealed record Satir(string Tur, string Donem, DateTime Yukleme, IndirilenBelge? Beyanname, IndirilenBelge? Tahakkuk);
+    private sealed record Satir(string Tur, string Donem, DateTime Yukleme, IndirilenBelge? Beyanname, IndirilenBelge? Tahakkuk, List<IndirilenBelge> Sgk);
 
     private DateOnly ay, baslangic, bitis;
     private IndirmeEkrani? ekran;
@@ -286,13 +296,19 @@
         finally { mesgul = false; }
     }
 
-    private List<Satir> Satirlar(int firmaId) => ekran!.Belgeler.Where(b => b.FirmaId == firmaId)
-        .GroupBy(b => (b.Tur, b.Donem, b.YuklemeZamani))
-        .Select(g => new Satir(g.Key.Tur, g.Key.Donem, g.Key.YuklemeZamani, g.FirstOrDefault(b => !b.Tahakkuk), g.FirstOrDefault(b => b.Tahakkuk))).ToList();
+    private List<Satir> Satirlar(int firmaId)
+    {
+        var gruplar = ekran!.Belgeler.Where(b => b.FirmaId == firmaId).GroupBy(b => (b.Tur, b.Donem, b.YuklemeZamani)).ToList();
+        // SGK fişleri kendi MUHSGK satırında görünür; o satır listede yoksa ayrı satırda.
+        List<IndirilenBelge> Sgk(string donem, DateTime yukleme) => gruplar.FirstOrDefault(g => g.Key == ("SGK", donem, yukleme))?.ToList() ?? new();
+        return gruplar.Where(g => g.Key.Tur != "SGK" || gruplar.All(m => m.Key != ("MUHSGK", g.Key.Donem, g.Key.YuklemeZamani)))
+            .Select(g => new Satir(g.Key.Tur, g.Key.Donem, g.Key.YuklemeZamani, g.FirstOrDefault(b => !b.Tahakkuk), g.Key.Tur == "SGK" ? null : g.FirstOrDefault(b => b.Tahakkuk),
+                g.Key.Tur is "SGK" or "MUHSGK" ? Sgk(g.Key.Donem, g.Key.YuklemeZamani) : new())).ToList();
+    }
 
-    private RenderFragment PdfDugmesi(IndirilenBelge? b, IndirmeFirmaSatiri f) => b is null
+    private RenderFragment PdfDugmesi(IndirilenBelge? b, IndirmeFirmaSatiri f, int? no = null) => b is null
         ? @<span class="soluk">—</span>
-        : @<text><button type="button" class="pdf" disabled="@mesgul" aria-label="@($"{f.KisaAd} {b.Donem} {b.Tur} {(b.Tahakkuk ? "tahakkuk" : "beyanname")} PDF indir")" @onclick="() => PdfIndir(b.Id)">PDF</button>@if (b.Not is not null) { <span class="soluk" title="@b.Not"> ⚠ kontrol edin</span> }</text>;
+        : @<text><button type="button" class="pdf" disabled="@mesgul" aria-label="@($"{f.KisaAd} {b.Donem} {b.Tur} {(b.Tahakkuk ? "tahakkuk" : "beyanname")} {no} PDF indir")" @onclick="() => PdfIndir(b.Id)">PDF@(no is null ? "" : $" {no}")</button>@if (no is not null) { <text> </text> }@if (b.Not is not null) { <span class="soluk" title="@b.Not"> ⚠ kontrol edin</span> }</text>;
 
     private RenderFragment FirmaDurumu(int firmaId)
     {

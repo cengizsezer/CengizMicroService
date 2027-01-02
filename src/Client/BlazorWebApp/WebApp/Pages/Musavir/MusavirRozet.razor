@@ -1,0 +1,3 @@
+@using WebApp.Shared.Dto.Musavir
+<span class="msv-rz @(Durum switch { MusavirDurum.Kesin => "k", MusavirDurum.TeyitEt => "g", MusavirDurum.Bekleniyor => "b", _ => null })">@MusavirMetin.Durum(Durum)</span>
+@code { [Parameter] public MusavirDurum? Durum { get; set; } }

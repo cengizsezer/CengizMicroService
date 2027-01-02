@@ -25,10 +25,11 @@ namespace CatalogService.Api.Features.Declarations
             ("0015 KDV-1", "0015", "KDV (1 No.lu)"),
             ("4017 KDV-2", "4017", "KDV Tevkifat (2 No.lu)"),
             ("0003 STOPAJ MUHTASAR", "0003", "Gelir Vergisi Stopajı"),
-            ("0095 UCRET MUHTASAR", "0095", "Ücret Muhtasarı"),
             // Eski listede kodsuz "SGK" yazıyordu; kod tanıma eklendi ki "4101 SGK" diye
             // yazılmış kayıtlar da aynı kolona düşsün. Saklanan değer değişmedi.
-            ("SGK", "4101", "SGK Primi"),
+            // Stopajın hemen sağında durur: ikisi de MUHSGK'dan gelir, tutarları ayrıdır (KARARLAR §160).
+            ("SGK", "4101", "SGK"),
+            ("0095 UCRET MUHTASAR", "0095", "Ücret Muhtasarı"),
             ("0040 DAMGA VERGISI", "0040", "Damga Vergisi"),
             ("0033 GECİCİ VERGI", "0033", "Geçici Vergi"),
             ("0010 KURUMLAR VERGISI", "0010", "Kurumlar Vergisi")

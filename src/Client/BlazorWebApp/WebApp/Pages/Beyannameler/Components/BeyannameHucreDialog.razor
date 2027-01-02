@@ -74,6 +74,7 @@
 
                     <BeyannameEkYonetimi DeclarationId="@kayit.Id"
                                          Odendi="@(kayit.PaymentStatus == PaymentStatus.Paid)"
+                                         Sgk="@GibBelgesi.SgkMi(kayit.DeclarationType)"
                                          Degisti="@BelgeDegisti" />
                 </RadzenStack>
             </RadzenCard>

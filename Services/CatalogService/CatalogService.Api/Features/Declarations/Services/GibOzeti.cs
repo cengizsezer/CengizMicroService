@@ -22,6 +22,10 @@ namespace CatalogService.Api.Features.Declarations.Services
         public const string Okunamadi = "tutar okunamadı";
         public const string Tutmuyor = "tutar tutmuyor";
         public const string Gelmedi = "tahakkuk gelmedi";
+        public const string KontrolEdin = "kontrol edin";
+        public const string EksikFis = "eksik fiş var";
+        /// <summary>Programın SGK tahakkuk fişlerine verdiği tür.</summary>
+        public const string Sgk = "SGK";
         private static readonly CultureInfo Tr = new("tr-TR");
 
         /// <summary>Program anahtarı <c>Tur|Donem|Sube|Yukleme|B/T</c>: ilk dördü beyannameyi, sonuncusu belgeyi ayırır.</summary>
@@ -40,17 +44,31 @@ namespace CatalogService.Api.Features.Declarations.Services
             var sonlar = baglar
                 .GroupBy(x => (x.Belge!.Tur, Parcala(x.Belge).Sube))
                 .Select(g => g.GroupBy(x => Parcala(x.Belge!).Beyan).OrderByDescending(b => b.Max(x => x.Belge!.YuklemeZamani)).First().ToList())
+                .Select(b => b[0].Belge!.Tur == Sgk ? SgkTakimi(b) : b)
                 .ToList();
-            var fisler = sonlar.Select(b => b.FirstOrDefault(x => x.Belge!.Tahakkuk)).ToList();
-            var tam = fisler.All(f => f?.Tutar is not null);
+            // Beyannamenin tek tahakkuku vardır; SGK'da ise aynı beyannamenin bütün fişleri geçerlidir ve toplanır.
+            var fisler = sonlar.SelectMany(b => b[0].Belge!.Tur == Sgk ? b : new List<TakipBelgesi?> { b.FirstOrDefault(x => x.Belge!.Tahakkuk) }).ToList();
+            var eksik = sonlar.Any(b => b[0].Belge!.Tur == Sgk && b.Count < SgkNo(b[0].Belge!).Toplam);
+            var tam = !eksik && fisler.All(f => f?.Tutar is not null);
             var aciklama = string.Join(" ", fisler.Select(f => f?.Aciklama).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct());
             return new(
                 tam ? fisler.Sum(f => f!.Tutar!.Value) : null,
-                fisler.All(f => f?.Vade is not null) ? fisler.Min(f => f!.Vade!.Value) : null,
-                tam ? null : fisler.Any(f => f?.Aciklama?.Contains(TahakkukOkuyucu.ToplamTutmuyor) == true) ? Tutmuyor : fisler.Any(f => f is not null && f.Tutar is null) ? Okunamadi : Gelmedi,
+                !eksik && fisler.All(f => f?.Vade is not null) ? fisler.Min(f => f!.Vade!.Value) : null,
+                tam ? null : eksik ? EksikFis : fisler.Any(f => f is { Tutar: null } && SgkKontrol(f.Belge!)) ? KontrolEdin : fisler.Any(f => f?.Aciklama?.Contains(TahakkukOkuyucu.ToplamTutmuyor) == true) ? Tutmuyor : fisler.Any(f => f is not null && f.Tutar is null) ? Okunamadi : Gelmedi,
                 aciklama.Length == 0 ? null : aciklama,
                 sonlar.SelectMany(x => x).ToList());
         }
+
+        /// <summary>SGK fişinin anahtarı "S2-3" ile biter: 3 fişin 2.si. Okunamazsa tek fiş sayılır.</summary>
+        public static (int No, int Toplam) SgkNo(IndirilenBelge b) =>
+            b.Anahtar.Split('|')[^1] is ['S', .. var s] && s.Split('-') is [var n, var t] && int.TryParse(n, out var no) && int.TryParse(t, out var toplam) ? (no, toplam) : (1, 1);
+
+        /// <summary>Program fişin firmasını ya da dönemini doğrulayamamış; tutarı toplama girmez.</summary>
+        public static bool SgkKontrol(IndirilenBelge b) => b.Tur == Sgk && b.Not?.Contains(KontrolEdin) == true;
+
+        /// <summary>Fiş sayısı sonradan değiştiyse program hepsini yeni sayıyla yeniden yükler; yalnız son takım geçerlidir.</summary>
+        private static List<TakipBelgesi> SgkTakimi(List<TakipBelgesi> b) =>
+            b.GroupBy(x => SgkNo(x.Belge!).Toplam).OrderByDescending(g => g.Max(x => x.Belge!.EklenmeZamani)).ThenByDescending(g => g.Key).First().OrderBy(x => SgkNo(x.Belge!).No).ToList();
 
         /// <summary>Kayıttaki değer GİB'dekinden farklıysa. Kayıt değiştirilmez, yalnız söylenir.</summary>
         public static List<string> Uyarilar(Declaration d, GibDurumu? g)

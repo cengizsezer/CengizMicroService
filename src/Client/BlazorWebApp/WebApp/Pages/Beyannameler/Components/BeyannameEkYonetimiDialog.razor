@@ -9,7 +9,7 @@
 *@
 
 <RadzenStack Gap="1rem">
-    <BeyannameEkYonetimi DeclarationId="@DeclarationId" Odendi="@Odendi" />
+    <BeyannameEkYonetimi DeclarationId="@DeclarationId" Odendi="@Odendi" Sgk="@Sgk" />
 
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
         <RadzenButton Text="Kapat" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
@@ -20,4 +20,5 @@
 @code {
     [Parameter, EditorRequired] public int DeclarationId { get; set; }
     [Parameter] public bool Odendi { get; set; }
+    [Parameter] public bool Sgk { get; set; }
 }

@@ -16,7 +16,7 @@
 *@
 
 <span style="cursor:pointer" title="Belgeleri aç">
-    <BeyannameEkIkonlari Ekler="@turler" OnTikla="@Ac" Durdur="true" />
+    <BeyannameEkIkonlari Ekler="@turler" OnTikla="@Ac" Durdur="true" Sgk="@Sgk" />
 </span>
 
 @code {
@@ -24,6 +24,8 @@
 
     /// <summary>Dekont yalnız ödendi işaretli kayda eklenebilir.</summary>
     [Parameter] public bool Odendi { get; set; }
+
+    [Parameter] public bool Sgk { get; set; }
 
     private List<BeyannameEkTuruDto> turler = new();
 
@@ -42,7 +44,8 @@
             new Dictionary<string, object>
             {
                 { nameof(BeyannameEkYonetimiDialog.DeclarationId), DeclarationId },
-                { nameof(BeyannameEkYonetimiDialog.Odendi), Odendi }
+                { nameof(BeyannameEkYonetimiDialog.Odendi), Odendi },
+                { nameof(BeyannameEkYonetimiDialog.Sgk), Sgk }
             },
             new DialogOptions { Width = "min(720px, 96vw)", Resizable = true, Draggable = true });
 

@@ -33,7 +33,7 @@
         <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" Size="ProgressBarCircularSize.Small" />
     }
 
-    @foreach (var tur in Turler)
+    @foreach (var tur in Turler.Where(t => !Sgk || t != BeyannameEkTuru.Beyanname || Ekler.Any(e => e.Tur == t)))
     {
         var ek = Ekler.FirstOrDefault(e => e.Tur == tur && e.BelgeId is null);
         var gib = Ekler.Where(e => e.Tur == tur && e.BelgeId is not null && e.Gecerli).ToList();
@@ -135,6 +135,9 @@
 
     /// <summary>Kayıt ödendi mi? Dekont yalnız ödendiyse eklenebilir.</summary>
     [Parameter] public bool Odendi { get; set; }
+
+    /// <summary>SGK'nın beyannamesi yoktur; o kart gösterilmez.</summary>
+    [Parameter] public bool Sgk { get; set; }
 
     /// <summary>Belge listesi değiştiğinde tetiklenir; matris kendini tazelesin diye.</summary>
     [Parameter] public EventCallback Degisti { get; set; }

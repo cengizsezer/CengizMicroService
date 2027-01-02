@@ -1,0 +1,50 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+@inject DialogService Dialog
+
+<div class="msv-kok msv-panel">
+    <form @onsubmit="Kaydet" @onsubmit:preventDefault="true">
+        <label for="msv-b-bolum">Bölüm</label>
+        <select id="msv-b-bolum" @bind="bolumId">
+            @foreach (var b in Bolumler) { <option value="@b.Id">@b.Ad</option> }
+        </select>
+        <label for="msv-b-ad">Belgenin adı</label>
+        <input id="msv-b-ad" @bind="ad" maxlength="250" />
+        <label for="msv-b-kod">Kısa ad</label>
+        <input id="msv-b-kod" @bind="kod" maxlength="60" placeholder="GVK-345" />
+        <label for="msv-b-rg">Resmî Gazete tarihi ve sayısı</label>
+        <input id="msv-b-rg" @bind="rg" maxlength="100" />
+        <label for="msv-b-yur">Yürürlük</label>
+        <input id="msv-b-yur" @bind="yururluk" maxlength="50" />
+        <label for="msv-b-adres">PDF adresi (resmigazete.gov.tr)</label>
+        <input id="msv-b-adres" @bind="adres" maxlength="300" inputmode="url" />
+        @if (hata is not null) { <p class="msv-hata" role="alert">@hata</p> }
+        <div class="msv-dgl">
+            <button class="msv-dg" disabled="@mesgul">Kaydet</button>
+            <button type="button" class="msv-dg iki" @onclick="@(() => Dialog.Close())">Vazgeç</button>
+        </div>
+    </form>
+</div>
+
+@code {
+    [Parameter] public MusavirBelgeDto? Belge { get; set; }
+    [Parameter] public List<MusavirBolumDto> Bolumler { get; set; } = new();
+    [Parameter] public int Yil { get; set; }
+    private int bolumId;
+    private string? ad, kod, rg, yururluk, adres, hata;
+    private bool mesgul;
+
+    protected override void OnInitialized()
+        => (bolumId, ad, kod, rg, yururluk, adres) = Belge is { } b
+            ? (b.BolumId, b.Ad, b.Kod, b.ResmiGazete, b.Yururluk, b.Adres)
+            : (Bolumler[0].Id, null, null, null, null, null);
+
+    private async Task Kaydet()
+    {
+        mesgul = true;
+        hata = await Api.BelgeKaydetAsync(Belge?.Id, new(kod, bolumId, Yil, ad, rg, yururluk, adres));
+        mesgul = false;
+        if (hata is null) Dialog.Close(true);
+    }
+}

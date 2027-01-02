@@ -197,7 +197,7 @@
                                         }
                                         @if (hucre is not null && hucre.Ekler.Count > 0)
                                         {
-                                            <BeyannameEkIkonlari Ekler="@hucre.Ekler" Durdur="false" />
+                                            <BeyannameEkIkonlari Ekler="@hucre.Ekler" Durdur="false" Sgk="@(tur.Kod?.Trim() == "4101")" />
                                         }
                                     </span>
                                 </td>

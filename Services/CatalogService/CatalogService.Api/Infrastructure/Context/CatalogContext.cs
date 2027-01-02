@@ -147,6 +147,17 @@ namespace CatalogService.Api.Infrastructure.Context
 
         public DbSet<Features.Sistemler.Domain.FirmaSistemi> FirmaSistemleri
             => Set<Features.Sistemler.Domain.FirmaSistemi>();
+
+        // Müşavir: yıllık hadler, kural notları, tebliğler ve düzeltme geçmişi (global).
+        public DbSet<Features.Musavir.MusavirYil> MusavirYillari => Set<Features.Musavir.MusavirYil>();
+        public DbSet<Features.Musavir.MusavirBolum> MusavirBolumleri => Set<Features.Musavir.MusavirBolum>();
+        public DbSet<Features.Musavir.MusavirBelge> MusavirBelgeleri => Set<Features.Musavir.MusavirBelge>();
+        public DbSet<Features.Musavir.MusavirKart> MusavirKartlari => Set<Features.Musavir.MusavirKart>();
+        public DbSet<Features.Musavir.MusavirIcerik> MusavirIcerikleri => Set<Features.Musavir.MusavirIcerik>();
+        public DbSet<Features.Musavir.MusavirKalem> MusavirKalemleri => Set<Features.Musavir.MusavirKalem>();
+        public DbSet<Features.Musavir.MusavirDeger> MusavirDegerleri => Set<Features.Musavir.MusavirDeger>();
+        public DbSet<Features.Musavir.MusavirGecmis> MusavirGecmisi => Set<Features.Musavir.MusavirGecmis>();
+
         public DbSet<AccountNode> AccountNodes => Set<AccountNode>();
 
         public DbSet<PayrollParameter> PayrollParameters => Set<PayrollParameter>();
@@ -349,6 +360,16 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration(new ParolaErisimKaydiEntityTypeConfiguration());
             builder.ApplyConfiguration(new SistemEntityTypeConfiguration());
             builder.ApplyConfiguration(new FirmaSistemiEntityTypeConfiguration());
+
+            var musavir = new MusavirEntityTypeConfigurations();
+            builder.ApplyConfiguration<Features.Musavir.MusavirYil>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirBolum>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirBelge>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirKart>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirIcerik>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirKalem>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirDeger>(musavir);
+            builder.ApplyConfiguration<Features.Musavir.MusavirGecmis>(musavir);
             builder.ApplyConfiguration(new VergiTakvimiEntityTypeConfiguration());
             builder.ApplyConfiguration(new IsTamamlamaEntityTypeConfiguration());
             builder.ApplyConfiguration(new TaxPaymentConfiguration());

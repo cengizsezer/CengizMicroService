@@ -1,0 +1,86 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+@inject DialogService Dialog
+
+@* Kalem kartı: iki yılın tutarı, dayanak, düzeltme formu, kaynak ve geçmiş. Kaydedilince true ile kapanır. *@
+<div class="msv-kok msv-panel">
+    <dl>
+        <dt>Bölüm</dt><dd>@Bolum.Ad</dd>
+        <dt>Dayanak</dt><dd>@Kalem.Madde</dd>
+        @if (OncekiYil is { } o) { <dt>@o</dt><dd>@MusavirMetin.Bicim(onceki)</dd> }
+        <dt>@Yil.Yil</dt><dd>@MusavirMetin.Bicim(bu)</dd>
+        @if (MusavirMetin.Artis(onceki, bu) is { Length: > 0 } artis) { <dt>Artış</dt><dd>@artis</dd> }
+        @if (Bolum.YenidenDegerleme && Yil.YenidenDegerleme is { } oran && onceki?.Sayi is { } s && s != bu?.Sayi)
+        {
+            <dt>@OncekiYil × @((1 + oran / 100).ToString("0.####", Tr))</dt><dd>@MusavirMetin.Bicim(Math.Round(s * (1 + oran / 100), 2), null)</dd>
+        }
+        <dt>Durum</dt><dd><MusavirRozet Durum="bu?.Durum" /></dd>
+    </dl>
+
+    <form @onsubmit="Kaydet" @onsubmit:preventDefault="true">
+        <label for="msv-deger">@Yil.Yil değerini düzelt</label>
+        <input id="msv-deger" @bind="deger" autocomplete="off" maxlength="100" />
+        <label for="msv-durum">Durum</label>
+        <select id="msv-durum" @bind="durum">
+            @foreach (var d in Enum.GetValues<MusavirDurum>()) { <option value="@d">@MusavirMetin.Durum(d)</option> }
+        </select>
+        @if (Belgeler.Count > 0)
+        {
+            <label for="msv-belge">Kaynak belge</label>
+            <select id="msv-belge" @bind="belgeId">
+                <option value="0">Belge yok</option>
+                @foreach (var b in Belgeler) { <option value="@b.Id">@b.Ad</option> }
+            </select>
+        }
+        @if (hata is not null) { <p class="msv-hata" role="alert">@hata</p> }
+        <div class="msv-dgl"><button class="msv-dg" disabled="@mesgul">Kaydet</button></div>
+    </form>
+
+    <h3>Kaynak</h3>
+    @if (Belgeler.FirstOrDefault(b => b.Id == bu?.BelgeId) is { } belge)
+    {
+        <p>@belge.Ad<br /><span>Resmî Gazete @belge.ResmiGazete</span></p>
+        <MusavirBelgeDugmeleri Belge="belge" />
+    }
+    else
+    {
+        <p>Bu yıl için bağlı belge yok.</p>
+    }
+
+    <MusavirGecmisi KalemId="Kalem.Id" />
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    [Parameter] public MusavirKalemDto Kalem { get; set; } = default!;
+    [Parameter] public MusavirBolumDto Bolum { get; set; } = default!;
+    [Parameter] public MusavirYilDto Yil { get; set; } = default!;
+    [Parameter] public int? OncekiYil { get; set; }
+    /// <summary>Seçili yılın, bu bölüme ait belgeleri.</summary>
+    [Parameter] public List<MusavirBelgeDto> Belgeler { get; set; } = new();
+
+    private MusavirDegerDto? bu, onceki;
+    private string? deger, hata;
+    private MusavirDurum durum;
+    private int belgeId;
+    private bool mesgul;
+
+    protected override void OnInitialized()
+    {
+        bu = Kalem.Deger(Yil.Yil);
+        onceki = OncekiYil is { } o ? Kalem.Deger(o) : null;
+        deger = bu?.Sayi is null && bu?.Metin is null ? "" : MusavirMetin.Bicim(bu);
+        // Elle giren kişi tutarı belgeden okuyup girer; başka durumdaysa listeden seçer.
+        durum = MusavirDurum.Kesin;
+        belgeId = bu?.BelgeId ?? 0;
+    }
+
+    private async Task Kaydet()
+    {
+        mesgul = true;
+        hata = await Api.DegerKaydetAsync(Kalem.Id, Yil.Yil, new(deger, durum, belgeId == 0 ? null : belgeId));
+        mesgul = false;
+        if (hata is null) Dialog.CloseSide(true);
+    }
+}

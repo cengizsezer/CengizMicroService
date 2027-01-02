@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using CatalogService.Api.Features.Declarations.Services;
 using CatalogService.Api.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -47,7 +48,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             var (bas, son) = (baslangic.ToDateTime(TimeOnly.MinValue), bitis.AddDays(1).ToDateTime(TimeOnly.MinValue));
             var belgeler = await _db.IndirilenBelgeler.AsNoTracking()
                 .Where(b => idler.Contains(b.FirmaId) && b.YuklemeZamani >= bas && b.YuklemeZamani < son)
-                .OrderBy(b => b.Donem).ThenBy(b => b.Tur).ThenBy(b => b.YuklemeZamani)
+                .OrderBy(b => b.Donem).ThenBy(b => b.Tur).ThenBy(b => b.YuklemeZamani).ThenBy(b => b.Anahtar)
                 .Select(b => new BelgeDto(b.Id, b.FirmaId, b.Tur, b.Donem, b.Tahakkuk, b.YuklemeZamani, b.Not)).ToListAsync(ct);
 
             // Önce çalışan, sonra sıradaki ilk iş, yoksa en son biten.
@@ -131,7 +132,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
 
         private async Task<(List<IndirilenBelge>, Dictionary<int, string>)> ErisilenBelgeler(ClaimsPrincipal k, List<Guid> idler, CancellationToken ct)
         {
-            var belgeler = await _db.IndirilenBelgeler.AsNoTracking().Where(b => idler.Contains(b.Id)).OrderBy(b => b.YuklemeZamani).ToListAsync(ct);
+            var belgeler = await _db.IndirilenBelgeler.AsNoTracking().Where(b => idler.Contains(b.Id)).OrderBy(b => b.YuklemeZamani).ThenBy(b => b.Anahtar).ToListAsync(ct);
             var firmaIdler = belgeler.Select(b => b.FirmaId).Distinct().ToList();
             var adlar = await _erisim.Firmalar(_db, k).Where(f => firmaIdler.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.KisaAd, ct);
             // Erişimi olmayana belgenin varlığı da söylenmez.
@@ -206,7 +207,16 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             if (!Regex.IsMatch(b.Tur ?? "", @"^[\p{L}0-9][\p{L}0-9 _-]{0,29}\z")) throw new IndirmeKuralHatasi("Beyanname türü geçersiz.");
             if (!Regex.IsMatch(b.Donem ?? "", @"^20[0-9]{2}-(0[1-9]|1[0-2])\z")) throw new IndirmeKuralHatasi("Dönem geçersiz.");
             if (string.IsNullOrWhiteSpace(b.Anahtar) || b.Anahtar.Length > 150) throw new IndirmeKuralHatasi("Belge anahtarı geçersiz.");
-            if (await _db.IndirilenBelgeler.AnyAsync(x => x.FirmaId == firmaId && x.Anahtar == b.Anahtar, ct)) return false;
+            if (await _db.IndirilenBelgeler.FirstOrDefaultAsync(x => x.FirmaId == firmaId && x.Anahtar == b.Anahtar, ct) is { } eski)
+            {
+                // Program inmiş SGK fişini yeniden doğrulamış olabilir: aynı dosyaysa yalnız notu güncellenir, tutarı yeniden okunur.
+                var not = Kirp(b.Not, 200);
+                if (eski.Tur != GibOzeti.Sgk || eski.Not == not || eski.Sha256 != Convert.ToHexString(SHA256.HashData(pdf))) return false;
+                eski.Not = not;
+                await _db.SaveChangesAsync(ct);
+                if (await _db.TakipBelgeleri.AnyAsync(t => t.BelgeId == eski.Id, ct)) await TakipeIsle(eski.Id, ct);
+                return false;
+            }
 
             var id = Guid.NewGuid();
             _db.IndirilenBelgeler.Add(new IndirilenBelge
@@ -217,10 +227,15 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             });
             await _db.SaveChangesAsync(ct);
 
-            // Belge saklandı; Takip'e bağlanamaması yüklemeyi bozmaz, "Takip'e işle" listesinde kalır.
-            try { await _takip.IsleAsync(new[] { id }, ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Belge {BelgeId} Takip'e bağlanamadı", id); }
+            await TakipeIsle(id, ct);
             return true;
+        }
+
+        /// <summary>Belge saklandı; Takip'e bağlanamaması yüklemeyi bozmaz, "Takip'e işle" listesinde kalır.</summary>
+        private async Task TakipeIsle(Guid belgeId, CancellationToken ct)
+        {
+            try { await _takip.IsleAsync(new[] { belgeId }, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Belge {BelgeId} Takip'e bağlanamadı", belgeId); }
         }
 
         public async Task BitirAsync(string ajanId, Guid isId, BitisBildirimi d, CancellationToken ct)
@@ -277,7 +292,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             return (Kirp(id, 64) ?? "", Kirp(ad, 150) ?? "");
         }
 
-        private static string BelgeAdi(IndirilenBelge b) => $"{b.Tur} {(b.Tahakkuk ? "tahakkuk" : "beyanname")}";
+        private static string BelgeAdi(IndirilenBelge b) => $"{b.Tur} {(b.Tahakkuk ? "tahakkuk" : "beyanname")}{(b.Tur == GibOzeti.Sgk && GibOzeti.SgkNo(b) is { Toplam: > 1 } n ? $" {n.No}" : "")}";
 
         private static string DosyaParcasi(string ad)
         {

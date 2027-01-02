@@ -127,6 +127,17 @@ app.UseCors("CorsPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Program paketi yüklemesi: 30 MB'lık varsayılan gövde sınırı yalnız bu yolda ve giriş yapmış istekte yükselir.
+// FileApiService ve nginx'teki 200 MB ile birlikte değişmeli.
+app.Use((ctx, next) =>
+{
+    if (HttpMethods.IsPost(ctx.Request.Method) && ctx.User.Identity?.IsAuthenticated == true
+        && ctx.Request.Path.StartsWithSegments("/file/v1/programlar")
+        && ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } sinir)
+        sinir.MaxRequestBodySize = 201L * 1024 * 1024;
+    return next();
+});
+
 app.MapControllers();
 
 app.MapHealthChecks("/health", new()

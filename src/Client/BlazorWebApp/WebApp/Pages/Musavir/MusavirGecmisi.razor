@@ -1,0 +1,34 @@
+@using WebApp.Application.Services
+@using WebApp.Shared.Dto.Musavir
+@inject IMusavirApiClient Api
+
+<h3>Düzeltme geçmişi</h3>
+@if (!okundu) { <p>Yükleniyor…</p> }
+else if (kayitlar is null) { <p>Geçmiş alınamadı.</p> }
+else if (kayitlar.Count == 0) { <p>Düzeltme yapılmadı.</p> }
+else
+{
+    <ul class="msv-gecmis">
+        @foreach (var g in kayitlar)
+        {
+            <li>
+                <b>@g.Yil: @(KalemId is null ? "metin değişti" : $"{g.Eski ?? "—"} → {g.Yeni ?? "—"}")</b>
+                <span>@if (g.YeniDurum is not null && g.YeniDurum != g.EskiDurum) { @($"{MusavirMetin.Durum(g.EskiDurum)} → {MusavirMetin.Durum(g.YeniDurum)} · ") }@(g.Kullanici ?? "—") · @g.ZamanUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                @if (KartId is not null && g.Eski is not null) { <details><summary>Eski metin</summary><pre>@g.Eski</pre></details> }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public int? KalemId { get; set; }
+    [Parameter] public int? KartId { get; set; }
+    private List<MusavirGecmisDto>? kayitlar;
+    private bool okundu;
+
+    protected override async Task OnInitializedAsync()
+    {
+        kayitlar = await Api.GecmisAsync(KalemId, KartId);
+        okundu = true;
+    }
+}

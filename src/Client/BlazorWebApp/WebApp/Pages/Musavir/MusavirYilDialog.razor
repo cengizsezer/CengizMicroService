@@ -1,0 +1,37 @@
+@using System.Globalization
+@using WebApp.Application.Services
+@inject IMusavirApiClient Api
+@inject DialogService Dialog
+
+<div class="msv-kok msv-panel">
+    <form @onsubmit="Kaydet" @onsubmit:preventDefault="true">
+        <p>@Yil yılı bütün kalemler “Bekleniyor” durumunda açılır. Tutarları kalemlere tıklayıp girersiniz.</p>
+        <label for="msv-oran">Yeniden değerleme oranı (%), biliniyorsa</label>
+        <input id="msv-oran" @bind="oran" inputmode="decimal" placeholder="27,83" />
+        @if (hata is not null) { <p class="msv-hata" role="alert">@hata</p> }
+        <div class="msv-dgl">
+            <button class="msv-dg" disabled="@mesgul">@Yil yılını ekle</button>
+            <button type="button" class="msv-dg iki" @onclick="@(() => Dialog.Close())">Vazgeç</button>
+        </div>
+    </form>
+</div>
+
+@code {
+    [Parameter] public int Yil { get; set; }
+    private string? oran, hata;
+    private bool mesgul;
+
+    private async Task Kaydet()
+    {
+        decimal? d = null;
+        if (!string.IsNullOrWhiteSpace(oran))
+        {
+            if (!decimal.TryParse(oran.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.GetCultureInfo("tr-TR"), out var v)) { hata = "Oranı 27,83 biçiminde yazın."; return; }
+            d = v;
+        }
+        mesgul = true;
+        hata = await Api.YilEkleAsync(Yil, d);
+        mesgul = false;
+        if (hata is null) Dialog.Close(true);
+    }
+}

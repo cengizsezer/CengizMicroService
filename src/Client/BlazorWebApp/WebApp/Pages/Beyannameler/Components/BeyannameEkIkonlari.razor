@@ -22,14 +22,20 @@
     @foreach (var tur in Turler)
     {
         var var = Ekler?.Any(e => e.Tur == tur) == true;
-        if (Ekler?.FirstOrDefault(e => e.Tur == tur && e.BelgeId is not null)?.BelgeId is { } belgeId)
+        if (Sgk && tur == BeyannameEkTuru.Beyanname && !var) continue;
+        var gib = Ekler?.Where(e => e.Tur == tur && e.BelgeId is not null).Select(e => e.BelgeId!.Value).ToList() ?? new();
+        // SGK'da her fiş ayrı açılır; ötekilerde simge son beyannamenin belgesini açar, kalanı belge penceresindedir.
+        var acilacak = Sgk ? gib : gib.Take(1).ToList();
+        @for (var i = 0; i < acilacak.Count; i++)
         {
-            <button type="button" class="by-ek-ac" title="@($"{Ad(tur)}: PDF'i aç")" aria-label="@($"{Ad(tur)} PDF'ini aç")" disabled="@aciliyor"
+            var belgeId = acilacak[i];
+            var ad = acilacak.Count > 1 ? $"{Ad(tur)} {i + 1}/{acilacak.Count}" : Ad(tur);
+            <button type="button" class="by-ek-ac" title="@($"{ad}: PDF'i aç")" aria-label="@($"{ad} PDF'ini aç")" disabled="@aciliyor"
                     @onclick="@(() => GibAc(belgeId))" @onclick:stopPropagation="true">
                 <RadzenIcon Icon="picture_as_pdf" Style="font-size:15px; color:var(--dm-hata)" />
             </button>
-            continue;
         }
+        if (acilacak.Count > 0) continue;
         <RadzenIcon Icon="picture_as_pdf"
                     title="@($"{Ad(tur)}: {(var ? "belge var" : "belge yok")}")"
                     Style="@($"font-size:15px; color:{(var ? "var(--dm-hata)" : "var(--dm-ikincil-cerceve)")}")" />
@@ -37,13 +43,16 @@
 </span>
 
 <style>
-    .by-ek-ikonlar { display:inline-flex; gap:2px; align-items:center; line-height:1; }
+    .by-ek-ikonlar { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:2px; align-items:center; line-height:1; }
     .by-ek-ac { border:0; background:none; padding:0; line-height:1; cursor:pointer; }
     .by-ek-ac:focus-visible { outline:2px solid var(--dm-mat); outline-offset:1px; }
 </style>
 
 @code {
     [Parameter] public List<BeyannameEkTuruDto>? Ekler { get; set; }
+
+    /// <summary>SGK sütunu: beyanname simgesi yok, fişlerin hepsi ayrı açılır.</summary>
+    [Parameter] public bool Sgk { get; set; }
 
     /// <summary>Tıklamada üst bileşene haber verilir; ikon şeridi kendi penceresini açmaz.</summary>
     [Parameter] public EventCallback OnTikla { get; set; }

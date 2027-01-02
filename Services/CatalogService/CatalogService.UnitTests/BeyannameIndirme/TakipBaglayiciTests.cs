@@ -55,6 +55,12 @@ namespace CatalogService.UnitTests.BeyannameIndirme
                 return new IndirmeServisi(db, _erisim, new(_saat), _saat, Takip(db), NullLogger<IndirmeServisi>.Instance)
                     .BelgeEkleAsync("9", _is, firma, new($"{tur}|{donem}|{sube}|{t:yyyyMMddHHmmss}|{(tahakkuk ? "T" : "B")}", tur, donem, tahakkuk, t, null), pdf, default);
             }
+            public Task<bool> YukleSgk(int no, int toplam, byte[] pdf, string? not = null)
+            {
+                var db = Db();
+                return new IndirmeServisi(db, _erisim, new(_saat), _saat, Takip(db), NullLogger<IndirmeServisi>.Instance)
+                    .BelgeEkleAsync("9", _is, 1, new($"SGK|2026-11|Merkez|{Ilk:yyyyMMddHHmmss}|S{no}-{toplam}", "SGK", "2026-11", true, Ilk, not), pdf, default);
+            }
             public async Task Beyan(string tur, byte[] fis, int gun = 0, string sube = "Merkez")
             {
                 Assert.True(await Yukle(tur, false, Byn, gun, sube));
@@ -85,6 +91,107 @@ namespace CatalogService.UnitTests.BeyannameIndirme
             }
             public async Task<HucreDto> Kutu(string kod, int firma = 1) =>
                 (await Cizelge().CizelgeAsync(2026, 11)).Satirlar.Single(s => s.FirmaId == firma).Hucreler.Single(h => h.Kod == kod);
+        }
+
+        private static byte[] SgkPdf(string tutar, string vade = "31.12.2026") => Pdf(new[] { "SGK TAHAKKUK FISI", $"ODENECEK NET TUTAR {tutar} TL", $"SON ODEME TARIHI {vade}" });
+        private static byte[] Muh() => Pdf(Fis(Vkn, "0003", "100,00", Donem, Satir("0003", "STPJ", "100,00")));
+
+        [Fact]
+        public async Task Sgk_fisleri_kendi_hucresinde_toplanir_hepsi_acilir()
+        {
+            var o = new Ortam();
+            await o.Beyan("MUHSGK", Muh());
+            Assert.Equal(BeyannameHucreDurum.Yok, (await o.Hucre("4101")).Durum);
+
+            Assert.True(await o.YukleSgk(1, 2, SgkPdf("1.000,50")));
+            var h = await o.Hucre("4101");
+            Assert.Equal((BeyannameHucreDurum.Onaylandi, "eksik fiş var", false), (h.Durum, h.TutarBos, h.TutarVar));   // yarım toplam yazılmaz
+
+            Assert.True(await o.YukleSgk(2, 2, SgkPdf("200,00")));
+            Assert.False(await o.YukleSgk(2, 2, SgkPdf("200,00")));
+            h = await o.Hucre("4101");
+            Assert.Equal((BeyannameHucreDurum.Onaylandi, 1200.50m, (string?)null), (h.Durum, h.Tutar, h.TutarBos));
+            Assert.Equal(new[] { BeyannameEkTuru.Tahakkuk, BeyannameEkTuru.Tahakkuk }, h.Ekler.Select(e => e.Tur));   // beyanname yok, eksik sayılmaz
+            Assert.Equal(2, h.Ekler.Select(e => e.BelgeId).Distinct().Count());
+            Assert.Equal(new DateTime(2026, 12, 31), h.Kayitlar[0].DueDate);
+            Assert.Equal(100m, (await o.Hucre("0003")).Tutar);
+
+            var ozet = await new BeyannameOzetService(o.Db()).GetAsync(2026, 11);
+            Assert.Equal(1300.50m, ozet.ToplamTutar);
+            Assert.Equal(1, ozet.Turler.FindIndex(t => t.Kod == "4101") - ozet.Turler.FindIndex(t => t.Kod == "0003"));
+            Assert.Equal("SGK", ozet.Turler.Single(t => t.Kod == "4101").Ad);
+            Assert.Equal(BeyannameHucreDurum.Yok, (await o.Hucre("4101", firma: 2)).Durum);
+            Assert.Equal(new[] { "SGK 2026-11 · şube Merkez · fiş 1/2", "SGK 2026-11 · şube Merkez · fiş 2/2" }, (await new BeyannameEkService(o.Db()).GetAsync(h.DeclarationId!.Value)).Select(e => e.FileName));
+        }
+
+        [Fact]
+        public async Task Sgk_dogrulanamayan_ya_da_okunamayan_fis_tutar_yazdirmaz()
+        {
+            var o = new Ortam();
+            await o.YukleSgk(1, 1, SgkPdf("10,00"), not: "kontrol edin: fişteki dönem farklı");
+            var h = await o.Hucre("4101");
+            Assert.Equal(("kontrol edin", false), (h.TutarBos, h.TutarVar));
+            Assert.Contains("fişteki dönem farklı", h.Kayitlar[0].GibAciklama);
+
+            var o2 = new Ortam();
+            await o2.YukleSgk(1, 1, Pdf(new[] { "ODENECEK NET TUTAR 10,00", "ODENECEK TOPLAM TUTAR 12,00" }));
+            Assert.Equal("tutar okunamadı", (await o2.Hucre("4101")).TutarBos);
+        }
+
+        /// <summary>Gerçek fişin düzeni, uydurma değerlerle.</summary>
+        [Theory]
+        [InlineData("05510 SAYILI KANUNDAN DOĞAN PRİM İNDİRİMİ %2 50,00", "GÜN SAYISI: 30", "ÖDENECEK NET TUTAR 1.030,00")]
+        [InlineData("DAMGA VERGİSİ 5,00", "GÜN SAYISI: 30 İŞSİZLİK TUTARI 80,00", "KİŞİ SAYISI: 1 ÖDENECEK NET TUTAR 1.030,00")]
+        public void Sgk_fisinde_ara_toplam_degil_odenecek_net_tutar_alinir(string a, string b, string c)
+        {
+            var f = SgkFisOkuyucu.Coz(new[] { "TAHAKKUK FİŞİ (5510) ASIL Belge türü:", "02.01.2027 02:16", "Sicil No : 212340101000001103410-51/000", "BELGE KABUL TARİHİ : 14.12.2026", "AİT OLDUĞU YIL / AY : 2026/11",
+                "4 İŞSİZLİK SİGORTASI PRİMİ 2.666,67 3,00 80,00", "TOPLAM PRİM 1.000,00", a, "KİŞİ SAYISI: 1 NET PRİM TUTARI 950,00", b, c });
+            Assert.Equal(new SgkFisTutari(1030m, null, null), f);   // son ödeme tarihi fişte yazmaz
+        }
+
+        [Fact]
+        public async Task Sgk_kontrol_edin_kalkinca_ayni_dosyanin_tutari_yazilir()
+        {
+            var o = new Ortam();
+            var pdf = SgkPdf("10,00");
+            await o.YukleSgk(1, 1, pdf, not: "kontrol edin: sicil");
+            Assert.False(await o.YukleSgk(1, 1, SgkPdf("99,00")));   // başka dosya: not da tutar da değişmez
+            Assert.Equal("kontrol edin", (await o.Hucre("4101")).TutarBos);
+
+            Assert.False(await o.YukleSgk(1, 1, pdf));
+            var h = await o.Hucre("4101");
+            Assert.Equal((10m, (string?)null, 1), (h.Tutar, h.TutarBos, h.Ekler.Count));
+
+            await o.YukleSgk(1, 1, pdf, not: "kontrol edin: sicil");
+            Assert.Equal(("kontrol edin", false), ((await o.Hucre("4101")).TutarBos, (await o.Hucre("4101")).TutarVar));
+        }
+
+        [Fact]
+        public async Task Sgk_elle_kaydi_ezmez_sayisi_degisen_takim_iki_kez_sayilmaz()
+        {
+            var o = new Ortam();
+            o.Elle(d => (d.DeclarationType, d.Amount) = ("SGK Primi", 50));   // eski sütun adıyla yazılmış kayıt
+            await o.YukleSgk(1, 1, SgkPdf("60,00"));
+            var h = await o.Hucre("4101");
+            Assert.Equal((50m, 1), (h.Tutar, h.Uyarilar.Count(u => u.StartsWith("Tahakkukta tutar 60,00"))));
+
+            var o2 = new Ortam();
+            await o2.YukleSgk(1, 1, SgkPdf("60,00"));
+            await o2.YukleSgk(1, 2, SgkPdf("60,00"));
+            await o2.YukleSgk(2, 2, SgkPdf("5,00"));
+            Assert.Equal((65m, 2), ((await o2.Hucre("4101")).Tutar, (await o2.Hucre("4101")).Ekler.Count));
+        }
+
+        /// <summary>SGK'nın çizelgede sütunu yok; fiş çizelgedeki hiçbir hücreyi değiştirmez.</summary>
+        [Fact]
+        public async Task Sgk_beyan_cizelgesini_degistirmez()
+        {
+            Assert.Null(BeyanCizelgesiKurucu.GibKolonu("SGK"));
+            var o = new Ortam();
+            async Task<string> Cizelge() => System.Text.Json.JsonSerializer.Serialize((await o.Cizelge().CizelgeAsync(2026, 11)).Satirlar);
+            var once = await Cizelge();
+            await o.YukleSgk(1, 1, SgkPdf("60,00"));
+            Assert.Equal(once, await Cizelge());
         }
 
         private static byte[] Kdv(string tutar, string vkn = Vkn, string donem = Donem) => Pdf(Fis(vkn, "0015", tutar, donem, Satir("0015", "KDV", tutar)));
@@ -178,10 +285,10 @@ namespace CatalogService.UnitTests.BeyannameIndirme
         {
             var o = new Ortam();
             await o.Beyan("MUHSGK", Pdf(Fis(Vkn, "0003", "165,00", Donem, Satir("0003", "STPJ", "100,00"), Satir("0095", "UCRT", "50,00"), Satir("1046", "TDMG", "10,00"), Satir("4101", "SGK", "5,00"))));
-            Assert.Equal(115m, (await o.Hucre("0003")).Tutar);
+            Assert.Equal(110m, (await o.Hucre("0003")).Tutar);   // 4101 stopaja eklenmez
             Assert.Equal(50m, (await o.Hucre("0095")).Tutar);
             foreach (var bos in new[] { "4101", "0040" }) Assert.Equal(BeyannameHucreDurum.Yok, (await o.Hucre(bos)).Durum);
-            Assert.Equal("Tahakkuk: 0003 (STPJ) 100,00 ₺ + 1046 (TDMG) 10,00 ₺ + 4101 (SGK) 5,00 ₺. Ayrı hücrede: 0095 (UCRT) 50,00 ₺.", (await o.Hucre("0003")).Kayitlar[0].GibAciklama);
+            Assert.Equal("Tahakkuk: 0003 (STPJ) 100,00 ₺ + 1046 (TDMG) 10,00 ₺. Ayrı hücrede: 0095 (UCRT) 50,00 ₺. Eklenmedi, SGK sütununa ait: 4101 (SGK) 5,00 ₺.", (await o.Hucre("0003")).Kayitlar[0].GibAciklama);
         }
 
         [Fact]

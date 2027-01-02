@@ -77,6 +77,6 @@ namespace CatalogService.Api.Features.BeyannameIndirme
         private static decimal Tutar(string s) => decimal.Parse(s, NumberStyles.Number, Tr);
 
         /// <summary>Türkçe harfleri sadeleştirir, boşlukları teke indirir; noktalama kalır (tutar ve tarih).</summary>
-        private static string Sade(string s) => Regex.Replace(string.Concat(s.Select(c => char.IsLetter(c) ? BeyannameTuruEsleyici.Normalize(c.ToString()) : c.ToString())), @"\s+", " ").Trim();
+        internal static string Sade(string s) => Regex.Replace(string.Concat(s.Select(c => char.IsLetter(c) ? BeyannameTuruEsleyici.Normalize(c.ToString()) : c.ToString())), @"\s+", " ").Trim();
     }
 }

@@ -11,6 +11,7 @@ using FileApiService.Api.Domain.Queries;
 using FileApiService.Api.Infrastructure.Minio;
 using FileApiService.Api.Infrastructure.Persistence.Entities;
 using FileApiService.Api.Infrastructure.Persistence.Repositories;
+using FileApiService.Api.ResmiGazete;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpLogging;
@@ -135,6 +136,10 @@ builder.Services.AddScoped<IFileByOptionsValidator, FileByOptionsValidator>();
 builder.Services.AddScoped<IAddCompanyDocCommandHandler, AddCompanyDocCommandHandler>();
 builder.Services.AddScoped<IAddGenericFileCommandHandler, AddGenericFileCommandHandler>();
 builder.Services.AddScoped<IGetCompanyDocsInfoQueryHandler, GetCompanyDocsInfoQueryHandler>();
+
+// Gerekli Programlar (kurulum paketleri) ve Resmî Gazete belgeleri
+builder.Services.AddScoped<FileApiService.Api.Programlar.ProgramPaketServisi>();
+builder.Services.AddResmiGazete();
 
 // Validators (Validot + custom)
 builder.Services.AddScoped<IAddFilesCommandValidator, AddFilesCommandValidator>();
