@@ -1,6 +1,8 @@
 using CatalogService.Api.Features.Payroll.Configuration;
 using CatalogService.Api.Features.Payroll.Enums;
 
+using CatalogService.Api.Features.Payroll.Parametreler;
+
 namespace CatalogService.Api.Features.Payroll.Services.Models
 {
     // Çalışan tarafı teşvik: AÜ GV istisnasından sonra kalan vergiye uygulanan oran + DV istisnası
@@ -19,16 +21,8 @@ namespace CatalogService.Api.Features.Payroll.Services.Models
         /// <summary>Karşılanan sigortalı kalemleri (SGK / İSP), asgari ücret tabanında — net artar.</summary>
         public TesvikKalemleri EmployeeCoveredItems { get; init; }
 
-        // 4691 Teknopark: GV %100
-        private const decimal TamGvRate = 1.00m;
-
-        // 5746 Ar-Ge / TEKMER: eğitim durumuna göre GV oranı
-        private const decimal DoktoraRate = 0.95m;
-        private const decimal YuksekLisansRate = 0.90m;
-        private const decimal DigerRate = 0.80m;
-
         public static PayrollEmployeeTaxIncentive Resolve(
-            CozulmusTesvik tesvik, PayrollArGeEgitimDurumu egitimDurumu, bool sigortaliKurallariUygulanir,
+            BordroParametreSeti set, CozulmusTesvik tesvik, PayrollArGeEgitimDurumu egitimDurumu, bool sigortaliKurallariUygulanir,
             decimal? ucretTavani = null)
         {
             var kural = tesvik.Kural;
@@ -43,12 +37,12 @@ namespace CatalogService.Api.Features.Payroll.Services.Models
             {
                 IncomeTaxIncentiveRate = kural.Gv switch
                 {
-                    GvTesvikTuru.Tam => TamGvRate,
+                    GvTesvikTuru.Tam => set.Oran("g4691"),
                     GvTesvikTuru.EgitimeGore => egitimDurumu switch
                     {
-                        PayrollArGeEgitimDurumu.Doktora95 => DoktoraRate,
-                        PayrollArGeEgitimDurumu.YuksekLisans90 => YuksekLisansRate,
-                        _ => DigerRate
+                        PayrollArGeEgitimDurumu.Doktora95 => set.Oran("gDok"),
+                        PayrollArGeEgitimDurumu.YuksekLisans90 => set.Oran("gYl"),
+                        _ => set.Oran("gDig")
                     },
                     _ => 0m
                 },

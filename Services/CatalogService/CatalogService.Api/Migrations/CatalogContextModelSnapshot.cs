@@ -5554,6 +5554,109 @@ namespace CatalogService.Api.Migrations
                     b.ToTable("SeedHistories", "pkf");
                 });
 
+            modelBuilder.Entity("CatalogService.Api.Features.Payroll.Parametreler.BordroParametreDegeri", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Anahtar")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Dayanak")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("Deger")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime?>("DogrulamaZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Dogrulayan")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("GecerliAy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Giren")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("GirisZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Surum")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Yil", "GecerliAy", "Anahtar")
+                        .IsUnique();
+
+                    b.ToTable("BordroParametreDegerleri", "catalog");
+                });
+
+            modelBuilder.Entity("CatalogService.Api.Features.Payroll.Parametreler.BordroParametreGecmisi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Anahtar")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Dayanak")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("Eski")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("GecerliAy")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Islem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Kisi")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("Yeni")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Yil", "Id");
+
+                    b.ToTable("BordroParametreGecmisi", "catalog");
+                });
+
             modelBuilder.Entity("CatalogService.Api.Features.PersonnelEmails.Domain.PersonnelEmail", b =>
                 {
                     b.Property<string>("UserId")

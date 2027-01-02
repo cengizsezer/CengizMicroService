@@ -4,6 +4,8 @@ using CatalogService.Api.Features.Payroll.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
+using CatalogService.Api.Features.Payroll.Parametreler;
+
 namespace CatalogService.Api.Features.Payroll.Services
 {
     /// <summary>Teşvik girdisi eksik/geçersiz — controller'larda 400 + okunur Türkçe mesaj olur.</summary>
@@ -35,12 +37,12 @@ namespace CatalogService.Api.Features.Payroll.Services
     /// </summary>
     public static class PayrollTesvikDogrulama
     {
-        public static List<string> Hatalar(CalculatePayrollCommand c)
+        public static List<string> Hatalar(CalculatePayrollCommand c, BordroParametreSeti set)
         {
             var hatalar = YolYemekHatalari(c);
-            var kural = PayrollTesvikKurallari.Bul(c.LawCode);
+            var kural = PayrollTesvikKurallari.Bul(c.LawCode, set);
 
-            if (kural is null || !kural.YilIcinGecerli(c.Year))
+            if (kural is null)
             {
                 hatalar.Add($"'{c.LawCode}' teşviki {c.Year} yılı için tanımlı değil.");
                 return hatalar;

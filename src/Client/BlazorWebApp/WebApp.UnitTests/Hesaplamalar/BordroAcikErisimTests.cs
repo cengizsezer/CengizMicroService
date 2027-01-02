@@ -304,6 +304,10 @@ namespace WebApp.UnitTests.Hesaplamalar
             services.AddLogging();
             services.AddSingleton<IPayrollApiService>(girisli);
             services.AddSingleton(acik);
+            services.AddSingleton(new BordroParametreApi(new HttpClient(new SabitHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(Yillar, Encoding.UTF8, "application/json")
+            })) { BaseAddress = new Uri("http://gw/") }));
             services.AddSingleton<IJSRuntime, SahteJs>();
             services.AddSingleton<NavigationManager, SahteNav>();
             services.AddRadzenComponents();
@@ -318,6 +322,11 @@ namespace WebApp.UnitTests.Hesaplamalar
                 return WebUtility.HtmlDecode(sonuc.ToHtmlString());
             });
         }
+
+        private const string Yillar = """
+            [{"yil":2026,"hesap":true,"beyanSiniri":5300000,"stopajSecenekleri":[5,10,15],"egitimOranlari":[80,90,95],"yolYemek":true},
+             {"yil":2027,"taslak":true,"uyari":"2027 onaylanmadı"}]
+            """;
 
         private static string KaynakYolu(params string[] parcalar)
         {

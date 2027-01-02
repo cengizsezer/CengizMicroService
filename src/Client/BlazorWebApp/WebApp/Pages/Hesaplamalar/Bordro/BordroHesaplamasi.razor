@@ -5,6 +5,7 @@
 @using WebApp.Pages.Hesaplamalar.Bordro.Services
 @inject IPayrollApiService PayrollApiService
 @inject PayrollAcikApiService PayrollAcikApiService
+@inject BordroParametreApi ParametreApi
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 
@@ -25,10 +26,17 @@
 <div class="payroll-page">
     <div class="payroll-container">
 
-      @*   <div class="payroll-header">
-            <img src="/img/bordro-logo.svg" alt="Bordro Hesaplama" class="payroll-logo" />
-            <h1 class="page-title">@(IsHonorarium ? "Huzur Hakkı Hesaplama" : "Ücret Bordrosu")</h1>
-        </div> *@
+        @* Açık sayfada logo AcikLayout'ta; uygulama içinde kapıyı bu başlık taşır. *@
+        @if (AcikErisim is false)
+        {
+            <div><BordroParametreKapisi><h1 class="page-title">@(IsHonorarium ? "Huzur Hakkı Hesaplama" : "Bordro Hesaplama")</h1></BordroParametreKapisi></div>
+        }
+
+        @* En üstte: sayfa kaymadığı için alttaki hata kutusu küçük ekranda görünmüyor. *@
+        @if (YilUyarisi is { } yilUyarisi)
+        {
+            <div class="warning-box" role="alert" style="flex:none;margin:0 0 8px">@yilUyarisi</div>
+        }
 
         <div class="payroll-filters">
             <div class="filter-item year-box">
@@ -577,13 +585,13 @@
                               Icon="download"
                               Variant="Variant.Outlined"
                               ButtonStyle="ButtonStyle.Success"
-                              Disabled="@isExporting"
+                              Disabled="@(isExporting || YilUyarisi is not null)"
                               Click="@ExportExcelAsync" />
                 <RadzenButton Text="PDF İndir"
                               Icon="picture_as_pdf"
                               Variant="Variant.Outlined"
                               ButtonStyle="ButtonStyle.Primary"
-                              Disabled="@isExporting"
+                              Disabled="@(isExporting || YilUyarisi is not null)"
                               Click="@ExportPdfAsync" />
 
                 <RadzenButton Text="Hesapla"
@@ -643,9 +651,8 @@
     private bool HasSupport => SelectedLaw?.AyriSatirDestek == true;
     private bool HasIncentive => model.LawCode != "00000" && !HasSupport;
     private bool HasEmployeeSgkIncentive => result?.Months?.Any(x => x.EmployeeSgkIncentive != 0) == true;
-    // Yol / yemek yalnız 2026+ ücret bordrosunda; sütunlar hesaplanan sonuca göre.
-    private const int YolYemekIlkYil = 2026;
-    private bool YolYemekKullanilabilir => !IsHonorarium && model.Year >= YolYemekIlkYil;
+    // Yol / yemek yalnız değeri tanımlı yıllarda, ücret bordrosunda; sütunlar hesaplanan sonuca göre.
+    private bool YolYemekKullanilabilir => !IsHonorarium && SeciliYil?.YolYemek == true;
     private bool YolYemekUygulanir => YolYemekKullanilabilir && model.YolYemekAcik;
     private bool HasYolYemek => result?.YolYemekDahil == true;
     private string SupportLabel =>
@@ -654,7 +661,12 @@
         result?.Months?.FirstOrDefault(x => x.IncentiveSource != null)?.IncentiveSource is string src
             ? $"SGK Teşvik ({src})"
             : "SGK Teşvik";
-    private List<int> yearOptions = new() { 2024, 2025, 2026 };
+    // Yıllar, yüzdeler ve taslak yıl uyarısı sunucudaki parametre setinden; burada ayrı liste yok.
+    private List<BordroYilDto> yillar = new();
+    private List<int> yearOptions = new();
+    private BordroYilDto? SeciliYil => yillar.FirstOrDefault(x => x.Yil == model.Year);
+    /// <summary>Hesaba kapalı (taslak) yıl seçiliyse uyarısı; bu yıl için sunucuya hesap isteği gitmez.</summary>
+    private string? YilUyarisi => SeciliYil is { Hesap: false } y ? y.Uyari : null;
 
     private List<LookupItem> calculationTypes = new()
     {
@@ -671,9 +683,9 @@
 
     private List<LookupItem> egitimDurumlari = new()
     {
-        new() { Value = 0, Text = "Diğer (%80)" },
-        new() { Value = 1, Text = "Yüksek lisans (%90)" },
-        new() { Value = 2, Text = "Doktora (%95)" }
+        new() { Value = 0, Text = "Diğer" },
+        new() { Value = 1, Text = "Yüksek lisans" },
+        new() { Value = 2, Text = "Doktora" }
     };
 
     private List<LookupItem> manuelTurleri = new()
@@ -706,6 +718,18 @@
     protected override async Task OnInitializedAsync()
     {
         monthInputs = BuildDefaultMonths();
+        yearOptions = new() { model.Year };
+
+        try
+        {
+            yillar = await ParametreApi.YillarAsync();
+            yearOptions = yillar.Where(x => x.Hesap || x.Taslak).Select(x => x.Yil).ToList();
+            EgitimYazilari();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Yıl listesi alınamadı; yalnız " + model.Year + " için hesap yapılabilir.";
+        }
 
         lawTypes = await HesapApi.GetLawTypesAsync(model.Year);
 
@@ -713,6 +737,14 @@
         {
             model.LawCode = lawTypes.FirstOrDefault()?.Code ?? "00000";
         }
+    }
+
+    /// <summary>"Diğer (%80)": yüzdeler seçili yılın setinden.</summary>
+    private void EgitimYazilari()
+    {
+        if (SeciliYil?.EgitimOranlari is not { Count: 3 } oranlar) return;
+        string[] adlar = { "Diğer", "Yüksek lisans", "Doktora" };
+        egitimDurumlari = adlar.Select((ad, i) => new LookupItem { Value = i, Text = $"{ad} (%{oranlar[i]:0.##})" }).ToList();
     }
 
     private async Task OnYearChangedAsync(object? value)
@@ -726,6 +758,15 @@
             model.Year = Convert.ToInt32(value);
         }
 
+        if (YilUyarisi is not null)
+        {
+            debounceCts?.Cancel();
+            result = null;
+            errorMessage = null;
+            return;
+        }
+
+        EgitimYazilari();
         lawTypes = await HesapApi.GetLawTypesAsync(model.Year);
 
         if (!lawTypes.Any(x => x.Code == model.LawCode))
@@ -896,6 +937,12 @@
             errorMessage = null;
             StateHasChanged();
 
+            if (YilUyarisi is not null)
+            {
+                result = null;
+                return;
+            }
+
             if (!monthInputs.Any(x => x.IsEdited))
             {
                 result = null;
@@ -944,6 +991,8 @@
 
     private async Task DownloadAsync(string label, string fileName, Func<CancellationToken, Task<byte[]>> fetch)
     {
+        if (YilUyarisi is not null) return;
+
         if (!monthInputs.Any(x => x.IsEdited))
         {
             NotificationService.Notify(new NotificationMessage

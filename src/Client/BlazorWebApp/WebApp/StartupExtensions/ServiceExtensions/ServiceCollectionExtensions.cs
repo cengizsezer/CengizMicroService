@@ -48,6 +48,8 @@ namespace WebApp.StartupExtensions.ServiceExtensions
             // Açık bordro sayfası: handler'sız istemci — token/tenant gitmez (KARARLAR §155).
             services.AddScoped(sp => new PayrollAcikApiService(
                 sp.GetRequiredService<IHttpClientFactory>().CreateClient("GatewayBare")));
+            services.AddScoped(sp => new BordroParametreApi(
+                sp.GetRequiredService<IHttpClientFactory>().CreateClient("GatewayBare")));
             services.AddScoped<IFinansmanKisitlamaApiService, FinansmanKisitlamaApiService>();
 
 

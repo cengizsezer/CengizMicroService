@@ -33,6 +33,8 @@ namespace CatalogService.Api.Features.Payroll.Dtos.Shared
         public decimal B_Stopaj { get; set; }
         public decimal C_NetEleGecen { get; set; }
 
+        /// <summary>Kâr payı istisnası (0,50); ekran ve çıktı yazıları bunu kullanır.</summary>
+        public decimal IstisnaOrani { get; set; }
         public decimal D_YuzdeElliIstisna { get; set; }
         public decimal E_BeyanaTabiGelir { get; set; }
         public decimal F_GelirVergisi { get; set; }

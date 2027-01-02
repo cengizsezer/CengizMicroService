@@ -15,3 +15,11 @@ window.setViewport = (content) => {
     const meta = document.querySelector('meta[name=viewport]');
     if (meta) meta.setAttribute('content', content);
 };
+
+// Bordro parametre ekranı: açık sayfa telefonda 1280 px çiziliyor; ekran açıkken cihaz genişliğine dönülür.
+window.bordroEkranAc = () => {
+    const eski = document.querySelector('meta[name=viewport]')?.getAttribute('content') ?? null;
+    window.setViewport('width=device-width, initial-scale=1.0');
+    return eski;
+};
+window.bordroEkranKapat = (eski) => { if (eski) window.setViewport(eski); };

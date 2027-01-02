@@ -3,6 +3,7 @@
 @using WebApp.Pages.Hesaplamalar.Bordro.Services
 @inject DialogService DialogService
 @inject IJSRuntime JS
+@inject BordroParametreApi ParametreApi
 
 <div class="comparison-dialog">
     <div class="comparison-toolbar">
@@ -118,9 +119,10 @@
                                                            Orientation="Orientation.Horizontal"
                                                            Change="@(_ => RecalculateAsync())">
                                         <Items>
-                                            <RadzenRadioButtonListItem Text="%5" Value="0.05m" />
-                                            <RadzenRadioButtonListItem Text="%10" Value="0.10m" />
-                                            <RadzenRadioButtonListItem Text="%15" Value="0.15m" />
+                                            @foreach (var s in StopajSecenekleri)
+                                            {
+                                                <RadzenRadioButtonListItem Text="@($"%{s:0.##}")" Value="@(s / 100m)" />
+                                            }
                                         </Items>
                                     </RadzenRadioButtonList>
                                 </div>
@@ -134,8 +136,8 @@
                         <td class="cell-value">@FormatMoney(result.KarDagitimi.C_NetEleGecen)</td>
                     </tr>
                     <tr class="cell-divider">
-                        <td class="cell-code">D = A / 2</td>
-                        <td class="cell-label">%50 İstisna</td>
+                        <td class="cell-code">@(result.KarDagitimi.IstisnaOrani == 0.5m ? "D = A / 2" : $"D = A × %{result.KarDagitimi.IstisnaOrani * 100m:0.##}")</td>
+                        <td class="cell-label">%@((result.KarDagitimi.IstisnaOrani * 100m).ToString("0.##")) İstisna</td>
                         <td class="cell-value">@FormatMoney(result.KarDagitimi.D_YuzdeElliIstisna)</td>
                     </tr>
                     <tr>
@@ -210,19 +212,12 @@
 
     private decimal selectedStopajRate = 0.15m;
     private int selectedYear;
-    private readonly List<int> yearOptions = new() { 2023, 2024, 2025, 2026 };
 
-    // UI display only. Tek doğruluk kaynağı backend
-    // DistributionComparisonService.BeyanSiniriByYear.
-    // Değişiklik gerekirse iki yeri birden güncelle.
-    private static readonly IReadOnlyDictionary<int, decimal> BeyanSiniriPerYearUi =
-        new Dictionary<int, decimal>
-        {
-            [2023] = 1_900_000m,
-            [2024] = 3_000_000m,
-            [2025] = 4_300_000m,
-            [2026] = 5_300_000m,
-        };
+    // Yıllar, beyan sınırı ve stopaj seçenekleri sunucudaki parametre setinden.
+    private List<BordroYilDto> yillar = new();
+    private List<int> yearOptions = new();
+    private List<decimal> StopajSecenekleri =>
+        yillar.FirstOrDefault(x => x.Yil == selectedYear)?.StopajSecenekleri ?? new();
     private DistributionComparisonResultDto? result;
     private bool isLoading;
     private bool isExporting;
@@ -231,9 +226,16 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Dialog parent sayfanın yılıyla açılır; bu yıl dropdown seçenekleri
-        // dışındaysa (örn. 2027) 2026'ya düşülür.
-        selectedYear = yearOptions.Contains(Year) ? Year : 2026;
+        // Sayfanın yılıyla açılır; hesaba kapalı yıl başka yıla çevrilmez, sunucunun uyarısı gösterilir.
+        selectedYear = Year;
+        yearOptions = new() { Year };
+        try
+        {
+            yillar = await ParametreApi.YillarAsync();
+            yearOptions = yillar.Where(x => x.BeyanSiniri is not null || x.Taslak).Select(x => x.Yil).ToList();
+            if (StopajSecenekleri.Count > 0) selectedStopajRate = StopajSecenekleri[^1] / 100m;
+        }
+        catch (Exception) { /* yalnız açılan yılla sürer */ }
         await RecalculateAsync();
     }
 
@@ -272,6 +274,7 @@
         }
         catch (Exception ex)
         {
+            result = null; // başka yılın sonucu seçili yılın altında kalmasın
             errorMessage = ex.Message;
         }
         finally
@@ -339,10 +342,12 @@
     private static string FormatPercent(decimal value) => $"%{value:N2}";
 
     // "{yıl} - {beyan sınırı} TL" — dropdown hem seçili gösterimde hem listede.
-    private static string FormatBeyanOption(int year)
-        => BeyanSiniriPerYearUi.TryGetValue(year, out var limit)
-            ? $"{year} - {limit:N0} TL"
-            : year.ToString();
+    private string FormatBeyanOption(int year) => yillar.FirstOrDefault(x => x.Yil == year) switch
+    {
+        { BeyanSiniri: { } limit } => $"{year} - {limit:N0} TL",
+        { Taslak: true } => $"{year} - onaylanmadı",
+        _ => year.ToString()
+    };
 }
 
 <style>

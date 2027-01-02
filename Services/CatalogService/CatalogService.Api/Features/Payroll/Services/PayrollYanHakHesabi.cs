@@ -1,6 +1,7 @@
 using CatalogService.Api.Features.Payroll.Configuration;
 using CatalogService.Api.Features.Payroll.Dtos.Requests;
 using CatalogService.Api.Features.Payroll.Enums;
+using CatalogService.Api.Features.Payroll.Parametreler;
 
 namespace CatalogService.Api.Features.Payroll.Services
 {
@@ -25,12 +26,12 @@ namespace CatalogService.Api.Features.Payroll.Services
     /// </summary>
     public static class PayrollYanHakHesabi
     {
-        public static YanHakSonucu Hesapla(PayrollYolYemekDto? girdi, int yil, int ay)
+        public static YanHakSonucu Hesapla(PayrollYolYemekDto? girdi, BordroParametreSeti? set, int yil, int ay)
         {
             if (girdi is null) return YanHakSonucu.Yok;
 
-            var yemek = Kalem(YanHakKalemi.Yemek, girdi.YemekOdemeSekli, girdi.YemekGunlukTutar, girdi.GunSayisi, yil, ay);
-            var yol = Kalem(YanHakKalemi.Yol, girdi.YolOdemeSekli, girdi.YolGunlukTutar, girdi.GunSayisi, yil, ay);
+            var yemek = Kalem(YanHakKalemi.Yemek, girdi.YemekOdemeSekli, girdi.YemekGunlukTutar, girdi.GunSayisi, set, yil, ay);
+            var yol = Kalem(YanHakKalemi.Yol, girdi.YolOdemeSekli, girdi.YolGunlukTutar, girdi.GunSayisi, set, yil, ay);
 
             return new YanHakSonucu(
                 Yemek: yemek.Tutar,
@@ -42,12 +43,12 @@ namespace CatalogService.Api.Features.Payroll.Services
         }
 
         private static (decimal Tutar, decimal SgkyaTabi, decimal GvyeTabi) Kalem(
-            YanHakKalemi kalem, PayrollYanHakOdemeSekli odeme, decimal gunluk, int gun, int yil, int ay)
+            YanHakKalemi kalem, PayrollYanHakOdemeSekli odeme, decimal gunluk, int gun, BordroParametreSeti? set, int yil, int ay)
         {
             // Tutar 0 ise kalem hesaba girmez.
             if (gunluk <= 0 || gun <= 0) return (0m, 0m, 0m);
 
-            var istisna = PayrollYanHakIstisnalari.Bul(kalem, odeme, yil, ay)
+            var istisna = PayrollYanHakIstisnalari.Bul(kalem, odeme, set)
                 ?? throw new PayrollGirdiHatasi($"{yil}/{ay:00} için {kalem} istisna parametresi tanımlı değil.");
 
             var tutar = Round2(gun * gunluk);

@@ -54,6 +54,35 @@ EOF
       }
     }
 
+    // İsteğe bağlı: tanımlı değilse yayın sürer, bordro parametre ekranı kilitli kalır.
+    stage('Bordro kilidi ayarları') {
+      steps {
+        script {
+          def ayarlar = ['bordro-cengiz-ozeti': 'BORDRO_CENGIZ_OZETI', 'bordro-mudur-ozeti': 'BORDRO_MUDUR_OZETI']
+          for (kimlik in ['bordro-cengiz-ozeti', 'bordro-mudur-ozeti']) {
+            try {
+              withCredentials([string(credentialsId: kimlik, variable: 'OZET')]) {
+                withEnv(["AYAR=${ayarlar[kimlik]}", "KIMLIK=${kimlik}"]) {
+                  sh '''
+                    set +x
+                    set -eu
+                    LC_ALL=C
+                    case "$OZET" in
+                      *[!A-Za-z0-9-]*) echo "UYARI: $KIMLIK beklenen biçimde değil, atlandı." ;;
+                      v1-*) printf '%s=%s\\n' "$AYAR" "$OZET" >> .env; echo "$AYAR yazıldı (değer loga yazılmaz)" ;;
+                      *) echo "UYARI: $KIMLIK bir şifre özeti değil (v1-... olmalı), atlandı." ;;
+                    esac
+                  '''
+                }
+              }
+            } catch (Exception e) {
+              echo "${kimlik} Jenkins'te yok ya da okunamadı; bu kişi için bordro parametre ekranı kilitli kalır."
+            }
+          }
+        }
+      }
+    }
+
     stage('Build & Run Services') {
       steps {
         sh '''

@@ -7,33 +7,36 @@ using CatalogService.Api.Features.Payroll.Services.Models;
 using CatalogService.Api.Features.Payroll.Services.Strategies;
 using MediatR;
 
+using CatalogService.Api.Features.Payroll.Parametreler;
+
 namespace CatalogService.Api.Features.Payroll.Commands.CalculatePayroll
 {
     public class CalculatePayrollCommandHandler : IRequestHandler<CalculatePayrollCommand, CalculatePayrollResponse>
     {
         private readonly IPayrollCalculationEngine _payrollCalculationEngine;
+        private readonly IBordroParametreKaynagi _parametreler;
 
-        public CalculatePayrollCommandHandler(IPayrollCalculationEngine payrollCalculationEngine)
+        public CalculatePayrollCommandHandler(
+            IPayrollCalculationEngine payrollCalculationEngine, IBordroParametreKaynagi? parametreler = null)
         {
+            _parametreler = parametreler ?? KodBordroParametreKaynagi.Ornek;
             _payrollCalculationEngine = payrollCalculationEngine;
         }
 
         public Task<CalculatePayrollResponse> Handle(CalculatePayrollCommand request, CancellationToken cancellationToken)
         {
-            if (!PayrollYearConfigStore.All.TryGetValue(request.Year, out var yearConfig))
-                throw new InvalidOperationException($"'{request.Year}' yılı için payroll konfigürasyonu bulunamadı.");
+            if (_parametreler.Bul(request.Year) is not { BordroVar: true } set)
+                throw new PayrollGirdiHatasi(BordroYilMesaji.HesapYok(request.Year));
+            var yearConfig = PayrollYearConfigStore.Kur(set);
 
-            if (yearConfig.TaxBrackets.Count == 0)
-                throw new InvalidOperationException($"'{request.Year}' yılı için vergi dilimi tanımlı değil.");
-
-            var hatalar = PayrollTesvikDogrulama.Hatalar(request);
+            var hatalar = PayrollTesvikDogrulama.Hatalar(request, set);
             if (hatalar.Count > 0)
                 throw new PayrollGirdiHatasi(string.Join(" ", hatalar));
 
             var disabilityExemption = yearConfig.DisabilityExemptions
                 .FirstOrDefault(x => x.DisabilityType == request.DisabilityType);
 
-            var kural = PayrollTesvikKurallari.Bul(request.LawCode)!;
+            var kural = PayrollTesvikKurallari.Bul(request.LawCode, set)!;
             var tesvik = kural.Coz(request.TesvikAltSecimi);
             var yeniKurallar = request.Year >= PayrollTesvikKurallari.YeniKurallarYili;
             var uyarilar = new List<string>();
@@ -50,12 +53,15 @@ namespace CatalogService.Api.Features.Payroll.Commands.CalculatePayroll
 
             var calculationContext = new PayrollCalculationContext
             {
+                Parametreler = set,
+                KvskKapsami = set.OranBul("kv1") ?? 0m,
                 Parameter = yearConfig.Parameter,
                 TaxBrackets = yearConfig.TaxBrackets.ToList(),
                 DisabilityExemption = disabilityExemption,
                 IsManufacturingSector = request.IsManufacturingSector,
                 EmployeeTaxIncentive = uygulanir
                     ? PayrollEmployeeTaxIncentive.Resolve(
+                        set,
                         tesvik,
                         request.ArGeEgitimDurumu,
                         sigortaliKurallariUygulanir: yeniKurallar,
@@ -72,7 +78,7 @@ namespace CatalogService.Api.Features.Payroll.Commands.CalculatePayroll
             // 2026+: uygulanmayan teşvik de yeni hesaplayıcıdan "teşviksiz" geçer (SGDP işveren primi orada).
             IPayrollIncentiveStrategy strategy = yeniKurallar
                 ? new TesvikKuraliStratejisi(
-                    uygulanir ? tesvik : PayrollTesvikKurallari.Bul(PayrollTesvikKurallari.Indirimsiz)!.Coz(null),
+                    uygulanir ? tesvik : PayrollTesvikKurallari.Bul(PayrollTesvikKurallari.Indirimsiz, set)!.Coz(null),
                     new TesvikGirdileri(
                         request.Year,
                         request.TurizmPrimGunu,

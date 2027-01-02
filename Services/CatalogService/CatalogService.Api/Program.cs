@@ -306,6 +306,10 @@ builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IMi
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IFirmaKontrolVergiService, CatalogService.Api.Features.FirmaKontrol.Services.FirmaKontrolVergiService>();
 builder.Services.AddScoped<CatalogService.Api.Features.FirmaKontrol.Services.IVergiBeyannameService, CatalogService.Api.Features.FirmaKontrol.Services.VergiBeyannameService>();
 builder.Services.AddScoped<IPayrollCalculationEngine, PayrollCalculationEngine>();
+builder.Services.AddSingleton<CatalogService.Api.Features.Payroll.Parametreler.IBordroParametreKaynagi>(
+    CatalogService.Api.Features.Payroll.Parametreler.KodBordroParametreKaynagi.Ornek);
+builder.Services.AddSingleton<CatalogService.Api.Features.Payroll.Parametreler.BordroKilidi>();
+builder.Services.AddScoped<CatalogService.Api.Features.Payroll.Parametreler.BordroParametreServisi>();
 builder.Services.AddScoped<IDistributionComparisonService, DistributionComparisonService>();
 builder.Services.AddScoped<IDistributionExportService, DistributionExportService>();
 builder.Services.AddScoped<IPayrollCalculationExportService, PayrollCalculationExportService>();
@@ -644,6 +648,10 @@ using (var scope = app.Services.CreateScope())
 //            await PayrollSeedData.SeedAsync(ctxOnce);
 
 //        }
+
+        // catalogseeder aynı anda açılıyor: migration, temizlik ve seed tek süreçte yürüsün.
+        await using var acilisKilidi = await AcilisKilidi.AlAsync(
+            app.Configuration.GetConnectionString("DatabaseConnection")!, logger);
 
         using (var ctxOnce = new CatalogContext(options, new FixedTenantAccessor("schema")))
         {

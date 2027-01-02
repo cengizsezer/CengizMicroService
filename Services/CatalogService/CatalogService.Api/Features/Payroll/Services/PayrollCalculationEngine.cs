@@ -99,7 +99,7 @@ namespace CatalogService.Api.Features.Payroll.Services
                     PayrollMonthResultDto monthResult;
 
                     // Yol / yemek ücretten bağımsız sabit girdi; ayın istisna parametresine göre.
-                    var yanHak = PayrollYanHakHesabi.Hesapla(command.YolYemek, command.Year, month.Month);
+                    var yanHak = PayrollYanHakHesabi.Hesapla(command.YolYemek, context.Parametreler, command.Year, month.Month);
 
                     if (command.CalculationType == PayrollCalculationType.GrossToNet)
                     {

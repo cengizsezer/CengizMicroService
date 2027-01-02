@@ -39,6 +39,11 @@ namespace CatalogService.Api.Infrastructure.Seeding
                 logger.LogInformation("Environment: {Environment}", envHost.EnvironmentName);
                 logger.LogInformation("========================================");
 
+                // CatalogService aynı anda açılıyor olabilir; onun migration'ı bitmeden başlanmaz.
+                await using var acilisKilidi = await AcilisKilidi.AlAsync(
+                    services.GetRequiredService<IConfiguration>().GetConnectionString("DatabaseConnection")!,
+                    logger, ct: cancellationToken);
+
                 switch (mode)
                 {
                     case SeedMode.PayrollOnly:

@@ -1,0 +1,587 @@
+@using System.Net
+@using WebApp.Pages.Hesaplamalar.Bordro.Model
+@using WebApp.Pages.Hesaplamalar.Bordro.Services
+@implements IAsyncDisposable
+@inject BordroParametreApi Api
+@inject IJSRuntime JS
+
+@*
+    Bordro parametreleri: hesap yılı salt okunur, taslak yıl elle girilir. Alan listesi ve değerler sunucudan gelir,
+    burada liste YOK. Kilit anahtarı yalnız bu bileşenin belleğinde; kapanınca ve 10 dakika işlemsizlikte düşer.
+    Asıl denetim sunucuda, her kayıtta. Stiller AcikLayout'taki gerekçeyle sayfa içinde.
+*@
+
+<div class="bp-perde" @onclick="KapatIste"></div>
+<aside class="bp" role="dialog" aria-modal="true" aria-label="Bordro parametreleri" @onclick="Islem" @oninput="Islem" @onkeydown="TusAsync">
+    <header class="bp-bas">
+        <h1>Bordro parametreleri</h1>
+        <button type="button" class="bp-kapat" aria-label="Kapat" @ref="_kapatDugmesi" @onclick="KapatIste">×</button>
+    </header>
+
+    @if (_cikisSor)
+    {
+        <div class="bp-serit bp-uyari" role="alertdialog" aria-label="Kaydedilmemiş değişiklik">
+            <span>@_taslak.Count değişiklik kaydedilmedi. Kapatırsanız silinir.</span>
+            <span class="bp-dugmeler">
+                <button type="button" class="bp-btn" @onclick="@(() => _cikisSor = false)">Ekranda kal</button>
+                <button type="button" class="bp-btn" @onclick="KapatAsync">Kaydetmeden kapat</button>
+            </span>
+        </div>
+    }
+
+    @if (_kilit is null)
+    {
+        <form class="bp-serit bp-kilitli" @onsubmit="AcAsync" @onsubmit:preventDefault="true" autocomplete="off">
+            <span class="bp-tam">Kilitli. Değerler yalnız okunur.</span>
+            <label>Ad<input @bind="_kisi" @bind:event="oninput" maxlength="30" autocomplete="off" /></label>
+            <label>Şifre<input type="password" @bind="_sifre" @bind:event="oninput" maxlength="200" autocomplete="off" /></label>
+            <button class="bp-btn ana" disabled="@(_mesgul || _kisi.Trim().Length == 0 || _sifre.Length == 0)">Kilidi aç</button>
+        </form>
+    }
+    else
+    {
+        <div class="bp-serit bp-acik">
+            <span>Kilit açık: <b>@_kilit.Kisi</b></span>
+            <button type="button" class="bp-btn" @onclick="@(() => KilitleAsync(null))">Kilitle</button>
+        </div>
+    }
+
+    <div class="bp-serit bp-arac">
+        <span class="bp-yillar" role="group" aria-label="Yıl">
+            @foreach (var y in _yillar)
+            {
+                <button type="button" aria-pressed="@(y.Yil == _yil ? "true" : "false")" @onclick="@(() => YilAsync(y.Yil))">@y.Yil @(y.Taslak ? "taslak" : "")</button>
+            }
+        </span>
+        <input type="search" placeholder="Değer ara" aria-label="Değer ara" @bind="_ara" @bind:event="oninput" />
+        @if (_veri is { Taslak: true })
+        {
+            <label class="bp-tik"><input type="checkbox" @bind="_yalnizEksik" /> Yalnız eksikler</label>
+        }
+    </div>
+
+    @if (_veri is not null)
+    {
+        <div class="bp-serit bp-ozet" role="status">
+            @if (_veri.Taslak)
+            {
+                <span><b>@_veri.Girilen / @_veri.Toplam</b> girildi, <b>@_veri.Dogrulanan</b> doğrulandı</span>
+                <span>Taslak: hiçbir hesapta kullanılmaz.</span>
+            }
+            else
+            {
+                <span><b>@_veri.Girilen / @_veri.Toplam</b> değer</span>
+                <span>Hesabın kullandığı değerler. Salt okunur.</span>
+            }
+        </div>
+    }
+
+    <div class="bp-govde">
+        @if (_veri is null && _hata is null)
+        {
+            <p class="bp-bos">Yükleniyor…</p>
+        }
+        @foreach (var g in Gorunen().GroupBy(x => x.Grup))
+        {
+            var hepsi = _veri!.Satirlar.Where(x => x.Grup == g.Key).ToList();
+            <details class="bp-grup" open="@(Suzgec || _acikGruplar.Contains(g.Key))">
+                <summary @onclick="@(() => GrupDegis(g.Key))" @onclick:preventDefault="true">
+                    @g.Key
+                    @if (_veri.Taslak)
+                    {
+                        <span class="@(hepsi.Any(x => x.Deger is null) ? "bp-eksik" : "")">@hepsi.Count(x => x.Deger is not null) / @hepsi.Count</span>
+                    }
+                    else
+                    {
+                        <span>@hepsi.Count</span>
+                    }
+                </summary>
+                @foreach (var s in g)
+                {
+                    var kirli = _taslak.TryGetValue(s.Anahtar, out var t);
+                    var hata = kirli ? Oku(s, t!.Metin).Hata ?? (_hataliAnahtar == s.Anahtar ? _hata : null) : null;
+                    <div class="bp-satir @(hata is not null ? "hatali" : kirli ? "kirli" : "")" @key="@(_yil + s.Anahtar)">
+                        <div class="bp-ad">
+                            <label for="@("bp-" + s.Anahtar)">@s.Ad</label>
+                            @if (_veri.Taslak && s.Onceki is { } o)
+                            {
+                                <small>@_veri.OncekiYil: @TurkceSayi.YazBirimli(o, s.Birim)</small>
+                            }
+                            @if (s.Not is not null)
+                            {
+                                <small class="bp-not">@s.Not</small>
+                            }
+                            @if (kirli && s.Deger is { } kayitli)
+                            {
+                                <small>Kayıtlı: @TurkceSayi.YazBirimli(kayitli, s.Birim)</small>
+                            }
+                            @if (hata is not null)
+                            {
+                                <small class="bp-hata" role="alert">@hata</small>
+                            }
+                            @if (s.Giren is not null)
+                            {
+                                <small>@s.Giren girdi, @Zaman(s.GirisZamani)</small>
+                            }
+                        </div>
+                        <div class="bp-deger">
+                            @if (!Yazilir)
+                            {
+                                <output id="@("bp-" + s.Anahtar)">@(s.Deger is { } d ? TurkceSayi.YazBirimli(d, s.Birim) : "Girilmedi")</output>
+                            }
+                            else if (s.Birim is BordroParametreBirimi.VarYok or BordroParametreBirimi.Ay)
+                            {
+                                <select id="@("bp-" + s.Anahtar)" value="@Metin(s)" @onchange="@(e => Yaz(s, e.Value?.ToString()))">
+                                    <option value="">Seçin</option>
+                                    @foreach (var v in s.Birim == BordroParametreBirimi.Ay ? Enumerable.Range(1, 12) : new[] { 1, 0 })
+                                    {
+                                        <option value="@v">@TurkceSayi.Yaz(v, s.Birim)</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <span class="bp-kutu">
+                                    @if (s.Birim == BordroParametreBirimi.Oran) { <i>%</i> }
+                                    <input id="@("bp-" + s.Anahtar)" inputmode="decimal" autocomplete="off" maxlength="30"
+                                           value="@Metin(s)" @oninput="@(e => Yaz(s, e.Value?.ToString()))" @onblur="@(() => Duzelt(s))" />
+                                    @if (s.Birim != BordroParametreBirimi.Oran) { <i>@BirimAdi(s.Birim)</i> }
+                                </span>
+                            }
+                        </div>
+                        @if (_veri.Taslak && (s.Deger is not null || kirli))
+                        {
+                            <div class="bp-alt">
+                                @if (Yazilir)
+                                {
+                                    <input class="bp-dayanak" aria-label="@(s.Ad + ", dayanak")" placeholder="Dayanak (isteğe bağlı)" maxlength="200"
+                                           value="@(t?.Dayanak ?? s.Dayanak)" @oninput="@(e => DayanakYaz(s, e.Value?.ToString()))" />
+                                }
+                                @if (s.Deger is not null)
+                                {
+                                    @if (s.Dogrulandi)
+                                    {
+                                        <span class="bp-tamam">✓ @(s.Dogrulayan is null ? "Doğrulandı" : $"{s.Dogrulayan} doğruladı, {Zaman(s.DogrulamaZamani)}")</span>
+                                        @if (Yazilir && s.Dogrulayan == _kilit!.Kisi && !kirli)
+                                        {
+                                            <button type="button" class="bp-link" disabled="@_mesgul" @onclick="@(() => DogrulaAsync(s, false))">Doğrulamayı kaldır</button>
+                                        }
+                                    }
+                                    else if (Yazilir && !kirli && s.Giren != _kilit!.Kisi)
+                                    {
+                                        <button type="button" class="bp-btn kucuk" disabled="@_mesgul" @onclick="@(() => DogrulaAsync(s, true))">Doğrula</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="bp-bekler">Doğrulanmadı</span>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </details>
+        }
+        @if (_veri is not null && !Gorunen().Any())
+        {
+            <p class="bp-bos">@(_ara.Trim().Length > 0 ? "Aramaya uyan değer yok." : "Eksik değer kalmadı.")</p>
+        }
+
+        @if (_kilit is not null && _veri is { Taslak: true })
+        {
+            <details class="bp-grup">
+                <summary>Değişiklik geçmişi <span>@_gecmis.Count</span></summary>
+                @foreach (var x in _gecmis)
+                {
+                    <p class="bp-gecmis"><b>@x.Ad</b>: @Islemi(x)<br /><small>@x.Kisi, @Zaman(x.Zaman)@(x.Dayanak is null ? "" : $" · {x.Dayanak}")</small></p>
+                }
+                @if (_gecmis.Count == 0)
+                {
+                    <p class="bp-bos">Henüz değişiklik yok.</p>
+                }
+            </details>
+        }
+    </div>
+
+    @if (_hata is not null || _bilgi is not null || _taslak.Count > 0)
+    {
+        <footer class="bp-ayak">
+            @if (_hata is not null)
+            {
+                <p class="bp-hata" role="alert">@_hata @if (_cakisma) { <button type="button" class="bp-link" @onclick="@(() => YukleAsync())">Güncel değerleri yükle</button> }</p>
+            }
+            @if (_bilgi is not null)
+            {
+                <p class="bp-tamam" role="status">@_bilgi</p>
+            }
+            @if (_taslak.Count > 0)
+            {
+                <span>@_taslak.Count değişiklik@(Yazilir ? "" : " bekliyor; kaydetmek için kilidi açın")</span>
+                <span class="bp-dugmeler">
+                    <button type="button" class="bp-btn" @onclick="Vazgec">Vazgeç</button>
+                    <button type="button" class="bp-btn ana" disabled="@(_mesgul || !Yazilir || HataliVar)" @onclick="KaydetAsync">Kaydet</button>
+                </span>
+            }
+        </footer>
+    }
+</aside>
+
+@code {
+    [Parameter] public EventCallback Kapandi { get; set; }
+
+    private sealed class Taslak { public string Metin = ""; public string? Dayanak; }
+
+    private static readonly TimeSpan Hareketsizlik = TimeSpan.FromMinutes(10);
+
+    private List<BordroYilDto> _yillar = new();
+    private BordroParametreDto? _veri;
+    private List<BordroGecmisDto> _gecmis = new();
+    private int _yil;
+
+    // Kilit
+    private BordroOturumu? _kilit;
+    private string _kisi = "", _sifre = "";
+    private DateTime _sonIslem = DateTime.UtcNow, _sonUzatma = DateTime.UtcNow;
+    private readonly CancellationTokenSource _omur = new();
+
+    // Kaydedilmemiş girişler; kilit düşünce kalır, başka biri açarsa silinir.
+    private readonly Dictionary<string, Taslak> _taslak = new();
+    private string? _taslakSahibi;
+
+    private string _ara = "";
+    private bool _yalnizEksik, _mesgul, _cikisSor, _cakisma;
+    private string? _hata, _hataliAnahtar, _bilgi;
+    private readonly HashSet<string> _acikGruplar = new();
+    private ElementReference _kapatDugmesi;
+    private string? _eskiViewport;
+
+    private bool Yazilir => _kilit is not null && _veri is { Taslak: true };
+    private bool Suzgec => _ara.Trim().Length > 0 || (_yalnizEksik && _veri is { Taslak: true });
+    private bool HataliVar => _veri is not null && _taslak.Any(t => _veri.Satirlar.Any(s => s.Anahtar == t.Key && Oku(s, t.Value.Metin).Hata is not null));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _ = BekciAsync();
+        await Dene(async () =>
+        {
+            var hepsi = await Api.YillarAsync();
+            var sonHesap = hepsi.Where(x => x.Hesap).Select(x => x.Yil).DefaultIfEmpty().Max();
+            _yillar = hepsi.Where(x => x.Taslak || x.Yil == sonHesap).ToList();
+            _yil = _yillar.LastOrDefault()?.Yil ?? 0;
+            await YukleAsync();
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool ilk)
+    {
+        if (!ilk) return;
+        try
+        {
+            // Açık sayfa telefonda 1280 px çiziliyor; bu ekran telefonda okunur boyda olsun. Kapanınca geri alınır.
+            _eskiViewport = await JS.InvokeAsync<string?>("bordroEkranAc");
+            await _kapatDugmesi.FocusAsync();
+        }
+        catch (JSException) { }
+    }
+
+    // ---------- kilit ----------
+
+    private void Islem() => _sonIslem = DateTime.UtcNow;
+
+    private async Task TusAsync(KeyboardEventArgs e)
+    {
+        Islem();
+        if (e.Key == "Escape") await KapatIste();
+    }
+
+    /// <summary>10 dakika işlemsizlikte kilitler; yazarken sunucudaki süreyi dakikada bir uzatır.</summary>
+    private async Task BekciAsync()
+    {
+        using var zaman = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try
+        {
+            while (await zaman.WaitForNextTickAsync(_omur.Token))
+            {
+                if (_kilit is not { } k) continue;
+                var simdi = DateTime.UtcNow;
+                if (simdi - _sonIslem >= Hareketsizlik)
+                    await InvokeAsync(() => KilitleAsync("10 dakika işlem yapılmadığı için ekran kilitlendi."));
+                else if (_sonIslem > _sonUzatma && simdi - _sonUzatma >= TimeSpan.FromMinutes(1))
+                {
+                    _sonUzatma = simdi;
+                    try { await Api.UzatAsync(k.Anahtar); }
+                    catch (BordroParametreApiHatasi h) when (h.Kod == HttpStatusCode.Unauthorized) { await InvokeAsync(() => KilitleAsync(h.Message)); }
+                    catch (Exception) { /* bağlantı: bir sonraki turda yeniden */ }
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task AcAsync()
+    {
+        if (_mesgul) return;
+        var (kisi, sifre) = (_kisi, _sifre);
+        _sifre = "";
+        await Dene(async () =>
+        {
+            _kilit = await Api.AcAsync(kisi, sifre);
+            _kisi = "";
+            _sonIslem = _sonUzatma = DateTime.UtcNow;
+            if (_taslakSahibi != _kilit?.Kisi) _taslak.Clear();
+            _taslakSahibi = _kilit?.Kisi;
+            await YukleAsync();
+        });
+    }
+
+    private async Task KilitleAsync(string? neden)
+    {
+        var k = _kilit;
+        _kilit = null;
+        _gecmis = new();
+        // Adlar ve dayanaklar ekranda kalmasın; sunucudan kilitli hali gelene kadar da görünmesin.
+        foreach (var s in _veri?.Satirlar ?? new())
+            s.Giren = s.Dogrulayan = s.Dayanak = null;
+        _bilgi = null;
+        StateHasChanged();
+        if (k is not null)
+            try { await Api.KapatAsync(k.Anahtar); } catch (Exception) { /* sunucuda süresi dolunca düşer */ }
+        await Dene(YukleAsync);
+        _hata = neden ?? _hata;
+        StateHasChanged();
+    }
+
+    private async Task KapatIste()
+    {
+        if (_taslak.Count > 0) _cikisSor = true;
+        else await KapatAsync();
+    }
+
+    private Task KapatAsync() => Kapandi.InvokeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        _omur.Cancel();
+        _omur.Dispose();
+        try { await JS.InvokeVoidAsync("bordroEkranKapat", _eskiViewport); } catch (Exception) { }
+        if (_kilit is { } k)
+            try { await Api.KapatAsync(k.Anahtar); } catch (Exception) { }
+    }
+
+    // ---------- veri ----------
+
+    private async Task YukleAsync()
+    {
+        _cakisma = false;
+        _hata = _hataliAnahtar = null;
+        _veri = await Api.GetirAsync(_yil, _kilit?.Anahtar);
+        _gecmis = _kilit is { } k && _veri is { Taslak: true } ? await Api.GecmisAsync(_yil, k.Anahtar) : new();
+        if (_acikGruplar.Count == 0 && _veri?.Satirlar.FirstOrDefault() is { } ilk) _acikGruplar.Add(ilk.Grup);
+    }
+
+    private async Task YilAsync(int yil)
+    {
+        _yil = yil;
+        _bilgi = null;
+        await Dene(YukleAsync);
+    }
+
+    private async Task KaydetAsync()
+    {
+        var satirlar = new List<BordroKaydetSatiri>();
+        foreach (var s in _veri!.Satirlar)
+        {
+            if (!_taslak.TryGetValue(s.Anahtar, out var t)) continue;
+            satirlar.Add(new(s.Anahtar, Oku(s, t.Metin).Deger, t.Dayanak ?? s.Dayanak, s.Surum));
+        }
+        await Dene(async () =>
+        {
+            _veri = await Api.KaydetAsync(_yil, satirlar, _kilit!.Anahtar);
+            _taslak.Clear();
+            _cikisSor = false;
+            _gecmis = await Api.GecmisAsync(_yil, _kilit.Anahtar);
+            _bilgi = $"{satirlar.Count} değişiklik kaydedildi.";
+        });
+    }
+
+    private Task DogrulaAsync(BordroParametreSatirDto s, bool isaret) => Dene(async () =>
+    {
+        _veri = await Api.DogrulaAsync(_yil, s.Anahtar, s.Surum, isaret, _kilit!.Anahtar);
+        _gecmis = await Api.GecmisAsync(_yil, _kilit.Anahtar);
+    });
+
+    private async Task Dene(Func<Task> is_)
+    {
+        _mesgul = true;
+        _hata = _hataliAnahtar = _bilgi = null;
+        _cakisma = false;
+        try { await is_(); }
+        catch (BordroParametreApiHatasi h)
+        {
+            if (h.Kod == HttpStatusCode.Unauthorized && _kilit is not null) { _mesgul = false; await KilitleAsync(h.Message); return; }
+            _hata = h.Message;
+            _hataliAnahtar = h.Anahtar;
+            _cakisma = h.Kod == HttpStatusCode.Conflict;
+        }
+        catch (Exception) { _hata = "Sunucuya ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin."; }
+        finally { _mesgul = false; }
+    }
+
+    // ---------- giriş ----------
+
+    private static (decimal? Deger, string? Hata) Oku(BordroParametreSatirDto s, string metin) => TurkceSayi.Oku(metin, s.Birim);
+
+    private string Metin(BordroParametreSatirDto s) => _taslak.TryGetValue(s.Anahtar, out var t) ? t.Metin : Kayitli(s);
+
+    private static string Kayitli(BordroParametreSatirDto s) => s.Deger is not { } v ? ""
+        : s.Birim is BordroParametreBirimi.VarYok or BordroParametreBirimi.Ay ? ((int)v).ToString() : TurkceSayi.Yaz(v, s.Birim);
+
+    private void Yaz(BordroParametreSatirDto s, string? metin)
+    {
+        // Değer değişince eski dayanak yeni değere taşınmaz.
+        if (!_taslak.TryGetValue(s.Anahtar, out var t)) _taslak[s.Anahtar] = t = new();
+        t.Metin = metin ?? "";
+        var (deger, hata) = Oku(s, t.Metin);
+        var ayni = hata is null && deger == s.Deger;
+        if (!ayni && t.Dayanak is null) t.Dayanak = "";
+        if (ayni && t.Dayanak is null or "") _taslak.Remove(s.Anahtar);
+        Degisti(s);
+    }
+
+    private void DayanakYaz(BordroParametreSatirDto s, string? metin)
+    {
+        if (!_taslak.TryGetValue(s.Anahtar, out var t)) _taslak[s.Anahtar] = t = new() { Metin = Kayitli(s) };
+        t.Dayanak = metin ?? "";
+        if (Oku(s, t.Metin) is { Hata: null } o && o.Deger == s.Deger && t.Dayanak == (s.Dayanak ?? "")) _taslak.Remove(s.Anahtar);
+        Degisti(s);
+    }
+
+    private void Degisti(BordroParametreSatirDto s)
+    {
+        _bilgi = null;
+        if (_taslak.Count == 0) _cikisSor = false;
+        if (_hataliAnahtar == s.Anahtar) _hata = _hataliAnahtar = null;
+    }
+
+    /// <summary>Kutudan çıkınca okunan sayı açık biçimiyle yazılır: 42966 → 42.966,00.</summary>
+    private void Duzelt(BordroParametreSatirDto s)
+    {
+        if (_taslak.TryGetValue(s.Anahtar, out var t) && Oku(s, t.Metin) is { Deger: { } v }) t.Metin = TurkceSayi.Yaz(v, s.Birim);
+    }
+
+    private void Vazgec()
+    {
+        _taslak.Clear();
+        _hata = _hataliAnahtar = null;
+        _cikisSor = false;
+    }
+
+    // ---------- görünüm ----------
+
+    private IEnumerable<BordroParametreSatirDto> Gorunen()
+    {
+        if (_veri is null) return Enumerable.Empty<BordroParametreSatirDto>();
+        var ara = Sade(_ara.Trim());
+        return _veri.Satirlar.Where(s =>
+            (ara.Length == 0 || Sade(s.Ad).Contains(ara) || Sade(s.Grup).Contains(ara))
+            && (!_yalnizEksik || !_veri.Taslak || s.Deger is null));
+    }
+
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    private static string Sade(string s) => s.ToLower(Tr)
+        .Replace('ı', 'i').Replace('ş', 's').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c').Replace('â', 'a');
+
+    private void GrupDegis(string grup)
+    {
+        if (Suzgec) return;
+        if (!_acikGruplar.Remove(grup)) _acikGruplar.Add(grup);
+    }
+
+    private static string BirimAdi(BordroParametreBirimi b) => b switch
+    {
+        BordroParametreBirimi.Tutar => "TL", BordroParametreBirimi.Puan => "puan", BordroParametreBirimi.Kat => "kat", _ => ""
+    };
+
+    private static string Zaman(DateTime? utc) =>
+        utc is { } z ? DateTime.SpecifyKind(z, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr) : "";
+
+    private static string Islemi(BordroGecmisDto x)
+    {
+        string D(decimal? v) => v is { } d ? TurkceSayi.YazBirimli(d, x.Birim) : "boş";
+        return x.Islem switch
+        {
+            1 => $"{D(x.Yeni)} girildi",
+            2 => $"{D(x.Eski)} → {D(x.Yeni)}",
+            3 => $"{D(x.Eski)} silindi",
+            4 => "dayanak değişti",
+            5 => $"{D(x.Yeni)} doğrulandı",
+            _ => "doğrulama kaldırıldı"
+        };
+    }
+}
+
+<style>
+    .bp-perde { position: fixed; inset: 0; background: rgba(20, 35, 50, .35); z-index: 1200; }
+    .bp { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100vw); z-index: 1201; background: #fff; color: #222;
+          display: flex; flex-direction: column; box-shadow: -6px 0 24px rgba(31, 59, 87, .2);
+          font: 14px/1.45 Arial, Helvetica, sans-serif; text-align: left; cursor: default; user-select: text; -webkit-user-select: text; }
+    .bp *, .bp *::before { box-sizing: border-box; min-width: 0; }
+    .bp button, .bp input, .bp select { font: inherit; color: inherit; margin: 0; }
+    .bp button { cursor: pointer; }
+    .bp button:disabled { opacity: .5; cursor: default; }
+    .bp :focus-visible { outline: 2px solid #2ea3db; outline-offset: 1px; }
+    .bp-bas { background: #1f3b57; color: #fff; padding: 8px 8px 8px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .bp-bas h1 { font-size: 18px; line-height: 1.2; margin: 0; color: #fff; }
+    .bp .bp-kapat { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 26px; line-height: 1; }
+    .bp-serit { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid #dde6ec; }
+    .bp-tam { flex: 1 1 100%; }
+    .bp-kilitli { background: #f4f6f8; align-items: flex-end; margin: 0; }
+    .bp-kilitli label { flex: 1 1 120px; font-weight: 700; font-size: 13px; margin: 0; }
+    .bp-acik { background: #e4f3e6; color: #1d5a2a; }
+    .bp-uyari { background: #fff6e0; color: #6b4200; }
+    .bp input:not([type=checkbox]), .bp select { height: 40px; width: 100%; border: 1px solid #b9c4cc; border-radius: 4px; background: #fff; padding: 0 10px; font-size: 16px; }
+    .bp-btn { height: 40px; padding: 0 16px; border-radius: 4px; border: 1px solid #1f3b57; background: #fff; color: #1f3b57 !important; font-weight: 700 !important; white-space: nowrap; }
+    .bp-btn.ana { background: #1f3b57; color: #fff !important; }
+    .bp-btn.kucuk { height: 34px; padding: 0 12px; }
+    .bp-link { border: 0; background: none; padding: 6px 0; color: #1f3b57 !important; text-decoration: underline; }
+    .bp-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bp-yillar { display: flex; gap: 6px; }
+    .bp-yillar button { height: 40px; padding: 0 14px; border: 1px solid #b9cbd8; border-radius: 4px; background: #fff; }
+    .bp-yillar button[aria-pressed=true] { background: #1f3b57; border-color: #1f3b57; color: #fff; font-weight: 700; }
+    .bp .bp-arac input[type=search] { flex: 1 1 150px; width: auto; }
+    .bp-tik { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; cursor: pointer; }
+    .bp-tik input { width: 18px; height: 18px; }
+    .bp-ozet { background: #eef5fa; color: #1f3b57; font-variant-numeric: tabular-nums; }
+    .bp-govde { flex: 1; overflow-y: auto; padding: 0 18px 20px; }
+    .bp-grup { border-bottom: 1px solid #dde6ec; }
+    .bp-grup > summary { padding: 13px 0; font-size: 15px; font-weight: 700; color: #1f3b57; cursor: pointer; }
+    .bp-grup > summary span { font-weight: 400; font-size: 13px; color: #56646e; margin-left: 6px; }
+    .bp-grup > summary .bp-eksik { color: #8a4b00; font-weight: 700; }
+    .bp-satir { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 6px 12px; align-items: center; padding: 8px 0; border-top: 1px solid #eef1f4; }
+    .bp-ad label { margin: 0; font-weight: 400; }
+    .bp-ad small { display: block; font-size: 13px; color: #56646e; }
+    .bp-ad small.bp-not { color: #8a4b00; }
+    .bp .bp-hata { color: #b00020; font-weight: 700; }
+    .bp-deger output { display: block; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bp-kutu { display: flex; align-items: center; gap: 6px; border: 1px solid #b9c4cc; border-radius: 4px; background: #fff; padding: 0 10px; color: #56646e; }
+    .bp-kutu i { font-style: normal; }
+    .bp .bp-kutu input { border: 0; padding: 0; height: 38px; text-align: right; color: #222; background: none; outline: 0; font-variant-numeric: tabular-nums; }
+    .bp-kutu:focus-within { outline: 2px solid #2ea3db; }
+    .bp-satir.kirli .bp-kutu, .bp-satir.kirli .bp-deger select { background: #fff6e0; border-color: #c98f1f; }
+    .bp-satir.hatali .bp-kutu, .bp-satir.hatali .bp-deger select { background: #ffeef0; border-color: #b00020; }
+    .bp-alt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; }
+    .bp .bp-alt .bp-dayanak { flex: 1 1 180px; width: auto; height: 34px; font-size: 14px; }
+    .bp-tamam { color: #1d5a2a; }
+    .bp-bekler { color: #56646e; }
+    .bp-gecmis { margin: 0 0 8px; overflow-wrap: anywhere; }
+    .bp-gecmis small { color: #56646e; font-size: 13px; }
+    .bp-bos { color: #56646e; margin: 12px 0; }
+    .bp-ayak { border-top: 1px solid #dde6ec; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+    .bp-ayak p { margin: 0; flex: 1 1 100%; }
+    @@media (max-width: 560px) {
+        .bp-serit, .bp-ayak { padding-left: 12px; padding-right: 12px; }
+        .bp-govde { padding: 0 12px 16px; }
+        .bp-satir { grid-template-columns: minmax(0, 1fr) 156px; }
+        .bp .bp-alt .bp-dayanak { font-size: 16px; }
+    }
+</style>

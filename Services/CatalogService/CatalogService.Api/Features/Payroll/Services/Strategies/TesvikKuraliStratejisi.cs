@@ -56,7 +56,7 @@ namespace CatalogService.Api.Features.Payroll.Services.Strategies
                             // TODO-TEYIT: emekli (SGDP) + 4691/5746: teşvik normal işveren oranının (%21,75) yarısı
                             // olarak hesaplanıp SGDP brütünden düşüyor. Karar: resmî teyide kadar bu haliyle kalır;
                             // SGDP hissesinin (%24,75) yarısı olduğu teyit edilirse oran burada değişir.
-                            var kapsanan = Round2(taban * PayrollTesvikTabani.IsverenSgkOrani(_tesvik.Kalemler, p));
+                            var kapsanan = Round2(taban * PayrollTesvikTabani.IsverenSgkOrani(_tesvik.Kalemler, p, context.KvskKapsami));
                             sgkIncentive = Round2(kapsanan * _tesvik.Oran);
                             if (_tesvik.Kalemler.HasFlag(TesvikKalemleri.IsverenIsp))
                                 unemploymentIncentive = Round2(Round2(taban * p.UnemploymentEmployerRate) * _tesvik.Oran);

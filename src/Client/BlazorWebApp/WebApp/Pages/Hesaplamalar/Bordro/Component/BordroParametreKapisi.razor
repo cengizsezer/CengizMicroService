@@ -1,0 +1,30 @@
+@*
+    Bordro parametre ekranının gizli kapısı: içindeki logoya / başlığa arka arkaya 3 tık ekranı açar.
+    AcikLayout'taki logoyu ve uygulama içindeki başlığı sarar. Düğme, imleç ya da ipucu bilerek yok.
+    Gizlilik güvenlik değildir: değişiklik yetkisi sunucudaki kilitten gelir (BordroKilidi).
+*@
+<div @onclick="Tikla" style="display:inline-block;user-select:none;-webkit-user-select:none;touch-action:manipulation">@ChildContent</div>
+
+@if (_acik)
+{
+    <BordroParametreEkrani Kapandi="@(() => _acik = false)" />
+}
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private static readonly TimeSpan Ara = TimeSpan.FromMilliseconds(700);
+    private bool _acik;
+    private int _tik;
+    private DateTime _son;
+
+    private void Tikla()
+    {
+        var simdi = DateTime.UtcNow;
+        _tik = simdi - _son <= Ara ? _tik + 1 : 1;
+        _son = simdi;
+        if (_tik < 3) return;
+        _tik = 0;
+        _acik = true;
+    }
+}

@@ -32,17 +32,15 @@ namespace CatalogService.Api.Features.Payroll.Services
                 ? (Round2(sgkMatrahi * (sgdp + p.SgkEmployerKVSKRate)), 0m)
                 : (Round2(sgkMatrahi * IsverenSgkOrani(TesvikKalemleri.IsverenSgk, p)), Round2(sgkMatrahi * p.UnemploymentEmployerRate));
 
-        /// <summary>4447/50 (15921): işverenin KVSK hissesinden karşılanan kısım.</summary>
-        public const decimal KvskBirPuan = 0.01m;
-
         /// <summary>Kalemlerdeki işveren SGK oranlarının toplamı (MYÖ/GSS/KVSK; İSP ve sigortalı hariç).</summary>
-        public static decimal IsverenSgkOrani(TesvikKalemleri kalemler, PayrollParameter p)
+        /// <param name="kvskKapsami">4447/50 (15921): işverenin KVSK hissesinden karşılanan kısım.</param>
+        public static decimal IsverenSgkOrani(TesvikKalemleri kalemler, PayrollParameter p, decimal kvskKapsami = 0m)
         {
             var oran = 0m;
             if (kalemler.HasFlag(TesvikKalemleri.IsverenMyo)) oran += p.SgkEmployerMYORate;
             if (kalemler.HasFlag(TesvikKalemleri.IsverenGss)) oran += p.SgkEmployerGSSRate;
             if (kalemler.HasFlag(TesvikKalemleri.IsverenKvsk)) oran += p.SgkEmployerKVSKRate;
-            else if (kalemler.HasFlag(TesvikKalemleri.IsverenKvskBirPuan)) oran += Math.Min(KvskBirPuan, p.SgkEmployerKVSKRate);
+            else if (kalemler.HasFlag(TesvikKalemleri.IsverenKvskBirPuan)) oran += Math.Min(kvskKapsami, p.SgkEmployerKVSKRate);
             return oran;
         }
 

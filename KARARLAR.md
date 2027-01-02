@@ -4015,3 +4015,17 @@ düzeyinde; bu turda dokunulmadı.
 - PDF'i sunucu yalnız `https://(www.)resmigazete.gov.tr/….pdf` adresinden, yönlendirme izlemeden
   indirir ve `%PDF-` ile başladığına bakar. Site program adı göndermeyen isteğe yanıt vermiyor.
 - Bordro hesaplayıcı ve öteki modüller buradan okumaz, burası onların parametrelerine dokunmaz.
+
+## 163. Açılış kilidi: migration'ı aynı anda tek süreç uygular
+
+Jenkins `up -d` ile CatalogService'i ve `catalogseeder`'ı birlikte başlatır, ardından seeder'ı bir kez daha çalıştırır. Hepsi açılışta `MigrateAsync` ve seed yapar; EF Core 8'de migration kilidi yoktur. `AcilisKilidi`, açılış bloğunu ve `SeedRunner`'ı SQL Server oturum kilidiyle (`sp_getapplock`, `master` üzerinden, veritabanı adına göre) sıraya koyar. Süreç ölürse bağlantı kapanır, kilit kendiliğinden düşer.
+
+## 164. Bordro parametreleri: tek set, taslak yıl, ekranın kendi kilidi
+
+- **Tek kaynak:** 85 değer `BordroParametreSeti`'nden okunur: motor, teşvik tablosu, kâr dağıtımı, Excel/PDF ve ekran yazıları. Alan listesi `BordroParametreAlanlari`'nda. Teşvikin tabanı, karşıladığı prim ve emekliye uygulanıp uygulanmadığı kuraldır, kodda kalır. 2024/2025 eski strateji sınıflarındaki oranlar dondurulmuştur, sete taşınmadı.
+- **Sonuçlar sabit:** `bordro-sabit-sonuclar.tsv` (6.415 satır) değişiklikten ÖNCEKİ kodla üretildi. Test düşerse dosya yeniden üretilmez; sonuç bilerek değiştiyse gerekçesiyle üretilir.
+- **Taslak yıl hesaba girmez:** 2027 değerleri `catalog.BordroParametreDegerleri`'nde durur, hesap bu tabloyu okumaz. 2027 ile hesap isteği 400 ve anlaşılır mesajla döner; hiçbir yerde 2026'ya düşülmez. 2027 değerleri otomatik doldurulmaz, Müşavir'den (§162) ya da `pkf.Payroll*` tablolarından çekilmez.
+- **Kilit uygulama girişinden ayrıdır:** girişsiz sayfada da aynı çalışır. Logoya/başlığa 3 tık yalnız gizler; yetki sunucudaki `BordroKilidi`'nden gelir ve her yazmada denetlenir. Oturumlar ve sayaçlar bellektedir: CatalogService birden çok örnek çalışırsa ortak depoya taşınmalı.
+- **Şifre özeti** yalnız ayardan (`BordroKilit__CengizOzeti`, `BordroKilit__MudurOzeti`). Ayar yoksa servis açılır, ekran kilitli kalır. §159'daki `ZorunluAyar` bilerek kullanılmadı.
+- **Geçmiş** yalnız eklenir; `CatalogContext.SaveChangesAsync` değiştirme ve silmeyi reddeder. Eşzamanlı kayıt `Surum` ile yakalanır (409), kısmi kayıt olmaz.
+- **Kontrol edilecek:** kâr payı beyan sınırı 5.300.000 ücretin 4. dilimiyle aynı tutar; GVK 86/1-c'ye göre 2. dilim olması gerekebilir. Kullanıcı kararıyla değiştirilmedi, ekranda not olarak durur.

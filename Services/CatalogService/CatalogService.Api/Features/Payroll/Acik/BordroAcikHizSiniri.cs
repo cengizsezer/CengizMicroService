@@ -42,6 +42,14 @@ namespace CatalogService.Api.Features.Payroll.Acik
         public const string DosyaAyarAnahtari = "BordroAcik:DosyaDakikadaIstek";
         public const int VarsayilanDosyaDakikadaIstek = 30;
 
+        /// <summary>Parametre ekranı: okuma, kaydetme, oturum uzatma.</summary>
+        public const string ParametrePolitika = "bordro-parametre";
+        public const int ParametreDakikadaIstek = 120;
+
+        /// <summary>Şifre denemesi. Asıl sınır <c>BordroKilidi</c>'nde (5 yanlış → 15 dk); bu, sunucu yükü için.</summary>
+        public const string KilitPolitika = "bordro-kilit";
+        public const int KilitDakikadaIstek = 10;
+
         public static readonly TimeSpan Pencere = TimeSpan.FromMinutes(1);
 
         public const string RetMesaji =
@@ -58,6 +66,8 @@ namespace CatalogService.Api.Features.Payroll.Acik
 
             PolitikaEkle(o, Politika, Sinir(configuration, AyarAnahtari, VarsayilanDakikadaIstek));
             PolitikaEkle(o, DosyaPolitika, Sinir(configuration, DosyaAyarAnahtari, VarsayilanDosyaDakikadaIstek));
+            PolitikaEkle(o, ParametrePolitika, ParametreDakikadaIstek);
+            PolitikaEkle(o, KilitPolitika, KilitDakikadaIstek);
 
             o.OnRejected = async (ctx, ct) =>
             {

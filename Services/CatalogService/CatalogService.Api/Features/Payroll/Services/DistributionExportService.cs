@@ -14,6 +14,12 @@ namespace CatalogService.Api.Features.Payroll.Services
         private const string MoneyFormat = "#,##0.00 \"TL\"";
         private const string PercentFormat = "0.00\"%\"";
 
+        private static string IstisnaAdi(KarDagitimiBreakdownDto kd) =>
+            $"%{(kd.IstisnaOrani * 100m).ToString("0.##", TrCulture)} İstisna";
+
+        private static string IstisnaKodu(KarDagitimiBreakdownDto kd) =>
+            kd.IstisnaOrani == 0.5m ? "D = A / 2" : $"D = A × %{(kd.IstisnaOrani * 100m).ToString("0.##", TrCulture)}";
+
         public byte[] ExportToExcel(DistributionComparisonResultDto result, decimal stopajRate, int year)
         {
             using var wb = new XLWorkbook();
@@ -54,7 +60,7 @@ namespace CatalogService.Api.Features.Payroll.Services
             row = WriteMoneyRow(ws, row, "A", "Brüt Kar Dağıtımı", kd.A_BrutKarDagitimi);
             row = WriteMoneyRow(ws, row, $"B (%{(kd.StopajOrani * 100m).ToString("0.##", TrCulture)})", "Kar Dağıtım Stopajı", kd.B_Stopaj);
             row = WriteMoneyRow(ws, row, "C = A − B", "Net Ele Geçen", kd.C_NetEleGecen);
-            row = WriteMoneyRow(ws, row, "D = A / 2", "%50 İstisna", kd.D_YuzdeElliIstisna);
+            row = WriteMoneyRow(ws, row, IstisnaKodu(kd), IstisnaAdi(kd), kd.D_YuzdeElliIstisna);
             row = WriteMoneyRow(ws, row, "E", "Beyana Tabi Gelir", kd.E_BeyanaTabiGelir);
             row = WriteMoneyRow(ws, row, "F", "Gelir Vergisi", kd.F_GelirVergisi);
             row = WritePercentRow(ws, row, "", "Ortalama Vergi Oranı", kd.OrtalamaVergiOrani);
@@ -214,7 +220,7 @@ namespace CatalogService.Api.Features.Payroll.Services
                             ("A", "Brüt Kar Dağıtımı", FormatMoney(kd.A_BrutKarDagitimi), false, (string?)null),
                             ($"B (%{(kd.StopajOrani * 100m).ToString("0.##", TrCulture)})", "Kar Dağıtım Stopajı", FormatMoney(kd.B_Stopaj), false, null),
                             ("C = A − B", "Net Ele Geçen", FormatMoney(kd.C_NetEleGecen), false, null),
-                            ("D = A / 2", "%50 İstisna", FormatMoney(kd.D_YuzdeElliIstisna), false, null),
+                            (IstisnaKodu(kd), IstisnaAdi(kd), FormatMoney(kd.D_YuzdeElliIstisna), false, null),
                             ("E", "Beyana Tabi Gelir", FormatMoney(kd.E_BeyanaTabiGelir), false, null),
                             ("F", "Gelir Vergisi", FormatMoney(kd.F_GelirVergisi), false, null),
                             ("", "Ortalama Vergi Oranı", FormatPercent(kd.OrtalamaVergiOrani), false, null),

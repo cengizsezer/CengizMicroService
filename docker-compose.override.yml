@@ -62,6 +62,9 @@ services:
       - ConsulConfig__ServiceName=CatalogService
       - ConsulConfig__ServiceId=Catalog
       - DataProtection__KeysFolder=/var/catalog-dp-keys
+      # Bordro parametre ekranının şifre ÖZETLERİ (araclar/bordro-sifre-ozeti.ps1). Boşsa servis açılır, ekran kilitli kalır.
+      - BordroKilit__CengizOzeti=${BORDRO_CENGIZ_OZETI:-}
+      - BordroKilit__MudurOzeti=${BORDRO_MUDUR_OZETI:-}
       - TZ=Europe/Istanbul
     ports:
       - "5004:5004"

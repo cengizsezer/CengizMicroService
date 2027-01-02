@@ -56,7 +56,7 @@ namespace CatalogService.Api.Features.Payroll.Services
             ws.Cell(1, 1).Style.Font.Bold = true;
             ws.Cell(1, 1).Style.Font.FontSize = 13;
 
-            ws.Cell(2, 1).Value = $"Kanun: {PayrollTesvikKurallari.Etiket(request.LawCode, request.TesvikAltSecimi)}";
+            ws.Cell(2, 1).Value = $"Kanun: {PayrollTesvikKurallari.Etiket(request.LawCode, request.TesvikAltSecimi, request.Year)}";
             ws.Cell(2, 3).Value = calcLabel;
             ws.Cell(2, 5).Value = $"Tarih: {DateTime.Now.ToString("dd.MM.yyyy", TrCulture)}";
 
@@ -459,7 +459,7 @@ namespace CatalogService.Api.Features.Payroll.Services
                         col.Item().Text(title).Bold().FontSize(14).FontColor(Colors.Grey.Darken4);
                         col.Item().Row(r =>
                         {
-                            r.RelativeItem().Text($"Kanun: {PayrollTesvikKurallari.Etiket(request.LawCode, request.TesvikAltSecimi)}").FontSize(8).FontColor(Colors.Grey.Darken1);
+                            r.RelativeItem().Text($"Kanun: {PayrollTesvikKurallari.Etiket(request.LawCode, request.TesvikAltSecimi, request.Year)}").FontSize(8).FontColor(Colors.Grey.Darken1);
                             r.RelativeItem().Text(calcLabel).FontSize(8).FontColor(Colors.Grey.Darken1);
                             r.RelativeItem().AlignRight().Text($"Tarih: {DateTime.Now.ToString("dd.MM.yyyy", TrCulture)}")
                                 .FontSize(8).FontColor(Colors.Grey.Darken1);

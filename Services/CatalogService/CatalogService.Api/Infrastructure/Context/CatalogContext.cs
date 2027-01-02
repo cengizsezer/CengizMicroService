@@ -158,6 +158,10 @@ namespace CatalogService.Api.Infrastructure.Context
         public DbSet<Features.Musavir.MusavirDeger> MusavirDegerleri => Set<Features.Musavir.MusavirDeger>();
         public DbSet<Features.Musavir.MusavirGecmis> MusavirGecmisi => Set<Features.Musavir.MusavirGecmis>();
 
+        // Bordro parametre ekranı: yalnız taslak değerler. Hesap buradan okumaz.
+        public DbSet<Features.Payroll.Parametreler.BordroParametreDegeri> BordroParametreDegerleri => Set<Features.Payroll.Parametreler.BordroParametreDegeri>();
+        public DbSet<Features.Payroll.Parametreler.BordroParametreGecmisi> BordroParametreGecmisi => Set<Features.Payroll.Parametreler.BordroParametreGecmisi>();
+
         public DbSet<AccountNode> AccountNodes => Set<AccountNode>();
 
         public DbSet<PayrollParameter> PayrollParameters => Set<PayrollParameter>();
@@ -370,6 +374,10 @@ namespace CatalogService.Api.Infrastructure.Context
             builder.ApplyConfiguration<Features.Musavir.MusavirKalem>(musavir);
             builder.ApplyConfiguration<Features.Musavir.MusavirDeger>(musavir);
             builder.ApplyConfiguration<Features.Musavir.MusavirGecmis>(musavir);
+
+            var bordroParametre = new Features.Payroll.Parametreler.BordroParametreConfigurations();
+            builder.ApplyConfiguration<Features.Payroll.Parametreler.BordroParametreDegeri>(bordroParametre);
+            builder.ApplyConfiguration<Features.Payroll.Parametreler.BordroParametreGecmisi>(bordroParametre);
             builder.ApplyConfiguration(new VergiTakvimiEntityTypeConfiguration());
             builder.ApplyConfiguration(new IsTamamlamaEntityTypeConfiguration());
             builder.ApplyConfiguration(new TaxPaymentConfiguration());
@@ -517,6 +525,10 @@ namespace CatalogService.Api.Infrastructure.Context
 
         public override Task<int> SaveChangesAsync(CancellationToken ct = default)
         {
+            if (ChangeTracker.Entries<Features.Payroll.Parametreler.BordroParametreGecmisi>()
+                             .Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+                throw new InvalidOperationException("Bordro parametre geçmişi değiştirilemez ve silinemez.");
+
             // Firma kapsamlı kayıtlarda FirmaId'nin sessiz varsayılanı YOKTUR. Tenant'ta
             // olduğu gibi "boşsa istekten doldur" davranışı buraya konmadı: kapsamı yazan
             // yer servis katmanıdır ve unutulursa kayıt yanlış firmaya değil, hiçbir yere

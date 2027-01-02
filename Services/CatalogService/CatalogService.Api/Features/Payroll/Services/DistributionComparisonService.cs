@@ -1,33 +1,16 @@
 using CatalogService.Api.Features.Payroll.Dtos.Shared;
 using CatalogService.Api.Features.Payroll.Services.Interfaces;
 
+using CatalogService.Api.Features.Payroll.Parametreler;
+
 namespace CatalogService.Api.Features.Payroll.Services
 {
     public class DistributionComparisonService : IDistributionComparisonService
     {
-        // Huzur Hakkı tarafı geçici vergi oranı. (Sabit — Değişiklik 2 kapsamı dışı.)
-        private const decimal GeciciVergiOrani = 0.25m;
+        private readonly IBordroParametreKaynagi _parametreler;
 
-        // ──────────────────────────────────────────────────────────────────────
-        // BEYAN SINIRI — yıl bazlı  (Madde 6 kararı → Seçenek C: kod-içi statik tablo)
-        //
-        // KAPSAM: yalnızca beyan sınırı eşiği yıla göre değişir. Vergi dilimleri,
-        // oranlar ve kümülatif sabitler DEĞİŞMEZ — hesap motoru
-        // CalculateNonSalaryProgressiveTax2026 olduğu gibi korunur.
-        //
-        // Tanımsız bir yıl seçilirse ResolveBeyanSiniri SESSİZCE yanlış sonuç
-        // üretmez; açık bir hata fırlatır.
-        // ──────────────────────────────────────────────────────────────────────
-
-        private static readonly IReadOnlyDictionary<int, decimal> BeyanSiniriByYear =
-            new Dictionary<int, decimal>
-            {
-                // GVK mükerrer 86 yıllık beyan sınırları (muhasebe/kullanıcı teyitli)
-                [2023] = 1_900_000m,
-                [2024] = 3_000_000m,
-                [2025] = 4_300_000m,
-                [2026] = 5_300_000m,
-            };
+        public DistributionComparisonService(IBordroParametreKaynagi? parametreler = null) =>
+            _parametreler = parametreler ?? KodBordroParametreKaynagi.Ornek;
 
         public DistributionComparisonResultDto Compare(
             int year,
@@ -36,10 +19,12 @@ namespace CatalogService.Api.Features.Payroll.Services
             decimal yillikNet,
             decimal stopajOrani)
         {
-            var beyanSiniri = ResolveBeyanSiniri(year);
+            if (_parametreler.Bul(year) is not { } set)
+                throw new PayrollGirdiHatasi(BordroYilMesaji.HesapYok(year));
+            var beyanSiniri = set["bey"];
 
-            var huzurHakki = BuildHuzurHakki(yillikBrut, yillikVergiMaliyeti, yillikNet);
-            var karDagitimi = BuildKarDagitimi(yillikBrut, stopajOrani, beyanSiniri);
+            var huzurHakki = BuildHuzurHakki(yillikBrut, yillikVergiMaliyeti, yillikNet, set.Oran("gec"));
+            var karDagitimi = BuildKarDagitimi(yillikBrut, stopajOrani, beyanSiniri, set);
 
             var hhMaliyeti = huzurHakki.G_NetVergiMaliyeti;
             var kdMaliyeti = karDagitimi.NetVergiMaliyeti;
@@ -67,13 +52,14 @@ namespace CatalogService.Api.Features.Payroll.Services
         private HuzurHakkiBreakdownDto BuildHuzurHakki(
             decimal yillikBrut,
             decimal yillikVergiMaliyeti,
-            decimal yillikNet)
+            decimal yillikNet,
+            decimal geciciVergiOrani)
         {
             var a = Round2(yillikBrut);
             var b = Round2(yillikVergiMaliyeti);
             var c = a == 0 ? 0m : Round2(b / a * 100m);
             var d = Round2(yillikNet);
-            var e = GeciciVergiOrani;
+            var e = geciciVergiOrani;
             var f = Round2(a * e);
             var g = Round2(b - f);
 
@@ -92,14 +78,16 @@ namespace CatalogService.Api.Features.Payroll.Services
         private KarDagitimiBreakdownDto BuildKarDagitimi(
             decimal yillikBrut,
             decimal stopajOrani,
-            decimal beyanSiniri)
+            decimal beyanSiniri,
+            BordroParametreSeti set)
         {
             var a = Round2(yillikBrut);
             var b = Round2(a * stopajOrani);
             var c = Round2(a - b);
 
-            var d = Round2(a / 2m);
-            var e = d;
+            var istisna = set.Oran("ist");
+            var d = Round2(a * istisna);
+            var e = Round2(a * (1m - istisna));
 
             decimal f;
             decimal ortVergiOrani;
@@ -110,9 +98,8 @@ namespace CatalogService.Api.Features.Payroll.Services
             // verilir. Sınıra eşit olan beyan vermez → karşılaştırma ">" (">=" değil).
             if (a > beyanSiniri)
             {
-                // Beyan var → ücret-dışı tarifeyle (1M kırılma noktası) artan oranlı vergi.
-                // Hesap motoru yıl bazlı DEĞİL; tarife sabit korunuyor.
-                f = CalculateNonSalaryProgressiveTax2026(e);
+                // Beyan var → ücret dışı tarifeyle artan oranlı vergi.
+                f = UcretDisiVergi(e, set);
                 ortVergiOrani = e == 0 ? 0m : Round2(f / e * 100m);
                 g = Round2(f - b);
                 netVergiMaliyeti = f;
@@ -132,6 +119,7 @@ namespace CatalogService.Api.Features.Payroll.Services
                 StopajOrani = stopajOrani,
                 B_Stopaj = b,
                 C_NetEleGecen = c,
+                IstisnaOrani = istisna,
                 D_YuzdeElliIstisna = d,
                 E_BeyanaTabiGelir = e,
                 F_GelirVergisi = f,
@@ -141,39 +129,22 @@ namespace CatalogService.Api.Features.Payroll.Services
             };
         }
 
-        private static decimal ResolveBeyanSiniri(int year)
-        {
-            if (!BeyanSiniriByYear.TryGetValue(year, out var value))
-                throw new InvalidOperationException(
-                    $"'{year}' yılı için beyan sınırı tanımlı değil. " +
-                    $"DistributionComparisonService.BeyanSiniriByYear sözlüğüne ekleyin.");
-
-            return value;
-        }
-
         private static decimal Round2(decimal value)
             => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
-        // ── HESAP MOTORU — DEĞİŞMEDİ ────────────────────────────────────────────
-        // Kar dağıtımı (ücret dışı gelir) artan oranlı gelir vergisi.
-        // Dilimler / oranlar / kümülatif sabitler mevzuata gömülü, yıldan bağımsız.
-        private static decimal CalculateNonSalaryProgressiveTax2026(decimal matrah)
+        /// <summary>Kâr dağıtımı (ücret dışı gelir) artan oranlı gelir vergisi.</summary>
+        private static decimal UcretDisiVergi(decimal matrah, BordroParametreSeti set)
         {
             if (matrah <= 0m) return 0m;
 
-            decimal tax;
-            if (matrah <= 190_000m)
-                tax = matrah * 0.15m;
-            else if (matrah <= 400_000m)
-                tax = 28_500m + (matrah - 190_000m) * 0.20m;
-            else if (matrah <= 1_000_000m)
-                tax = 70_500m + (matrah - 400_000m) * 0.27m;
-            else if (matrah <= 5_300_000m)
-                tax = 232_500m + (matrah - 1_000_000m) * 0.35m;
-            else
-                tax = 1_737_500m + (matrah - 5_300_000m) * 0.40m;
-
-            return Round2(tax);
+            decimal vergi = 0m, alt = 0m;
+            for (var i = 1; i <= 5 && matrah > alt; i++)
+            {
+                var ust = i == 5 ? matrah : Math.Min(matrah, set[$"x{i}"]);
+                vergi += (ust - alt) * set.Oran($"w{i}");
+                alt = ust;
+            }
+            return Round2(vergi);
         }
     }
 }
