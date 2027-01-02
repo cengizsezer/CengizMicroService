@@ -54,6 +54,9 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
                         Onceki = onceki?.Bul(a.Anahtar),
                         Surum = k?.Surum ?? 0,
                         Dogrulandi = dolu && k!.Dogrulayan is not null,
+                        Durum = dolu ? k!.Durum : BordroDegerDurumu.Yeni,
+                        SuresiBitti = taslak && a.SuresiBitti(yil) ? a.Bitis : null,
+                        HerYilBelirlenir = BordroParametreAlanlari.HerYilBelirlenen.Contains(a.Anahtar),
                         Dayanak = kisi is null ? null : k?.Dayanak,
                         Giren = kisi is null || !dolu ? null : k!.Giren,
                         GirisZamani = kisi is null || !dolu ? null : k!.GirisZamani,
@@ -75,7 +78,7 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
             {
                 Ad = BordroParametreAlanlari.Bul(x.Anahtar)?.Ad ?? x.Anahtar,
                 Birim = BordroParametreAlanlari.Bul(x.Anahtar)?.Birim ?? BordroParametreBirimi.Tutar,
-                Islem = x.Islem, Eski = x.Eski, Yeni = x.Yeni, Dayanak = x.Dayanak, Kisi = x.Kisi, Zaman = x.Zaman
+                Islem = x.Islem, Eski = x.Eski, Yeni = x.Yeni, Durum = x.Durum, Dayanak = x.Dayanak, Kisi = x.Kisi, Zaman = x.Zaman
             }).ToList();
         }
 
@@ -94,6 +97,7 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
                 var alan = AlanBul(s.Anahtar);
                 SurumDenetle(alan, kayitlar.GetValueOrDefault(s.Anahtar), s.Surum);
                 if (s.Dayanak?.Trim().Length > 200) throw new BordroParametreHatasi(400, $"{alan.Ad}: dayanak en çok 200 karakter.", s.Anahtar);
+                DurumDenetle(alan, kayitlar.GetValueOrDefault(s.Anahtar), s, yil);
                 if (s.Deger is { } d) son[s.Anahtar] = d; else son.Remove(s.Anahtar);
             }
             // Yalnız bu kayıtta dokunulan alanların hataları; sıra denetimi kayıtlı değerlerle birlikte yapılır.
@@ -108,14 +112,18 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
                 var k = kayitlar.GetValueOrDefault(s.Anahtar);
                 var eski = k?.Deger;
                 var degerDegisti = eski != s.Deger;
-                if (!degerDegisti && k?.Dayanak == dayanak) continue;
+                var durum = YeniDurum(k, s);
+                var durumDegisti = (k?.Durum ?? BordroDegerDurumu.Yeni) != durum;
+                if (!degerDegisti && !durumDegisti && k?.Dayanak == dayanak) continue;
                 if (k is null && s.Deger is null) throw new BordroParametreHatasi(400, $"{AlanBul(s.Anahtar).Ad}: dayanak için önce değeri girin.", s.Anahtar);
 
                 if (k is null)
                     db.BordroParametreDegerleri.Add(k = new() { Yil = yil, GecerliAy = TaslakAy, Anahtar = s.Anahtar });
-                if (degerDegisti)
+                // Durum da bir iddiadır ("kesin" ya da "geçici"): değişince yeniden doğrulanır.
+                if (degerDegisti || durumDegisti)
                 {
                     k.Deger = s.Deger;
+                    k.Durum = durum;
                     k.Giren = kisi;
                     k.GirisZamani = simdi;
                     k.Dogrulayan = null;
@@ -123,7 +131,7 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
                 }
                 k.Dayanak = dayanak;
                 k.Surum++;
-                GecmisEkle(k, !degerDegisti ? BordroParametreIslemi.DayanakDegisti
+                GecmisEkle(k, !degerDegisti ? durumDegisti ? BordroParametreIslemi.DurumDegisti : BordroParametreIslemi.DayanakDegisti
                     : s.Deger is null ? BordroParametreIslemi.Silindi
                     : eski is null ? BordroParametreIslemi.Girildi : BordroParametreIslemi.Degisti, eski, kisi, simdi);
             }
@@ -173,13 +181,33 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
             if ((k?.Surum ?? 0) != surum) throw Cakisma($"{alan.Ad} siz ekrandayken değişti.", alan.Anahtar);
         }
 
+        private static BordroDegerDurumu YeniDurum(BordroParametreDegeri? k, BordroKaydetSatirDto s) =>
+            s.Deger is null ? BordroDegerDurumu.Yeni
+            : s.Durum ?? (k is not null && k.Deger == s.Deger ? k.Durum : BordroDegerDurumu.Yeni);
+
+        /// <summary>Önceki yılla sürdürme ve süresi biten kural denetimi; ekranın düğmelerine güvenilmez.</summary>
+        private void DurumDenetle(BordroParametreAlani alan, BordroParametreDegeri? k, BordroKaydetSatirDto s, int yil)
+        {
+            if (s.Deger is null) return;
+            if (s.Durum is { } istenen && !Enum.IsDefined(istenen)) throw new BordroParametreHatasi(400, $"{alan.Ad}: durum tanınmadı.", alan.Anahtar);
+            if (YeniDurum(k, s) != BordroDegerDurumu.Yeni)
+            {
+                if (kaynak.Bul(yil - 1)?.Bul(alan.Anahtar) != s.Deger)
+                    throw new BordroParametreHatasi(400, $"{alan.Ad}: {yil - 1} değeriyle aynı değil, \"{yil - 1} ile devam\" olarak kaydedilemez.", alan.Anahtar);
+                if (k is { Deger: not null, Durum: BordroDegerDurumu.Yeni } && k.Deger != s.Deger)
+                    throw new BordroParametreHatasi(400, $"{alan.Ad}: elle girilmiş değerin yerine {yil - 1} değeri yazılmaz. Önce değeri boşaltıp kaydedin.", alan.Anahtar);
+            }
+            if (alan.SuresiBitti(yil) && string.IsNullOrWhiteSpace(s.Dayanak))
+                throw new BordroParametreHatasi(400, $"{alan.Ad}: süresi bitti, yeni dayanak gerekir ({alan.Bitis}).", alan.Anahtar);
+        }
+
         private static BordroParametreHatasi Cakisma(string on, string? anahtar = null) =>
             new(409, $"{on} Hiçbir şey kaydedilmedi; güncel değerleri yükleyip yeniden deneyin.", anahtar);
 
         private void GecmisEkle(BordroParametreDegeri k, BordroParametreIslemi islem, decimal? eski, string kisi, DateTime zaman) =>
             db.BordroParametreGecmisi.Add(new()
             {
-                Yil = k.Yil, GecerliAy = k.GecerliAy, Anahtar = k.Anahtar, Islem = islem, Eski = eski, Yeni = k.Deger,
+                Yil = k.Yil, GecerliAy = k.GecerliAy, Anahtar = k.Anahtar, Islem = islem, Eski = eski, Yeni = k.Deger, Durum = k.Durum,
                 Dayanak = k.Dayanak, Kisi = kisi, Zaman = zaman
             });
 

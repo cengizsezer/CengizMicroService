@@ -124,7 +124,7 @@
                     <tbody>
                         @if (!VknliFirmalar.Any())
                         {
-                            <tr><td colspan="8" class="bilgi">VKN'si kayıtlı aktif firma yok.</td></tr>
+                            <tr><td colspan="8" class="bilgi">VKN'si ya da TC kimlik numarası kayıtlı aktif firma yok.</td></tr>
                         }
                         @foreach (var f in VknliFirmalar)
                         {
@@ -173,7 +173,7 @@
             @if (ekran.Firmalar.Any(f => !f.VknVar))
             {
                 <div class="soluk">
-                    <b>Geçerli VKN'si olmayan firmalar, indirilemez:</b>
+                    <b>Geçerli VKN'si ya da TC kimlik numarası olmayan firmalar, indirilemez:</b>
                     @foreach (var f in ekran.Firmalar.Where(f => !f.VknVar))
                     {
                         <a href="@($"/yonetim/firmalar/{f.Id}/bilgiler")" style="margin-left:10px; color:inherit">@f.KisaAd</a>

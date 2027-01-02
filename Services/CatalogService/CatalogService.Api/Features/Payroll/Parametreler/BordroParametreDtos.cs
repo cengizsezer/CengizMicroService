@@ -44,6 +44,11 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public decimal? Onceki { get; set; }
         public int Surum { get; set; }
         public bool Dogrulandi { get; set; }
+        public BordroDegerDurumu Durum { get; set; }
+        /// <summary>Kuralın süresi bu yıldan önce bitti: toplu taşınmaz, dayanaksız kaydedilmez. Dolu: nerede bittiği.</summary>
+        public string? SuresiBitti { get; set; }
+        /// <summary>Tutar her yıl yeniden belirlenir; önceki yılla sürdürülürken uyarılır.</summary>
+        public bool HerYilBelirlenir { get; set; }
 
         // Kilitliyken boş gider.
         public string? Dayanak { get; set; }
@@ -60,6 +65,7 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public BordroParametreIslemi Islem { get; set; }
         public decimal? Eski { get; set; }
         public decimal? Yeni { get; set; }
+        public BordroDegerDurumu Durum { get; set; }
         public string? Dayanak { get; set; }
         public string Kisi { get; set; } = "";
         public DateTime Zaman { get; set; }
@@ -77,6 +83,8 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public string Anahtar { get; set; } = "";
         /// <summary>null: değeri boşalt.</summary>
         public decimal? Deger { get; set; }
+        /// <summary>null: değer aynıysa durum korunur, değiştiyse Yeni.</summary>
+        public BordroDegerDurumu? Durum { get; set; }
         public string? Dayanak { get; set; }
         /// <summary>Ekranın gördüğü sürüm; değişmişse 409.</summary>
         public int Surum { get; set; }

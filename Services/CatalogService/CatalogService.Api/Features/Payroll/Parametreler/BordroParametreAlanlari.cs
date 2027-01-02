@@ -17,8 +17,14 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
     }
 
     /// <param name="Yillik">Gelir vergisi dilimleri ve kâr dağıtımı: yıl içinde değişmez.</param>
+    /// <param name="SonYil">Kuralın yürürlükte olduğu son yıl. Sonrası için değer yeni dayanakla tek tek girilir.</param>
+    /// <param name="Bitis">Süreyi bitiren hüküm.</param>
     public sealed record BordroParametreAlani(
-        string Anahtar, string Grup, string Ad, BordroParametreBirimi Birim, bool Yillik = false, string? Not = null);
+        string Anahtar, string Grup, string Ad, BordroParametreBirimi Birim, bool Yillik = false, string? Not = null,
+        int? SonYil = null, string? Bitis = null)
+    {
+        public bool SuresiBitti(int yil) => SonYil is { } son && yil > son;
+    }
 
     /// <summary>
     /// Bordro, huzur hakkı ve kâr dağıtımı hesabına giren mevzuat değerlerinin TEK alan listesi (85).
@@ -44,6 +50,10 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         private const string Tesvik = "SGK teşvikleri, işveren";
         private const string GvTesvik = "Gelir vergisi teşvikleri (4691 / 5746)";
         private const string Kar = "Kâr dağıtımı karşılaştırması";
+
+        // 4447 s. Kanun geçici 36 (RG 31.07.2026). 06111 burada YOK: 4447 geçici 10'un süresini 7599 m.3
+        // (RG 10.12.2026) 31/12/2028'e uzattı.
+        private const string TurizmBitis = "7590 s. Kanun m.11, yalnız Mayıs–Aralık 2026";
 
         public static readonly IReadOnlyList<BordroParametreAlani> Tumu = new BordroParametreAlani[]
         {
@@ -112,10 +122,10 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
             new("a05225", Tesvik, "05225 Kültür", VarYok),
             new("k50", Tesvik, "05225 yatırım dönemi", Yuzde),
             new("k25", Tesvik, "05225 işletme dönemi", Yuzde),
-            new("aTURIZM", Tesvik, "Turizm ücret desteği", VarYok),
-            new("tur", Tesvik, "Turizm günlük destek", TL),
-            new("turB", Tesvik, "Turizm desteği ilk ay", Ay),
-            new("turS", Tesvik, "Turizm desteği son ay", Ay),
+            new("aTURIZM", Tesvik, "Turizm ücret desteği", VarYok, SonYil: 2026, Bitis: TurizmBitis),
+            new("tur", Tesvik, "Turizm günlük destek", TL, SonYil: 2026, Bitis: TurizmBitis),
+            new("turB", Tesvik, "Turizm desteği ilk ay", Ay, SonYil: 2026, Bitis: TurizmBitis),
+            new("turS", Tesvik, "Turizm desteği son ay", Ay, SonYil: 2026, Bitis: TurizmBitis),
             new("aISG", Tesvik, "İSG desteği", VarYok),
             new("aMANUEL", Tesvik, "Özel / manuel teşvik", VarYok),
 
@@ -142,6 +152,13 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
             new("st1", Kar, "1. stopaj seçeneği", Yuzde, true),
             new("st2", Kar, "2. stopaj seçeneği", Yuzde, true),
             new("st3", Kar, "3. stopaj seçeneği (varsayılan)", Yuzde, true),
+        };
+
+        /// <summary>Asgari ücret, dilim sınırları ve istisna tutarları: her yıl yeniden belirlenir.</summary>
+        public static readonly IReadOnlySet<string> HerYilBelirlenen = new HashSet<string>
+        {
+            "au", "d1", "d2", "d3", "d4", "e1", "e2", "e3", "ykg", "yks", "yng", "yns", "lkg", "lks",
+            "bey", "x1", "x2", "x3", "x4"
         };
 
         private static readonly Dictionary<string, BordroParametreAlani> Sozluk = Tumu.ToDictionary(x => x.Anahtar);

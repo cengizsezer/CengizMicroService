@@ -3,6 +3,17 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CatalogService.Api.Features.Payroll.Parametreler
 {
+    /// <summary>Değerin nereden geldiği. Boş değerin durumu yoktur, <see cref="Yeni"/> saklanır.</summary>
+    public enum BordroDegerDurumu
+    {
+        /// <summary>Elle girildi.</summary>
+        Yeni = 0,
+        /// <summary>Önceki yılın değeri kesin olarak sürüyor.</summary>
+        Devam = 1,
+        /// <summary>Önceki yılın değeri, mevzuat çıkana kadar geçici.</summary>
+        Gecici = 2
+    }
+
     /// <summary>
     /// Ekrandan girilen TASLAK bordro değeri. Hesap bu tabloyu okumaz (kaynak: <see cref="KodBordroParametreKaynagi"/>).
     /// Silinen değerin satırı kalır (<see cref="Deger"/> null) ki sürüm sayacı geri sarmasın.
@@ -15,8 +26,9 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public int GecerliAy { get; set; } = 1;
         public string Anahtar { get; set; } = "";
         public decimal? Deger { get; set; }
+        public BordroDegerDurumu Durum { get; set; }
         public string? Dayanak { get; set; }
-        /// <summary>Bugünkü değeri giren kişi; yalnız değer değişince değişir. Doğrulama yasağı buna bakar.</summary>
+        /// <summary>Bugünkü değeri giren kişi; yalnız değer ya da durum değişince değişir. Doğrulama yasağı buna bakar.</summary>
         public string Giren { get; set; } = "";
         public DateTime GirisZamani { get; set; }
         public string? Dogrulayan { get; set; }
@@ -25,7 +37,7 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public int Surum { get; set; }
     }
 
-    public enum BordroParametreIslemi { Girildi = 1, Degisti = 2, Silindi = 3, DayanakDegisti = 4, Dogrulandi = 5, DogrulamaKalkti = 6 }
+    public enum BordroParametreIslemi { Girildi = 1, Degisti = 2, Silindi = 3, DayanakDegisti = 4, Dogrulandi = 5, DogrulamaKalkti = 6, DurumDegisti = 7 }
 
     /// <summary>Yalnız eklenir; güncelleme ve silme <c>CatalogContext.SaveChangesAsync</c>'te reddedilir.</summary>
     public class BordroParametreGecmisi
@@ -37,6 +49,8 @@ namespace CatalogService.Api.Features.Payroll.Parametreler
         public BordroParametreIslemi Islem { get; set; }
         public decimal? Eski { get; set; }
         public decimal? Yeni { get; set; }
+        /// <summary>İşlemden sonraki durum.</summary>
+        public BordroDegerDurumu Durum { get; set; }
         public string? Dayanak { get; set; }
         public string Kisi { get; set; } = "";
         public DateTime Zaman { get; set; }

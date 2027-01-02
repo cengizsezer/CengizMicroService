@@ -3938,6 +3938,7 @@ düzeyinde; bu turda dokunulmadı.
   rolüne açık; kural tek yerde, `BeyannameFirmaErisimi`.
 - Kopan iş en çok 3 kez yeniden verilir. Programın kendi durdurduğu iş kendiliğinden yeniden
   başlamaz; kullanıcı yeniden İndir'e basar.
+- **Şahıs firması TC ile aranır:** 11 haneli numara yalnız 1.1.1 ve sonrası programa gönderilir (`IndirmeServisi.TcSurumu`); eski programda o firma hatalı işaretlenir, ötekiler sürer. Eski sürüm TC'yi VKN alanına yazabilirdi.
 
 ## 158. GİB'den inen beyanname Takip, Özet ve Beyan Çizelgesi'ne yerleşir
 
@@ -4029,3 +4030,12 @@ Jenkins `up -d` ile CatalogService'i ve `catalogseeder`'ı birlikte başlatır, 
 - **Şifre özeti** yalnız ayardan (`BordroKilit__CengizOzeti`, `BordroKilit__MudurOzeti`). Ayar yoksa servis açılır, ekran kilitli kalır. §159'daki `ZorunluAyar` bilerek kullanılmadı.
 - **Geçmiş** yalnız eklenir; `CatalogContext.SaveChangesAsync` değiştirme ve silmeyi reddeder. Eşzamanlı kayıt `Surum` ile yakalanır (409), kısmi kayıt olmaz.
 - **Kontrol edilecek:** kâr payı beyan sınırı 5.300.000 ücretin 4. dilimiyle aynı tutar; GVK 86/1-c'ye göre 2. dilim olması gerekebilir. Kullanıcı kararıyla değiştirilmedi, ekranda not olarak durur.
+
+## 165. Bordro parametreleri: "2026 ile devam"
+
+- **Durum değerle birlikte saklanır** (`BordroDegerDurumu`: Yeni, Devam, Gecici) ve geçmişe yazılır. Kendiliğinden doldurma yok: kullanıcı kesin ya da geçici der, Kaydet'e basar.
+- **Denetim sunucuda:** "devam/geçici" değer 2026 değerine eşit olmalı; elle girilmiş farklı değerin yerine yazılmaz. Elle değiştirilen değer Yeni'ye döner.
+- **Durum da doğrulanan bir iddiadır:** geçici → kesin geçişi doğrulamayı kaldırır ve "giren" o kişi olur, kendisi doğrulayamaz.
+- **Süresi biten kural** alan listesinde `SonYil` ve `Bitis` ile durur: toplu taşınmaz, dayanaksız kaydedilmez. Resmî Gazete taramasıyla (15.12.2025–02.01.2027) bugün yalnız turizm desteğinin dört değeri: 7590 m.11, Mayıs–Aralık 2026.
+- **06111 listede bilerek yok:** 10769 sayılı Karar süreyi 31/12/2026 yapmıştı, 7599 m.3 (RG 10.12.2026) 31/12/2028'e uzattı.
+- 2027 hâlâ hiçbir hesaba girmez; ay alanı kullanılmıyor.

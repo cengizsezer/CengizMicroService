@@ -5582,6 +5582,9 @@ namespace CatalogService.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int>("Durum")
+                        .HasColumnType("int");
+
                     b.Property<int>("GecerliAy")
                         .HasColumnType("int");
 
@@ -5624,6 +5627,9 @@ namespace CatalogService.Api.Migrations
                     b.Property<string>("Dayanak")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("Eski")
                         .HasPrecision(18, 4)

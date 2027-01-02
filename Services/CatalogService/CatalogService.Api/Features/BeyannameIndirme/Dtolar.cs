@@ -2,7 +2,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
 {
     // ── Site ──
     public record EkranDto(bool ProgramBagli, string? Makine, bool Yetkili, List<FirmaSatiriDto> Firmalar, List<BelgeDto> Belgeler, IsDto? Is, int Sirada);
-    /// <param name="VknVar">VKN'nin kendisi ekrana gitmez.</param>
+    /// <param name="VknVar">Geçerli VKN'si ya da (şahıs firmasında) TC kimlik numarası var. Numaranın kendisi ekrana gitmez.</param>
     public record FirmaSatiriDto(int Id, string KisaAd, string Unvan, bool VknVar);
     public record BelgeDto(Guid Id, int FirmaId, string Tur, string Donem, bool Tahakkuk, DateTime YuklemeZamani, string? Not);
     public record IsDto(Guid Id, DateOnly Baslangic, DateOnly Bitis, IndirmeDurumu Durum, string? Mesaj, string BaslatanAd, DateTime OlusturmaZamani, DateTime? BitisZamani, List<IsFirmasiDto> Firmalar);

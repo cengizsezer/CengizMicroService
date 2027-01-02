@@ -54,10 +54,6 @@
             }
         </span>
         <input type="search" placeholder="Değer ara" aria-label="Değer ara" @bind="_ara" @bind:event="oninput" />
-        @if (_veri is { Taslak: true })
-        {
-            <label class="bp-tik"><input type="checkbox" @bind="_yalnizEksik" /> Yalnız eksikler</label>
-        }
     </div>
 
     @if (_veri is not null)
@@ -67,6 +63,12 @@
             {
                 <span><b>@_veri.Girilen / @_veri.Toplam</b> girildi, <b>@_veri.Dogrulanan</b> doğrulandı</span>
                 <span>Taslak: hiçbir hesapta kullanılmaz.</span>
+                <span class="bp-suzgec" role="group" aria-label="Duruma göre süz">
+                    @foreach (var (ad, durum) in Suzgecler)
+                    {
+                        <button type="button" aria-pressed="@(_suzgec == durum ? "true" : "false")" @onclick="@(() => _suzgec = durum)">@ad <b>@_veri.Satirlar.Count(x => durum is null || Etiket(x) == durum)</b></button>
+                    }
+                </span>
             }
             else
             {
@@ -95,17 +97,53 @@
                     {
                         <span>@hepsi.Count</span>
                     }
+                    @if (Yazilir && hepsi.Any(Tasinir))
+                    {
+                        <button type="button" class="bp-btn kucuk bp-toplu" @onclick="@(() => TopluAc(g.Key))" @onclick:stopPropagation="true">Boşları @_veri.OncekiYil ile devam ettir</button>
+                    }
                 </summary>
+                @if (_topluGrup == g.Key && Yazilir)
+                {
+                    <div class="bp-toplu-kutu" role="group" aria-label="@($"{g.Key}: taşınacak değerler")">
+                        <p><b>@_veri.OncekiYil değeri taşınacak: @_topluSecili.Count</b>. Taşınmasını istemediğinizin işaretini kaldırın. Elle girilen değerlere dokunulmaz.</p>
+                        @foreach (var s in hepsi.Where(Tasinir))
+                        {
+                            <label class="bp-tik" @key="s.Anahtar">
+                                <input type="checkbox" checked="@_topluSecili.Contains(s.Anahtar)" @onchange="@(() => TopluSec(s.Anahtar))" />
+                                <span>@s.Ad: <b>@TurkceSayi.YazBirimli(s.Onceki!.Value, s.Birim)</b>
+                                    @if (s.HerYilBelirlenir) { <small class="bp-not">Her yıl yeniden belirlenir; @_yil tutarı çıktıysa onu girin.</small> }
+                                </span>
+                            </label>
+                        }
+                        @if (hepsi.Where(x => x.Deger is null && x.SuresiBitti is not null).ToList() is { Count: > 0 } biten)
+                        {
+                            <p class="bp-not">Taşınmaz, süresi bitti, yeni dayanak gerekir: @string.Join(", ", biten.Select(x => x.Ad)). Tek tek girin.</p>
+                        }
+                        <span class="bp-dugmeler">
+                            <button type="button" class="bp-btn kucuk" disabled="@(_topluSecili.Count == 0)" @onclick="@(() => TopluTasi(BordroDegerDurumu.Devam))">Kesin olarak taşı</button>
+                            <button type="button" class="bp-btn kucuk" disabled="@(_topluSecili.Count == 0)" @onclick="@(() => TopluTasi(BordroDegerDurumu.Gecici))">Geçici taşı, mevzuat bekleniyor</button>
+                            <button type="button" class="bp-link" @onclick="@(() => _topluGrup = null)">Vazgeç</button>
+                        </span>
+                    </div>
+                }
                 @foreach (var s in g)
                 {
                     var kirli = _taslak.TryGetValue(s.Anahtar, out var t);
-                    var hata = kirli ? Oku(s, t!.Metin).Hata ?? (_hataliAnahtar == s.Anahtar ? _hata : null) : null;
+                    var hata = kirli ? SatirHatasi(s, t!) ?? (_hataliAnahtar == s.Anahtar ? _hata : null) : null;
                     <div class="bp-satir @(hata is not null ? "hatali" : kirli ? "kirli" : "")" @key="@(_yil + s.Anahtar)">
                         <div class="bp-ad">
                             <label for="@("bp-" + s.Anahtar)">@s.Ad</label>
+                            @if (_veri.Taslak)
+                            {
+                                <span class="bp-etiket @Etiket(s).ToString().ToLowerInvariant()">@EtiketAdi(Etiket(s))</span>
+                            }
                             @if (_veri.Taslak && s.Onceki is { } o)
                             {
                                 <small>@_veri.OncekiYil: @TurkceSayi.YazBirimli(o, s.Birim)</small>
+                            }
+                            @if (s.SuresiBitti is not null)
+                            {
+                                <small class="bp-not">Süresi bitti, yeni dayanak gerekir: @s.SuresiBitti</small>
                             }
                             @if (s.Not is not null)
                             {
@@ -149,12 +187,27 @@
                                 </span>
                             }
                         </div>
+                        @if (Yazilir && !kirli && s.Deger is null && s.Onceki is not null)
+                        {
+                            <div class="bp-alt">
+                                <button type="button" class="bp-btn kucuk" aria-label="@($"{s.Ad}: {_veri.OncekiYil} değeriyle devam")" @onclick="@(() => DevamEt(s, null))">@_veri.OncekiYil değeriyle devam</button>
+                            </div>
+                        }
                         @if (_veri.Taslak && (s.Deger is not null || kirli))
                         {
                             <div class="bp-alt">
+                                @if (Yazilir && (kirli ? t!.DurumSor || t.Durum != BordroDegerDurumu.Yeni : s.Durum != BordroDegerDurumu.Yeni))
+                                {
+                                    <span class="bp-secim" role="radiogroup" aria-label="@(s.Ad + ", durum")">
+                                        @foreach (var (d, ad) in new[] { (BordroDegerDurumu.Devam, "Kesin"), (BordroDegerDurumu.Gecici, "Geçici, mevzuat bekleniyor") })
+                                        {
+                                            <label><input type="radio" name="@("bp-durum-" + s.Anahtar)" checked="@(kirli ? !t!.DurumSor && t.Durum == d : s.Durum == d)" @onchange="@(() => DurumYaz(s, d))" /> @ad</label>
+                                        }
+                                    </span>
+                                }
                                 @if (Yazilir)
                                 {
-                                    <input class="bp-dayanak" aria-label="@(s.Ad + ", dayanak")" placeholder="Dayanak (isteğe bağlı)" maxlength="200"
+                                    <input class="bp-dayanak" aria-label="@(s.Ad + ", dayanak")" placeholder="@(s.SuresiBitti is null ? "Dayanak (isteğe bağlı)" : "Yeni dayanak (zorunlu)")" maxlength="200"
                                            value="@(t?.Dayanak ?? s.Dayanak)" @oninput="@(e => DayanakYaz(s, e.Value?.ToString()))" />
                                 }
                                 @if (s.Deger is not null)
@@ -184,7 +237,7 @@
         }
         @if (_veri is not null && !Gorunen().Any())
         {
-            <p class="bp-bos">@(_ara.Trim().Length > 0 ? "Aramaya uyan değer yok." : "Eksik değer kalmadı.")</p>
+            <p class="bp-bos">@(_ara.Trim().Length > 0 ? "Aramaya uyan değer yok." : "Bu durumda değer yok.")</p>
         }
 
         @if (_kilit is not null && _veri is { Taslak: true })
@@ -216,10 +269,10 @@
             }
             @if (_taslak.Count > 0)
             {
-                <span>@_taslak.Count değişiklik@(Yazilir ? "" : " bekliyor; kaydetmek için kilidi açın")</span>
+                <span>@_taslak.Count değişiklik@(!Yazilir ? " bekliyor; kaydetmek için kilidi açın" : HataliSayisi is > 0 and var n ? $", {n} satır eksik ya da hatalı" : "")</span>
                 <span class="bp-dugmeler">
                     <button type="button" class="bp-btn" @onclick="Vazgec">Vazgeç</button>
-                    <button type="button" class="bp-btn ana" disabled="@(_mesgul || !Yazilir || HataliVar)" @onclick="KaydetAsync">Kaydet</button>
+                    <button type="button" class="bp-btn ana" disabled="@(_mesgul || !Yazilir || HataliSayisi > 0)" @onclick="KaydetAsync">Kaydet</button>
                 </span>
             }
         </footer>
@@ -229,7 +282,16 @@
 @code {
     [Parameter] public EventCallback Kapandi { get; set; }
 
-    private sealed class Taslak { public string Metin = ""; public string? Dayanak; }
+    private sealed class Taslak
+    {
+        public string Metin = "";
+        public string? Dayanak;
+        public BordroDegerDurumu Durum;
+        /// <summary>Önceki yılın değeri yazıldı, kesin mi geçici mi henüz seçilmedi.</summary>
+        public bool DurumSor;
+    }
+
+    private enum Durumu { Yeni, Devam, Gecici, Bos }
 
     private static readonly TimeSpan Hareketsizlik = TimeSpan.FromMinutes(10);
 
@@ -249,15 +311,18 @@
     private string? _taslakSahibi;
 
     private string _ara = "";
-    private bool _yalnizEksik, _mesgul, _cikisSor, _cakisma;
+    private bool _mesgul, _cikisSor, _cakisma;
     private string? _hata, _hataliAnahtar, _bilgi;
     private readonly HashSet<string> _acikGruplar = new();
+    private Durumu? _suzgec;
+    private string? _topluGrup;
+    private readonly HashSet<string> _topluSecili = new();
     private ElementReference _kapatDugmesi;
     private string? _eskiViewport;
 
     private bool Yazilir => _kilit is not null && _veri is { Taslak: true };
-    private bool Suzgec => _ara.Trim().Length > 0 || (_yalnizEksik && _veri is { Taslak: true });
-    private bool HataliVar => _veri is not null && _taslak.Any(t => _veri.Satirlar.Any(s => s.Anahtar == t.Key && Oku(s, t.Value.Metin).Hata is not null));
+    private bool Suzgec => _ara.Trim().Length > 0 || (_suzgec is not null && _veri is { Taslak: true });
+    private int HataliSayisi => _veri?.Satirlar.Count(s => _taslak.TryGetValue(s.Anahtar, out var t) && SatirHatasi(s, t) is not null) ?? 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -339,6 +404,7 @@
         var k = _kilit;
         _kilit = null;
         _gecmis = new();
+        _topluGrup = null;
         // Adlar ve dayanaklar ekranda kalmasın; sunucudan kilitli hali gelene kadar da görünmesin.
         foreach (var s in _veri?.Satirlar ?? new())
             s.Giren = s.Dogrulayan = s.Dayanak = null;
@@ -383,6 +449,7 @@
     {
         _yil = yil;
         _bilgi = null;
+        _topluGrup = null;
         await Dene(YukleAsync);
     }
 
@@ -392,7 +459,7 @@
         foreach (var s in _veri!.Satirlar)
         {
             if (!_taslak.TryGetValue(s.Anahtar, out var t)) continue;
-            satirlar.Add(new(s.Anahtar, Oku(s, t.Metin).Deger, t.Dayanak ?? s.Dayanak, s.Surum));
+            satirlar.Add(new(s.Anahtar, Oku(s, t.Metin).Deger, t.Durum, t.Dayanak ?? s.Dayanak, s.Surum));
         }
         await Dene(async () =>
         {
@@ -433,8 +500,60 @@
 
     private string Metin(BordroParametreSatirDto s) => _taslak.TryGetValue(s.Anahtar, out var t) ? t.Metin : Kayitli(s);
 
-    private static string Kayitli(BordroParametreSatirDto s) => s.Deger is not { } v ? ""
-        : s.Birim is BordroParametreBirimi.VarYok or BordroParametreBirimi.Ay ? ((int)v).ToString() : TurkceSayi.Yaz(v, s.Birim);
+    private static string Kayitli(BordroParametreSatirDto s) => s.Deger is { } v ? Yazi(v, s.Birim) : "";
+    private static string Yazi(decimal v, BordroParametreBirimi b) =>
+        b is BordroParametreBirimi.VarYok or BordroParametreBirimi.Ay ? ((int)v).ToString() : TurkceSayi.Yaz(v, b);
+
+    private static string? SatirHatasi(BordroParametreSatirDto s, Taslak t)
+    {
+        var (deger, hata) = Oku(s, t.Metin);
+        if (hata is not null || deger is null) return hata;
+        if (t.DurumSor) return "Kesin mi, geçici mi? Seçin.";
+        return s.SuresiBitti is not null && string.IsNullOrWhiteSpace(t.Dayanak ?? s.Dayanak) ? "Süresi bitti: yeni dayanağı yazın." : null;
+    }
+
+    // ---------- önceki yılla devam ----------
+
+    private bool Tasinir(BordroParametreSatirDto s) =>
+        s.Deger is null && s.Onceki is not null && s.SuresiBitti is null && !_taslak.ContainsKey(s.Anahtar);
+
+    /// <param name="durum">null: kullanıcı satırda seçecek.</param>
+    private void DevamEt(BordroParametreSatirDto s, BordroDegerDurumu? durum)
+    {
+        _taslak[s.Anahtar] = new() { Metin = Yazi(s.Onceki!.Value, s.Birim), Dayanak = "", Durum = durum ?? BordroDegerDurumu.Yeni, DurumSor = durum is null };
+        Degisti(s);
+    }
+
+    private void DurumYaz(BordroParametreSatirDto s, BordroDegerDurumu durum)
+    {
+        if (!_taslak.TryGetValue(s.Anahtar, out var t)) _taslak[s.Anahtar] = t = new() { Metin = Kayitli(s) };
+        (t.Durum, t.DurumSor) = (durum, false);
+        if (durum == s.Durum && t.Dayanak is null && Oku(s, t.Metin) is { Hata: null } o && o.Deger == s.Deger) _taslak.Remove(s.Anahtar);
+        Degisti(s);
+    }
+
+    private void TopluAc(string grup)
+    {
+        Islem(); // düğme başlığın tıklamasını durdurduğu için hareket burada sayılır
+        _topluGrup = _topluGrup == grup ? null : grup;
+        _acikGruplar.Add(grup);
+        _topluSecili.Clear();
+        _topluSecili.UnionWith(_veri!.Satirlar.Where(x => x.Grup == grup && Tasinir(x)).Select(x => x.Anahtar));
+    }
+
+    private void TopluSec(string anahtar)
+    {
+        if (!_topluSecili.Remove(anahtar)) _topluSecili.Add(anahtar);
+    }
+
+    private void TopluTasi(BordroDegerDurumu durum)
+    {
+        // Onay açıkken elle girilen satır ezilmesin diye yeniden süzülür.
+        var liste = _veri!.Satirlar.Where(s => s.Grup == _topluGrup && _topluSecili.Contains(s.Anahtar) && Tasinir(s)).ToList();
+        foreach (var s in liste) DevamEt(s, durum);
+        _topluGrup = null;
+        _bilgi = $"{liste.Count} değer taslağa yazıldı. Kaydet'e basınca kaydedilir.";
+    }
 
     private void Yaz(BordroParametreSatirDto s, string? metin)
     {
@@ -443,6 +562,8 @@
         t.Metin = metin ?? "";
         var (deger, hata) = Oku(s, t.Metin);
         var ayni = hata is null && deger == s.Deger;
+        // Elle yazılan değer artık önceki yılın devamı değildir.
+        (t.Durum, t.DurumSor) = (ayni ? s.Durum : BordroDegerDurumu.Yeni, false);
         if (!ayni && t.Dayanak is null) t.Dayanak = "";
         if (ayni && t.Dayanak is null or "") _taslak.Remove(s.Anahtar);
         Degisti(s);
@@ -450,9 +571,9 @@
 
     private void DayanakYaz(BordroParametreSatirDto s, string? metin)
     {
-        if (!_taslak.TryGetValue(s.Anahtar, out var t)) _taslak[s.Anahtar] = t = new() { Metin = Kayitli(s) };
+        if (!_taslak.TryGetValue(s.Anahtar, out var t)) _taslak[s.Anahtar] = t = new() { Metin = Kayitli(s), Durum = s.Durum };
         t.Dayanak = metin ?? "";
-        if (Oku(s, t.Metin) is { Hata: null } o && o.Deger == s.Deger && t.Dayanak == (s.Dayanak ?? "")) _taslak.Remove(s.Anahtar);
+        if (Oku(s, t.Metin) is { Hata: null } o && o.Deger == s.Deger && t.Durum == s.Durum && t.Dayanak == (s.Dayanak ?? "")) _taslak.Remove(s.Anahtar);
         Degisti(s);
     }
 
@@ -472,7 +593,7 @@
     private void Vazgec()
     {
         _taslak.Clear();
-        _hata = _hataliAnahtar = null;
+        _hata = _hataliAnahtar = _bilgi = null;
         _cikisSor = false;
     }
 
@@ -484,8 +605,19 @@
         var ara = Sade(_ara.Trim());
         return _veri.Satirlar.Where(s =>
             (ara.Length == 0 || Sade(s.Ad).Contains(ara) || Sade(s.Grup).Contains(ara))
-            && (!_yalnizEksik || !_veri.Taslak || s.Deger is null));
+            && (_suzgec is null || !_veri.Taslak || Etiket(s) == _suzgec));
     }
+
+    /// <summary>Kayıtlı durum; kaydedilmemiş giriş satırın yerini değiştirmez.</summary>
+    private static Durumu Etiket(BordroParametreSatirDto s) => s.Deger is null ? Durumu.Bos : (Durumu)(int)s.Durum;
+
+    private string EtiketAdi(Durumu d) => d switch
+    {
+        Durumu.Yeni => "Yeni", Durumu.Devam => $"{_veri?.OncekiYil} ile devam", Durumu.Gecici => "Geçici", _ => "Boş"
+    };
+
+    private IEnumerable<(string Ad, Durumu? Durum)> Suzgecler => new (string, Durumu?)[] { ("Hepsi", null) }
+        .Concat(new[] { Durumu.Bos, Durumu.Yeni, Durumu.Devam, Durumu.Gecici }.Select(d => (EtiketAdi(d), (Durumu?)d)));
 
     private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
     private static string Sade(string s) => s.ToLower(Tr)
@@ -505,16 +637,19 @@
     private static string Zaman(DateTime? utc) =>
         utc is { } z ? DateTime.SpecifyKind(z, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", Tr) : "";
 
-    private static string Islemi(BordroGecmisDto x)
+    private string Islemi(BordroGecmisDto x)
     {
         string D(decimal? v) => v is { } d ? TurkceSayi.YazBirimli(d, x.Birim) : "boş";
+        var durum = EtiketAdi((Durumu)(int)x.Durum);
+        var ek = x.Durum == BordroDegerDurumu.Yeni ? "" : $" ({durum})";
         return x.Islem switch
         {
-            1 => $"{D(x.Yeni)} girildi",
-            2 => $"{D(x.Eski)} → {D(x.Yeni)}",
+            1 => $"{D(x.Yeni)} girildi{ek}",
+            2 => $"{D(x.Eski)} → {D(x.Yeni)}{ek}",
             3 => $"{D(x.Eski)} silindi",
             4 => "dayanak değişti",
-            5 => $"{D(x.Yeni)} doğrulandı",
+            5 => $"{D(x.Yeni)} doğrulandı{ek}",
+            7 => $"durum: {durum}",
             _ => "doğrulama kaldırıldı"
         };
     }
@@ -549,8 +684,26 @@
     .bp-yillar button { height: 40px; padding: 0 14px; border: 1px solid #b9cbd8; border-radius: 4px; background: #fff; }
     .bp-yillar button[aria-pressed=true] { background: #1f3b57; border-color: #1f3b57; color: #fff; font-weight: 700; }
     .bp .bp-arac input[type=search] { flex: 1 1 150px; width: auto; }
+    .bp-suzgec { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+    .bp-suzgec button { min-height: 34px; padding: 0 10px; border: 1px solid #b9cbd8; border-radius: 4px; background: #fff; }
+    .bp-suzgec button[aria-pressed=true] { background: #1f3b57; border-color: #1f3b57; color: #fff; }
+    .bp-etiket { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 3px; font-size: 12px; line-height: 19px; background: #eef1f4; color: #56646e; white-space: nowrap; }
+    .bp-etiket.yeni { background: #e4f3e6; color: #1d5a2a; }
+    .bp-etiket.devam { background: #e3eff8; color: #1f3b57; }
+    .bp-etiket.gecici { background: #fff0cc; color: #6b4200; }
+    .bp .bp-toplu { margin-left: 8px; font-size: 13px; }
+    .bp-toplu-kutu { background: #f4f6f8; border: 1px solid #dde6ec; border-radius: 4px; padding: 10px 12px; margin-bottom: 10px; }
+    .bp-toplu-kutu p { margin: 0 0 6px; }
+    .bp-toplu-kutu .bp-tik { min-height: 34px; }
+    .bp-toplu-kutu small { display: block; font-size: 13px; }
+    .bp-toplu-kutu .bp-not { color: #8a4b00; }
+    .bp-toplu-kutu .bp-dugmeler { margin-top: 8px; }
+    .bp .bp-toplu-kutu .bp-btn { height: auto; min-height: 36px; white-space: normal; }
+    .bp-secim { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    .bp-secim label { display: flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; cursor: pointer; }
+    .bp .bp-secim input { width: 18px; height: 18px; }
     .bp-tik { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; cursor: pointer; }
-    .bp-tik input { width: 18px; height: 18px; }
+    .bp-tik input { width: 18px; height: 18px; flex: none; }
     .bp-ozet { background: #eef5fa; color: #1f3b57; font-variant-numeric: tabular-nums; }
     .bp-govde { flex: 1; overflow-y: auto; padding: 0 18px 20px; }
     .bp-grup { border-bottom: 1px solid #dde6ec; }

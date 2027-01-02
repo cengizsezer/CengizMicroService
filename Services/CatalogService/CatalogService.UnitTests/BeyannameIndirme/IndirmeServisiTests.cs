@@ -97,6 +97,28 @@ namespace CatalogService.UnitTests.BeyannameIndirme
             Assert.Equal(new[] { ("Ayşe Deneme", true), ("Ayşe Deneme", true), ("Mehmet Deneme", false) }, db.BelgeErisimleri.AsEnumerable().Select(x => (x.KullaniciAd, x.Toplu)).Order());
         }
 
+        [Theory]
+        [InlineData("1.1.1", true)]
+        [InlineData("1.2.0", true)]
+        [InlineData("1.1.0", false)]   // eski program 11 haneli numarada bütün işi reddeder
+        [InlineData(null, false)]
+        public async Task Sahis_firmasi_TC_ile_yalniz_yeni_programa_gider(string? surum, bool gider)
+        {
+            var o = new Ortam();
+            using (var db = o.Db())
+            {
+                db.Firmalar.Add(new Firma { Id = 5, KisaAd = "Şahıs", Unvan = "Örnek Şahıs", VergiKimlikNo = "10000000146" });
+                db.Firmalar.Add(new Firma { Id = 6, KisaAd = "Bozuk", Unvan = "Bozuk", VergiKimlikNo = "10000000147" });
+                await db.SaveChangesAsync();
+            }
+            await Assert.ThrowsAsync<IndirmeKuralHatasi>(() => o.Baslat(6));
+            await o.Baslat(1, 5);
+            var paket = (await o.S().YoklaAsync("9", new("OFIS", surum, null, null), default)).Is!;
+            Assert.Equal(gider ? new[] { Vkn1, "10000000146" } : new[] { Vkn1 }, paket.Firmalar.Select(f => f.Vkn));
+            var is_ = (await o.S().EkranAsync(Kisi(), Bas, Bit, default)).Is!;
+            Assert.Equal(gider, is_.Firmalar.Single(f => f.FirmaId == 5).Durum == IndirmeFirmaDurumu.Bekliyor);
+        }
+
         [Fact]
         public async Task Zipte_duzeltme_ayri_ad_alir()
         {

@@ -41,7 +41,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             await KopanlariTopla(ct);
             var firmalar = (await _erisim.Firmalar(_db, k).Where(f => f.Aktif).OrderBy(f => f.KisaAd)
                     .Select(f => new { f.Id, f.KisaAd, f.Unvan, f.VergiKimlikNo }).ToListAsync(ct))
-                .Select(f => new FirmaSatiriDto(f.Id, f.KisaAd, f.Unvan, VknGecerli(f.VergiKimlikNo))).ToList();
+                .Select(f => new FirmaSatiriDto(f.Id, f.KisaAd, f.Unvan, NumaraGecerli(f.VergiKimlikNo))).ToList();
             if (!_erisim.Gorebilir(k)) return new(false, null, false, firmalar, new(), null, 0);
 
             var idler = firmalar.Select(f => f.Id).ToList();
@@ -71,7 +71,7 @@ namespace CatalogService.Api.Features.BeyannameIndirme
             var firmalar = await _erisim.Firmalar(_db, k).Where(f => istenen.Contains(f.Id)).OrderBy(f => f.KisaAd)
                 .Select(f => new { f.Id, f.Aktif, f.VergiKimlikNo }).ToListAsync(ct);
             if (firmalar.Count != istenen.Count) throw new IndirmeKuralHatasi("Seçilen firmalardan biri bulunamadı ya da erişiminiz yok.", 403);
-            if (firmalar.Any(f => !f.Aktif || !VknGecerli(f.VergiKimlikNo))) throw new IndirmeKuralHatasi("Pasif ya da geçerli VKN'si olmayan firma indirilemez.");
+            if (firmalar.Any(f => !f.Aktif || !NumaraGecerli(f.VergiKimlikNo))) throw new IndirmeKuralHatasi("Pasif ya da geçerli VKN'si ya da TC kimlik numarası olmayan firma indirilemez.");
 
             await KopanlariTopla(ct);
             if (await _db.IndirmeIsleri.CountAsync(x => x.Durum == IndirmeDurumu.Bekliyor, ct) >= EnFazlaSirada)
@@ -176,10 +176,13 @@ namespace CatalogService.Api.Features.BeyannameIndirme
 
             var idler = is_.Firmalar.Select(f => f.FirmaId).ToList();
             var firmalar = await _db.Firmalar.AsNoTracking().Where(f => idler.Contains(f.Id) && f.Aktif).ToDictionaryAsync(f => f.Id, ct);
+            var tcAranir = TcArayabilir(y.Surum);
             foreach (var f in is_.Firmalar)
-                (f.Durum, f.Not) = firmalar.TryGetValue(f.FirmaId, out var x) && VknGecerli(x.VergiKimlikNo)
-                    ? (IndirmeFirmaDurumu.Bekliyor, null)
-                    : (IndirmeFirmaDurumu.Hatali, "Firma artık aktif değil ya da VKN'si geçersiz.");
+                (f.Durum, f.Not) = !firmalar.TryGetValue(f.FirmaId, out var x) || !NumaraGecerli(x.VergiKimlikNo)
+                        ? (IndirmeFirmaDurumu.Hatali, "Firma artık aktif değil ya da VKN'si / TC kimlik numarası geçersiz.")
+                    : !tcAranir && TcGecerli(x.VergiKimlikNo)
+                        ? (IndirmeFirmaDurumu.Hatali, $"Şahıs firması için ofisteki programın {TcSurumu} ya da yenisi gerekir.")
+                    : (IndirmeFirmaDurumu.Bekliyor, (string?)null);
             var gidecek = is_.Firmalar.Where(f => f.Durum == IndirmeFirmaDurumu.Bekliyor).OrderBy(f => f.Sira)
                 .Select(f => new PaketFirmasi(f.FirmaId, firmalar[f.FirmaId].KisaAd, firmalar[f.FirmaId].VergiKimlikNo.Trim())).ToList();
 
@@ -302,7 +305,24 @@ namespace CatalogService.Api.Features.BeyannameIndirme
 
         private static string? Kirp(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim() is var t && t.Length > n ? t[..n] : t;
 
-        /// <summary>10 hane ve kontrol hanesi. TCKN'li (11 hane) firmalar bu sorguda aranamıyor.</summary>
+        /// <summary>Şahıs firmasını TC ile arayabilen ilk program. Eskisi 11 haneli numara görünce bütün işi reddeder.</summary>
+        public static readonly Version TcSurumu = new(1, 1, 1);
+
+        private static bool TcArayabilir(string? surum) => Version.TryParse(surum, out var v) && v >= TcSurumu;
+
+        /// <summary>Şirkette VKN, şahıs firmasında TC kimlik numarası.</summary>
+        public static bool NumaraGecerli(string? ham) => VknGecerli(ham) || TcGecerli(ham);
+
+        public static bool TcGecerli(string? ham)
+        {
+            var v = ham?.Trim() ?? "";
+            if (v.Length != 11 || v[0] == '0' || v.Any(c => c is < '0' or > '9')) return false;
+            var h = v.Select(c => c - '0').ToArray();
+            var (tek, cift) = (h[0] + h[2] + h[4] + h[6] + h[8], h[1] + h[3] + h[5] + h[7]);
+            return ((tek * 7 - cift) % 10 + 10) % 10 == h[9] && h.Take(10).Sum() % 10 == h[10];
+        }
+
+        /// <summary>10 hane ve kontrol hanesi.</summary>
         public static bool VknGecerli(string? ham)
         {
             var v = ham?.Trim() ?? "";

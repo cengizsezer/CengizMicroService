@@ -4,6 +4,9 @@ namespace WebApp.Pages.Hesaplamalar.Bordro.Model
 
     public enum BordroParametreBirimi { Tutar = 0, Oran = 1, Puan = 2, Kat = 3, VarYok = 4, Ay = 5 }
 
+    /// <summary>Yeni: elle girildi. Devam: önceki yılın değeri kesin. Gecici: önceki yılın değeri, mevzuat bekleniyor.</summary>
+    public enum BordroDegerDurumu { Yeni = 0, Devam = 1, Gecici = 2 }
+
     public class BordroYilDto
     {
         public int Yil { get; set; }
@@ -39,6 +42,9 @@ namespace WebApp.Pages.Hesaplamalar.Bordro.Model
         public decimal? Onceki { get; set; }
         public int Surum { get; set; }
         public bool Dogrulandi { get; set; }
+        public BordroDegerDurumu Durum { get; set; }
+        public string? SuresiBitti { get; set; }
+        public bool HerYilBelirlenir { get; set; }
         public string? Dayanak { get; set; }
         public string? Giren { get; set; }
         public DateTime? GirisZamani { get; set; }
@@ -50,15 +56,16 @@ namespace WebApp.Pages.Hesaplamalar.Bordro.Model
     {
         public string Ad { get; set; } = "";
         public BordroParametreBirimi Birim { get; set; }
-        /// <summary>1 girildi, 2 değişti, 3 silindi, 4 dayanak, 5 doğrulandı, 6 doğrulama kalktı.</summary>
+        /// <summary>1 girildi, 2 değişti, 3 silindi, 4 dayanak, 5 doğrulandı, 6 doğrulama kalktı, 7 durum.</summary>
         public int Islem { get; set; }
         public decimal? Eski { get; set; }
         public decimal? Yeni { get; set; }
+        public BordroDegerDurumu Durum { get; set; }
         public string? Dayanak { get; set; }
         public string Kisi { get; set; } = "";
         public DateTime Zaman { get; set; }
     }
 
     public record BordroOturumu(string Kisi, string Anahtar, int SureSaniye);
-    public record BordroKaydetSatiri(string Anahtar, decimal? Deger, string? Dayanak, int Surum);
+    public record BordroKaydetSatiri(string Anahtar, decimal? Deger, BordroDegerDurumu? Durum, string? Dayanak, int Surum);
 }

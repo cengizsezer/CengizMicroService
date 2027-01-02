@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Reflection;
 using System.Text;
 using CatalogService.Api.Features.Payroll.Acik;
+using CatalogService.Api.Features.Payroll.Configuration;
 using CatalogService.Api.Features.Payroll.Controllers;
 using CatalogService.Api.Features.Payroll.Parametreler;
 using CatalogService.Api.Infrastructure.Accessor;
@@ -89,7 +90,9 @@ namespace CatalogService.UnitTests.Payroll
         public async Task Hepsi_2026_degerleriyle_girilebilir_ama_hesap_2027yi_yine_acmaz()
         {
             var set = KodBordroParametreleri.Tumu[2026];
-            var d = await Kaydet("Cengiz", set.Degerler.Select(x => (x.Key, (decimal?)x.Value, 0)).ToArray());
+            var d = await Kaydet("Cengiz", set.Degerler.Where(x => !Turizm.Contains(x.Key)).Select(x => (x.Key, (decimal?)x.Value, 0)).ToArray());
+            Assert.Equal(81, d.Girilen);
+            d = await Gonder("Cengiz", Turizm.Select(a => new BordroKaydetSatirDto { Anahtar = a, Deger = set.Bul(a), Dayanak = "uydurma karar" }).ToArray());
             Assert.Equal(85, d.Girilen);
             Assert.Null(KodBordroParametreKaynagi.Ornek.Bul(2027));
             await using var db = Db();
@@ -186,6 +189,98 @@ namespace CatalogService.UnitTests.Payroll
             await using var db = Db();
             var h = await Assert.ThrowsAsync<BordroParametreHatasi>(() => Servis(db).KaydetAsync(yil, new() { Satirlar = { new() { Anahtar = "au", Deger = 42966m } } }, "Cengiz"));
             Assert.Equal(durum, h.Durum);
+        }
+
+        // ---------------- 2026 ile devam ----------------
+
+        private static readonly string[] Turizm = { "aTURIZM", "tur", "turB", "turS" };
+        private const BordroDegerDurumu Yeni = BordroDegerDurumu.Yeni, Devam = BordroDegerDurumu.Devam, Gecici = BordroDegerDurumu.Gecici;
+
+        private async Task<BordroParametreDto> Gonder(string kisi, params BordroKaydetSatirDto[] s)
+        {
+            await using var db = Db();
+            return await Servis(db).KaydetAsync(2027, new() { Satirlar = s.ToList() }, kisi);
+        }
+
+        private static BordroKaydetSatirDto Satiri(string a, decimal? deger, BordroDegerDurumu? durum, int surum = 0, string? dayanak = null) =>
+            new() { Anahtar = a, Deger = deger, Durum = durum, Surum = surum, Dayanak = dayanak };
+
+        [Fact]
+        public async Task Devam_ve_gecici_durumuyla_gecmise_yazilir_hesap_2027yi_acmaz()
+        {
+            var d = await Gonder("Cengiz", Satiri("sgkI", 14m, Devam), Satiri("au", 33030m, Gecici), Satiri("bes", 4m, null));
+            Assert.Equal((Devam, Gecici, Yeni), (Satir(d, "sgkI").Durum, Satir(d, "au").Durum, Satir(d, "bes").Durum));
+            Assert.Equal((true, false), (Satir(d, "au").HerYilBelirlenir, Satir(d, "sgkI").HerYilBelirlenir));
+            await using var db = Db();
+            var g = await Servis(db).GecmisAsync(2027);
+            Assert.Contains(g, x => x is { Islem: BordroParametreIslemi.Girildi, Durum: BordroDegerDurumu.Gecici, Yeni: 33030m, Kisi: "Cengiz" } && x.Zaman == _saat.An.UtcDateTime);
+            Assert.Null(KodBordroParametreKaynagi.Ornek.Bul(2027));
+        }
+
+        [Fact]
+        public async Task Devam_2026dan_farkli_degerle_kaydedilmez_elle_girileni_ezmez()
+        {
+            await Gonder("Cengiz", Satiri("au", 42966m, null));
+            foreach (var (s, a) in new[] { (Satiri("sgkI", 15m, Devam), "sgkI"), (Satiri("au", 33030m, Gecici, 1), "au"), (Satiri("bes", 3m, (BordroDegerDurumu)9), "bes") })
+            {
+                var h = await Assert.ThrowsAsync<BordroParametreHatasi>(() => Gonder("Müdür", Satiri("gss", 7.5m, Devam), s));
+                Assert.Equal((400, a), (h.Durum, h.Anahtar));
+            }
+            await using var db = Db();
+            Assert.Equal(42966m, db.BordroParametreDegerleri.Single().Deger); // yanındaki gss de yazılmadı
+        }
+
+        [Fact]
+        public async Task Tasinan_deger_de_dogrulanir_durum_degisince_isaret_kalkar()
+        {
+            await Gonder("Cengiz", Satiri("au", 33030m, Gecici));
+            Assert.Equal(403, (await Assert.ThrowsAsync<BordroParametreHatasi>(() => Dogrula("Cengiz", "au", 1))).Durum);
+            Assert.True(Satir(await Dogrula("Müdür", "au", 1), "au").Dogrulandi);
+
+            // Yalnız dayanak: durum ve işaret kalır.
+            var d = Satir(await Gonder("Müdür", Satiri("au", 33030m, null, 2, "RG 1")), "au");
+            Assert.Equal((true, Gecici, "Cengiz"), (d.Dogrulandi, d.Durum, d.Giren));
+
+            // Geçici → kesin: yeni bir iddia, işaret kalkar; iddia sahibi doğrulayamaz.
+            d = Satir(await Gonder("Müdür", Satiri("au", 33030m, Devam, 3, "RG 1")), "au");
+            Assert.Equal((false, Devam, "Müdür"), (d.Dogrulandi, d.Durum, d.Giren));
+            Assert.Equal(403, (await Assert.ThrowsAsync<BordroParametreHatasi>(() => Dogrula("Müdür", "au", 4))).Durum);
+            await using (var db = Db()) Assert.Equal(BordroParametreIslemi.DurumDegisti, (await Servis(db).GecmisAsync(2027))[0].Islem);
+
+            // Yeni değer yazılınca ve boşaltılınca durum Yeni'ye döner.
+            Assert.Equal(Yeni, Satir(await Gonder("Müdür", Satiri("au", 42966m, null, 4)), "au").Durum);
+            Assert.Equal((Yeni, null), (Satir(await Gonder("Müdür", Satiri("au", null, Devam, 5)), "au") is var s ? (s.Durum, s.Deger) : default));
+        }
+
+        [Fact]
+        public async Task Suresi_biten_kural_dayanaksiz_kaydedilmez()
+        {
+            await using (var db = Db())
+            {
+                var d = await Servis(db).GetirAsync(2027, null);
+                // Liste mevzuattan: 06111 (4447 geçici 10) 7599 m.3 ile 2028'e uzadı, burada olmamalı.
+                Assert.Equal(Turizm, d.Satirlar.Where(x => x.SuresiBitti is not null).Select(x => x.Anahtar));
+                Assert.All((await Servis(db).GetirAsync(2026, null)).Satirlar, x => Assert.Null(x.SuresiBitti));
+            }
+            foreach (var durum in new BordroDegerDurumu?[] { null, Devam, Gecici })
+            {
+                var h = await Assert.ThrowsAsync<BordroParametreHatasi>(() => Gonder("Cengiz", Satiri("tur", 116.67m, durum, 0, " ")));
+                Assert.Equal((400, "tur"), (h.Durum, h.Anahtar));
+                Assert.Contains("yeni dayanak gerekir", h.Message);
+            }
+            Assert.Equal(Devam, Satir(await Gonder("Cengiz", Satiri("tur", 116.67m, Devam, 0, "uydurma karar")), "tur").Durum);
+            // Dayanak sonradan da silinemez; değer boşaltılabilir.
+            await Assert.ThrowsAsync<BordroParametreHatasi>(() => Gonder("Cengiz", Satiri("tur", 116.67m, null, 1)));
+            Assert.Null(Satir(await Gonder("Cengiz", Satiri("tur", null, null, 1)), "tur").Deger);
+        }
+
+        [Fact]
+        public void Suresi_biten_alanlar_kural_tablosundaki_son_ayla_tutar()
+        {
+            var t = PayrollTesvikKurallari.Bul("TURIZM", KodBordroParametreleri.Tumu[2026])!;
+            Assert.Equal((2026, 12), t.DestekBitis!.Value);
+            Assert.All(BordroParametreAlanlari.Tumu.Where(x => x.SonYil is not null), x => Assert.NotNull(x.Bitis));
+            Assert.All(BordroParametreAlanlari.HerYilBelirlenen, x => Assert.NotNull(BordroParametreAlanlari.Bul(x)));
         }
 
         // ---------------- kilit ----------------
